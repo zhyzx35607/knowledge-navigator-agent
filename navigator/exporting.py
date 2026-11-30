@@ -1,6 +1,7 @@
 """Readable exports of immutable research snapshots with live freshness labels."""
 import json
 import re
+from html import escape
 
 
 def block(text):
@@ -33,8 +34,6 @@ def research_markdown(record):
 
 
 def tree_export(tree, format, *, record_id=None):
-    from html import escape
-
     def flatten(node, depth=0):
         yield node["record"], depth
         for child in node["children"]:
@@ -53,14 +52,37 @@ def tree_export(tree, format, *, record_id=None):
             for j, item in enumerate(record.get("citations", []), 1):
                 anchor = f"note-{i}-{j}"
                 references.append(f'<a href="#{anchor}">[{j}]</a>')
-                citations.append(f'<li id="{anchor}"><strong>{escape(item["title"])} v{item["version"]}</strong>'
-                                 f'<blockquote>{escape(item["quote"])}</blockquote></li>')
+                freshness = item.get("stale_reason") or (
+                    "文档已更新，引文仍有效" if item.get("freshness") == "relocated" else "当前版本一致")
+                diff = "\n".join(item.get("diff", []))
+                version = item.get("version", "未知")
+                start = item.get("start", 0)
+                end = item.get("end", start + len(item["quote"]))
+                digest = item.get("digest", "")
+                citations.append(f'<li id="{anchor}"><strong>{escape(item["title"])} v{version}</strong>'
+                                 f'<p>{escape(freshness)} · {start}–{end} · '
+                                 f'SHA256 <code>{escape(digest)}</code></p>'
+                                 f'<blockquote>{escape(item["quote"])}</blockquote>'
+                                 + (f'<pre>{escape(diff)}</pre>' if diff else "") + '</li>')
+            conflicts = []
+            for pair in record.get("conflicts", []):
+                evidence = []
+                for side in ("left", "right"):
+                    item = pair[side]
+                    evidence.append(f'<blockquote><strong>{escape(item["title"])} v{item.get("version", "未知")} · '
+                                    f'{item.get("start", 0)}–{item.get("end", len(item["quote"]))}</strong><br>'
+                                    f'{escape(item["quote"])}</blockquote>')
+                conflicts.append(f'<h3>矛盾证据 · {escape(pair["subject"])}</h3>{"".join(evidence)}')
+            answer = escape(record.get("answer", record.get("message", "本次未生成回答。")))
+            notes = f'<h3>引用</h3><ol>{"".join(citations)}</ol>' if citations else ""
             sections.append(f'<section id="node-{i}"><h2>{escape(record["query"])}</h2>'
-                            f'<p>{" ".join(references)}</p><pre>{escape(research_markdown(record))}</pre>'
-                            f'<ol>{"".join(citations)}</ol></section>')
+                            f'<p><time>{escape(record["recorded_at"])}</time></p>'
+                            f'<p class="answer">{answer} {" ".join(references)}</p>'
+                            f'{"".join(conflicts)}{notes}</section>')
         return ('<!doctype html><html lang="zh"><meta charset="utf-8"><title>研究报告</title>'
-                '<style>body{max-width:70ch;margin:3rem auto;font:16px system-ui}pre,blockquote{white-space:pre-wrap}'
-                '@media print{section{break-inside:avoid}}</style>'
+                '<style>body{max-width:70ch;margin:3rem auto;padding:0 1rem;font:16px system-ui;overflow-wrap:anywhere}'
+                'pre,blockquote,.answer{white-space:pre-wrap}@media print{h2,h3{break-after:avoid}'
+                'blockquote{break-inside:avoid}body{margin:0;padding:0}}</style>'
                 f'<h1>研究报告</h1><nav aria-label="目录"><ol>{items}</ol></nav>{"".join(sections)}</html>')
     toc, sections, notes = ["# 研究报告", "", "## 目录", ""], [], []
     for i, (record, depth) in enumerate(records, 1):

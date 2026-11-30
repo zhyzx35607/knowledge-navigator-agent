@@ -1,10 +1,10 @@
-# 知径 · Knowledge Navigator v0.2
+# 知径 · Knowledge Navigator v2.0
 
 [![Tests](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml)
 
-> **English Summary**: A local-first personal knowledge agent built with FastAPI and SQLite FTS5/BM25 (with optional OpenAI-compatible embedding hybrid RRF recall and a bounded `search -> read -> final` tool loop). Features atomic transactional TXT/Markdown batch import, collection-scoped retrieval, persistent research snapshots with live staleness/hash verification on export, and explicit single-hop research continuation.
+> **English Summary**: A local-first knowledge research workbench built with FastAPI and SQLite FTS5/BM25, optional real embedding RRF, a scoped entity graph, multi-format import, hierarchical citations, cross-document conflict detection, sentence-level citation verification, and a bounded four-level research tree.
 
-把 TXT/Markdown 资料导入本机知识库，按集合限定检索范围，保存带原文引用的研究记录，并从已有研究继续追问。默认使用真实 SQLite FTS5/BM25，无需 API Key；可选真实 embedding 混合召回与有界模型工具循环。
+把 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料导入本机知识库，按集合隔离检索范围，使用 BM25 与确定性实体共现图谱融合召回，保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。可配置真实 embedding 与模型服务，无配置时不生成模拟向量。
 
 技术栈：Python 3.11+、FastAPI、SQLite、原生 HTML/CSS/JavaScript。新增代码 MIT，来源协议适配文件保留 Mulan PSL v2。
 

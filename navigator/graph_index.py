@@ -4,27 +4,46 @@ from itertools import combinations
 import re
 
 _ENTITY = re.compile(r"[A-Z][A-Za-z0-9_]*(?: [A-Z][A-Za-z0-9_]*){0,2}|[a-z][a-z0-9]*[_-][a-z0-9_-]+|[\u3400-\u9fff]{2,}")
+_CODE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
+_INLINE_CODE = re.compile(r"`([^`\n]+)`")
+_WINDOW = 160
 
 
-def entities(text):
-    found = {}
+def _occurrences(text):
     for match in _ENTITY.finditer(text):
         value = match.group().casefold()
         if '\u3400' <= value[0] <= '\u9fff':
             for index in range(len(value) - 1):
-                found[value[index:index + 2]] = None
+                yield match.start() + index, value[index:index + 2]
         else:
-            found[value] = None
-            found.update(dict.fromkeys(value.split()))
-    return list(found)
+            yield match.start(), value
+            offset = match.start()
+            for word in value.split():
+                yield offset, word
+                offset += len(word) + 1
 
 
-def index_chunk(conn, chunk_id, document_id, quote, heading):
-    nodes = entities(heading[:160] + "\n" + quote)[:48]
+def entities(text):
+    return list(dict.fromkeys(entity for _, entity in _occurrences(text)))
+
+
+def index_chunk(conn, chunk_id, document_id, quote, heading, title, code_ranges):
+    context = list(dict.fromkeys(entities(title) + entities(heading)))[:16]
+    positions = defaultdict(list)
+    for node in context:
+        positions[node].append(0)
+    occurrences = list(_occurrences(quote))
+    code_ranges = [*code_ranges, *(match.span(1) for match in _INLINE_CODE.finditer(quote))]
+    for start, end in code_ranges:
+        occurrences.extend((match.start(), match.group().casefold()) for match in _CODE.finditer(quote, start, end))
+    for offset, node in sorted(occurrences):
+        if node in positions or len(positions) < 48:
+            positions[node].append(offset)
     conn.executemany("INSERT INTO graph_mentions VALUES (?,?,?)",
-                     ((chunk_id, document_id, node) for node in nodes))
+                     ((chunk_id, document_id, node) for node in positions))
     conn.executemany("INSERT INTO graph_edges VALUES (?,?,?,?)",
-                     ((chunk_id, document_id, a, b) for a, b in combinations(nodes, 2)))
+                     ((chunk_id, document_id, a, b) for a, b in combinations(sorted(positions), 2)
+                      if any(abs(left - right) <= _WINDOW for left in positions[a] for right in positions[b])))
 
 
 def ranking(conn, query, scope, limit):

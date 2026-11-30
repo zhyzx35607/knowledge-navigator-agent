@@ -28,14 +28,15 @@
     </section>
     <div class="suggestions"><span>试一试</span><button data-query="每周复盘">每周复盘</button><button data-query="知识卡片">知识卡片</button><button data-query="RAG 检索来源">RAG 检索来源</button></div>
     <p id="error" class="error" role="alert" hidden></p>
-    <section id="result" aria-live="polite" hidden><div class="result-heading"><h2 id="result-title">检索结果</h2><span id="result-mode" class="tag"></span></div><p id="record-meta" class="muted compact"></p><p id="freshness" class="freshness" hidden></p><div id="record-actions" class="record-actions" hidden><a id="export-md" class="entry-button" download>导出 Markdown</a><a id="export-html" class="entry-button" download>打印版 HTML</a><a id="export-json" class="entry-button" download>导出 JSON</a><button id="continue-record" class="entry-button">继续这次研究</button><button id="rerun-record" class="entry-button">按原范围重新检索</button><button id="delete-record" class="danger">删除记录</button></div><p id="answer"></p><div id="retrieval-channels" class="retrieval-channels"></div><div id="recommendations"></div><details class="trace"><summary>查看保存的处理过程</summary><ol id="trace"></ol></details></section>
+    <section id="result" aria-live="polite" hidden><div class="result-heading"><h2 id="result-title">检索结果</h2><span id="result-mode" class="tag"></span></div><p id="record-meta" class="muted compact"></p><p id="freshness" class="freshness" hidden></p><div id="record-actions" class="record-actions" hidden><a id="export-md" class="entry-button" download>导出 Markdown</a><a id="export-html" class="entry-button" download>打印版 HTML</a><a id="export-json" class="entry-button" download>导出 JSON</a><button id="continue-record" class="entry-button">继续这次研究</button><button id="rerun-record" class="entry-button">按原范围重新检索</button><button id="delete-record" class="danger">删除记录</button></div><p id="answer"></p><div id="retrieval-channels" class="retrieval-channels"></div><button id="show-evidence" class="entry-button" aria-controls="evidence-pane" hidden>查看原文证据</button><div id="recommendations"></div><details class="trace"><summary>查看保存的处理过程</summary><ol id="trace"></ol></details></section>
     <section id="workspace" hidden><div class="result-heading"><h2 id="workspace-title"></h2><span class="tag">入口工作台</span></div><p id="workspace-description"></p><div id="workspace-docs" class="citations"></div></section>
     <section id="welcome" class="welcome"><span class="line-icon">⌁</span><div><h2>答案从你的文档开始</h2><p>检索结果会显示原文片段、文档版本和可用入口。<br>默认使用真实本地检索，不生成模拟 AI 回答。</p></div></section>
     <section class="history-section"><div class="result-heading"><h2>研究记录</h2><span id="history-count" class="muted compact"></span></div><p class="muted compact">自动保存在本机。打开记录会复核引用是否过期。</p><div id="history-list" class="history-list"></div></section>
     <footer class="main-footer">知径 / 让每个结果都有来处 <a href="/docs" target="_blank" rel="noopener">API 文档 ↗</a></footer>
   </main>
-  <aside class="evidence-pane" aria-labelledby="evidence-title">
-    <h2 id="evidence-title">原文证据</h2>
+  <aside id="evidence-pane" class="evidence-pane" aria-labelledby="evidence-title">
+    <h2 id="evidence-title" tabindex="-1">原文证据</h2>
+    <p id="evidence-empty" class="muted compact">检索命中后在这里核对引文与矛盾证据。</p>
     <div id="conflicts"></div><div id="citations" class="citations"></div>
   </aside>
   <dialog id="version-dialog"><form method="dialog"><div class="dialog-heading"><h2>版本比较</h2><button aria-label="关闭">×</button></div></form>

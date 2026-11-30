@@ -6,11 +6,12 @@ import json
 import re
 import sqlite3
 import uuid
+from bisect import bisect_left, bisect_right
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .chunking import hierarchy
+from .chunking import code_blocks, hierarchy
 from .graph_index import index_chunk, ranking
 from .verification import verify_citation
 
@@ -94,12 +95,12 @@ class Store:
                 CREATE INDEX IF NOT EXISTS graph_edges_scope ON graph_edges(document_id);
             """)
             conn.execute("BEGIN IMMEDIATE")
-            if not conn.execute("SELECT 1 FROM metadata WHERE key='schema_version' AND value='3'").fetchone():
+            if not conn.execute("SELECT 1 FROM metadata WHERE key='schema_version' AND value='4'").fetchone():
                 conn.execute("""INSERT OR IGNORE INTO document_versions
                     SELECT id,version,title,body,digest,updated_at FROM documents""")
                 for document in conn.execute("SELECT id,title,body,version FROM documents").fetchall():
                     self._index(conn, *document)
-                conn.execute("INSERT OR REPLACE INTO metadata VALUES ('schema_version','3')")
+                conn.execute("INSERT OR REPLACE INTO metadata VALUES ('schema_version','4')")
             # Seed once, even when the user subsequently deletes every document.
             if not conn.execute("SELECT 1 FROM metadata WHERE key='seeded'").fetchone():
                 demo = json.loads(Path(__file__).with_name("demo.json").read_text("utf-8"))
@@ -164,6 +165,9 @@ class Store:
     def _index(conn, document_id, title, body, version):
         conn.execute("DELETE FROM search_index WHERE document_id=?", (document_id,))
         conn.execute("DELETE FROM chunks WHERE document_id=?", (document_id,))
+        blocks = code_blocks(body)
+        block_starts = [start for start, _ in blocks]
+        block_ends = [end for _, end in blocks]
         for number, (parent_start, parent_end, start, end) in enumerate(hierarchy(body)):
             quote = body[start:end]
             chunk_id = f"{document_id}:v{version}:{number}"
@@ -173,7 +177,10 @@ class Store:
             conn.execute("INSERT INTO search_index VALUES (?,?,?)",
                          (chunk_id, document_id, " ".join(terms((title + " " if number == 0 else "") + quote))))
             heading = body[parent_start:parent_end].split("\n", 1)[0]
-            index_chunk(conn, chunk_id, document_id, quote, heading if heading.lstrip().startswith("#") else "")
+            overlapping = blocks[bisect_right(block_ends, start):bisect_left(block_starts, end)]
+            code_ranges = [(max(left, start) - start, min(right, end) - start) for left, right in overlapping]
+            index_chunk(conn, chunk_id, document_id, quote,
+                        heading if heading.lstrip().startswith("#") else "", title, code_ranges)
 
     def versions(self, document_id):
         with self.connection() as conn:

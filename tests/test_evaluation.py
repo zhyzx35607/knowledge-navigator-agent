@@ -40,3 +40,38 @@ def test_three_way_live_route_skips_without_real_embedding(monkeypatch):
     result = run_evaluation(Path(__file__).parents[1] / "benchmarks/golden_100/dataset.json", "live")
     assert all(result["modes"][key]["status"] == "skipped" for key in ("dense", "fusion"))
     assert "real embedding endpoint" in result["modes"]["dense"]["reason"]
+
+
+def test_paired_fusion_reports_discordance_and_holm_adjustment():
+    from navigator.evaluate import paired_fusion
+
+    def route(misses):
+        return {"cases": [{"id": str(index), "expected_document_ids": ["doc"], "hit": index not in misses}
+                          for index in range(80)]}
+
+    report = paired_fusion({
+        "fusion": route({79}),
+        "bm25": route(set(range(15))),
+        "graph": route(set(range(10))),
+        "dense": route({0, 1, 2, 79}),
+    })
+    assert report["bm25"]["wins"] == 15
+    assert report["bm25"]["losses"] == 1
+    assert report["bm25"]["passes"]
+    assert report["graph"]["passes"]
+    assert report["dense"]["p_holm"] == 0.125
+    assert not report["dense"]["passes"]
+
+
+def test_complete_chain_pairs_each_document_with_its_own_evidence():
+    from navigator.evaluate import complete_chain
+
+    case = {"evidence_chain": ["bridge", "answer"], "sections": ["handoff", "resolution"]}
+    assert complete_chain(case, [
+        {"document_id": "bridge", "quote": "the handoff"},
+        {"document_id": "answer", "quote": "the resolution"},
+    ])
+    assert not complete_chain(case, [
+        {"document_id": "bridge", "quote": "the resolution"},
+        {"document_id": "answer", "quote": "the handoff"},
+    ])

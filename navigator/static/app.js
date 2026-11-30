@@ -133,6 +133,20 @@ function renderChannels(retrieval = {}) {
     node('span', `${label} ${retrieval[key]}`, 'tag')));
 }
 
+function renderEvidence(citations = [], conflicts = []) {
+  renderConflicts(conflicts);
+  $('#citations').replaceChildren(...citations.map(renderCitation));
+  const hasEvidence = citations.length > 0 || conflicts.length > 0;
+  $('#evidence-empty').hidden = hasEvidence;
+  $('#show-evidence').hidden = !hasEvidence;
+}
+
+$('#show-evidence').onclick = () => {
+  const heading = $('#evidence-title');
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'nearest' });
+};
+
 function renderCitation(item, index) {
   const card = node('article', '', `citation${item.stale ? ' stale' : ''}`), head = node('header');
   head.append(node('span', `${index + 1}. ${item.title}`), node('small', `v${item.version}${item.stale ? ' · 已过期' : ''}`));
@@ -160,14 +174,17 @@ function renderResult(result, historical = false) {
   $('#result-title').textContent = historical ? '研究记录' : '检索结果';
   $('#answer').textContent = result.answer || result.message || '本次未生成回答。';
   $('#result-mode').textContent = result.status === 'failed' ? '检索失败 · 已保存动作摘要' : result.model_called ? `Agent · ${result.model_calls} 步` : '本地检索 · 未调用模型';
-  $('#record-meta').textContent = `${result.query} · ${new Date(result.recorded_at).toLocaleString()} · ${result.scope_document_ids.length} 份资料 · ${result.retrieval?.path || result.retrieval?.requested || 'bm25'}${result.retrieval?.fallback_reason ? '（未配置向量，仅 BM25）' : ''}${result.parent_research_id ? ' · 已使用上一轮公开上下文' : ''}`;
+  const route = result.retrieval?.path || result.retrieval?.requested || 'bm25';
+  const fallback = result.retrieval?.fallback_reason;
+  $('#record-meta').textContent = `${result.query} · ${new Date(result.recorded_at).toLocaleString()} · ${result.scope_document_ids.length} 份资料 · ${route}${fallback ? `（${fallback}）` : ''}${result.parent_research_id ? ' · 已使用上一轮公开上下文' : ''}`;
   $('#freshness').hidden = !historical;
   $('#freshness').className = result.evidence_status === 'stale' ? 'freshness stale-note' : 'freshness';
-  $('#freshness').textContent = result.evidence_status === 'stale' ? `${result.stale_citation_count} 条引用已过期。回答是历史快照，请重新检索后使用。` : result.evidence_status === 'current' ? '引用与当前文档一致；回答保留保存时的内容。' : '这份记录没有可核对的引用证据。';
+  const relocated = (result.citations || []).filter(item => item.freshness === 'relocated').length;
+  $('#freshness').textContent = result.evidence_status === 'stale' ? `${result.stale_citation_count} 条引用已过期。回答是历史快照，请重新检索后使用。` : result.evidence_status === 'current' ? (relocated ? `${relocated} 条引文在更新后的文档中仍有效。回答保留保存时的内容。` : '引用与当前文档一致。回答保留保存时的内容。') : '这份记录没有可核对的引用证据。';
   renderChannels(result.retrieval);
-  renderConflicts(result.conflicts);
+  renderEvidence(result.citations, result.conflicts);
   $('#continue-record').disabled = result.research_depth >= 4 || result.evidence_status === 'stale';
-  $('#citations').replaceChildren(...(result.citations || []).map(renderCitation)); $('#recommendations').replaceChildren();
+  $('#recommendations').replaceChildren();
   if (result.entries?.length && result.evidence_status !== 'stale') {
     $('#recommendations').append(node('p', '引用文档关联的工作入口：', 'muted compact'));
     for (const entry of result.entries) { const button = node('button', `${entry.title} ↗`, 'entry-button'); button.onclick = async () => { if (await confirmAction(`打开“${entry.title}”？\n${entry.description}`)) location.href = entry.path; }; $('#recommendations').append(button); }
@@ -212,6 +229,7 @@ async function search(event, originalScope = null) {
   event?.preventDefault();
   const requestRevision = ++searchRevision;
   const revision = ++viewRevision; activeRecord = null; $('#error').hidden = true; $('#result').hidden = true; $('#welcome').hidden = true; $('#workspace').hidden = true;
+  renderEvidence();
   $('#search-button').disabled = true; $('#search-button').textContent = '检索中…';
   const filter = $('#collection-filter').value;
   const payload = originalScope || { query: $('#query').value, mode: $('#mode').value, document_ids: [...selectedDocs], entry_ids: [...selectedEntries], collection_ids: filter === 'all' ? null : [filter], retrieval_method: $('#retrieval-method').value, parent_research_id: continuationParentId };
@@ -300,7 +318,7 @@ for (const type of ['dragleave', 'drop']) dropZone.addEventListener(type, event 
 dropZone.addEventListener('drop', event => { if (event.dataTransfer.files.length) chooseImport(event.dataTransfer.files); });
 $('#delete-record').onclick = async () => {
   const id = activeRecord?.research_id; if (!id || !await confirmAction('删除这份研究记录？原始文档会保留。', '删除记录')) return;
-  try { await api(`/api/research/${id}`, { method: 'DELETE' }); if (activeRecord?.research_id === id) { ++viewRevision; activeRecord = null; $('#result').hidden = true; $('#welcome').hidden = false; } await loadHistory(); } catch (error) { showError(error); }
+  try { await api(`/api/research/${id}`, { method: 'DELETE' }); if (activeRecord?.research_id === id) { ++viewRevision; activeRecord = null; $('#result').hidden = true; $('#welcome').hidden = false; renderEvidence(); } await loadHistory(); } catch (error) { showError(error); }
 };
 $('#rerun-record').onclick = () => {
   const record = activeRecord; if (!record) return;

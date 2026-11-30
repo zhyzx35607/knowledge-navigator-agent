@@ -41,4 +41,4 @@ jobs:
                   time.sleep(1)
           else: raise SystemExit('compose health check timed out')"
       - if: always()
-        run: docker compose down -v
+        run: docker compose down --remove-orphans -v

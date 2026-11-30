@@ -44,6 +44,8 @@ pydantic-core==2.50.4
     # via pydantic
 pygments==2.21.0
     # via pytest
+pypdf==6.21.4
+    # via knowledge-navigator-agent (pyproject.toml)
 pytest==9.2.0
     # via knowledge-navigator-agent (pyproject.toml)
 starlette==1.10.0

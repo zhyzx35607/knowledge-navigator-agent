@@ -1,5 +1,6 @@
 """Deterministic sentence anchors and explicit fact conflicts. SPDX-License-Identifier: MIT"""
 from difflib import SequenceMatcher, unified_diff
+from itertools import takewhile
 import re
 import unicodedata
 
@@ -22,6 +23,19 @@ def normalized(text):
     return " ".join(unicodedata.normalize("NFKC", text).split())
 
 
+def _relocation_key(citation, body, offset, length):
+    old_start = citation.get("start", 0)
+    parent = citation.get("parent_quote", "")
+    relative_start = old_start - citation.get("parent_start", old_start)
+    before = parent[max(0, relative_start - 80):relative_start]
+    after = parent[relative_start + len(citation["quote"]):relative_start + len(citation["quote"]) + 80]
+    current_before = body[max(0, offset - len(before)):offset]
+    current_after = body[offset + length:offset + length + len(after)]
+    context = sum(1 for _ in takewhile(lambda pair: pair[0] == pair[1], zip(reversed(before), reversed(current_before))))
+    context += sum(1 for _ in takewhile(lambda pair: pair[0] == pair[1], zip(after, current_after)))
+    return context, -abs(offset - old_start), -offset
+
+
 def verify_citation(citation, current):
     original = citation["quote"]
     if current is None:
@@ -30,7 +44,8 @@ def verify_citation(citation, current):
         return {"freshness": "current", "stale": False, "stale_reason": None}
     else:
         body = current["body"]
-        start = body.find(original)
+        occurrences = (match.start() for match in re.finditer(re.escape(original), body))
+        start = max(occurrences, key=lambda offset: _relocation_key(citation, body, offset, len(original)), default=-1)
         replacement = original
         if start < 0:
             target = normalized(original)
@@ -41,9 +56,9 @@ def verify_citation(citation, current):
                                          len(options[i + len(anchors) - 1][1])])
                            for i, (offset, _) in enumerate(options) if i + len(anchors) <= len(options)]
             matches = ((SequenceMatcher(None, target, normalized(candidate), autojunk=False).ratio(),
-                        -abs(offset - citation.get("start", 0)), offset, candidate)
+                        _relocation_key(citation, body, offset, len(candidate)), offset, candidate)
                        for offset, candidate in options if .5 * len(target) <= len(candidate) <= 2 * len(target))
-            score, _, start, replacement = max(matches, default=(0, 0, -1, ""))
+            score, _, start, replacement = max(matches, default=(0, (), -1, ""))
             if score < .45:
                 start, replacement = -1, ""
         if start >= 0 and normalized(replacement) == normalized(original):

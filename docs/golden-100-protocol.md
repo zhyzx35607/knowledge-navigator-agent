@@ -19,3 +19,9 @@ Frozen v3 dataset SHA-256: `09fe027b34db10f1283d97dc0a37d740281454fae6f1114875da
 V3 diagnostic: BM25 hit at least one labeled document on 80/80 questions but recovered 0/15 full chains; graph recovered 15/15. Expanding the corpus outside the operations archive also created 20 false matches on globally scoped catalog queries. Freeze v4 before scoring: administrative notes now describe the subject of the same project work without containing any answer or handoff; archive catalog queries are explicitly scoped to the operations collection. Queries, evidence labels, and category counts are otherwise unchanged. Retrieval settings, scoring, and acceptance thresholds remain fixed.
 
 Frozen v4 dataset SHA-256: `e51cfd53b646ee655c68d284bf6c7e6a6787e4313662fc885e0b6144d7538b7c`.
+
+## Frozen v4 offline outcome
+
+The deterministic offline runner now measures BM25 Hit@6 at 0.8125, graph at 0.5625, and BM25+graph at 1.000. BM25+graph recovers 15/15 evidence chains, detects 10/10 conflicts, passes 15/15 version checks, and returns no out-of-scope citations. All 20 unanswerable cases are refused, giving refusal precision 1.000. This result does not include a dense route.
+
+The live three-way comparison remains unmeasured because the configured embedding endpoint returned HTTP 403 and public model downloads were unreachable. No dense metrics are reported. Run `python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode live --check-golden --output evals/results/golden-100-live.json` with a real embedding endpoint to apply the predeclared paired test.

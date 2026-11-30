@@ -13,8 +13,8 @@ function harness() {
     addEventListener(type, handler) { this.handlers[type] = handler; }
     showModal() { this.open = true; }
     close() { this.open = false; }
-    focus() {}
-    scrollIntoView() {}
+    focus() { this.focused = true; }
+    scrollIntoView() { this.scrolledIntoView = true; }
   }
   const elements = new Map(), pending = new Map();
   const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
@@ -190,6 +190,26 @@ test('relocated evidence shows version while a changed citation shows its diff',
   assert.match(relocated.children[2].textContent, /v3/);
   assert.equal(stale.children[2].textContent, '-old\n+new');
   assert.match(stale.className, /stale/);
+});
+
+test('evidence navigation focuses the right pane and a new search clears the old evidence', async () => {
+  const { context, element, pending } = harness();
+  context.result = { ...record('previous'), evidence_status: 'current',
+    citations: [{ title: 'Source', quote: 'Saved sentence.', freshness: 'relocated', current_version: 2 }] };
+  vm.runInContext('renderResult(result, true)', context);
+  assert.match(element('#freshness').textContent, /1 条引文在更新后的文档中仍有效/);
+  assert.equal(element('#show-evidence').hidden, false);
+  assert.equal(element('#evidence-empty').hidden, true);
+  element('#show-evidence').onclick();
+  assert.equal(element('#evidence-title').focused, true);
+  assert.equal(element('#evidence-title').scrolledIntoView, true);
+
+  const searching = vm.runInContext('search(null)', context);
+  assert.equal(element('#citations').children.length, 0);
+  assert.equal(element('#show-evidence').hidden, true);
+  assert.equal(element('#evidence-empty').hidden, false);
+  pending.get('/api/search')(record('next'));
+  await searching;
 });
 
 test('conflict cards preserve both versions, offsets, and literal quotes', () => {
