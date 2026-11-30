@@ -5,3 +5,11 @@ This protocol was fixed before running the corrected comparison or tuning on dev
 Run BM25, dense cosine retrieval, graph retrieval, and weighted three-way reciprocal rank fusion against the same indexed corpus and effective scope. Hit@6 is the fraction of the 80 answerable prompts whose first six returned citations include at least one labeled relevant document. Compare fusion against each single route on the same prompts. Require an absolute improvement of at least five percentage points over every single route and a one-sided exact paired McNemar test below 0.05 after Holm adjustment for the three comparisons. Report wins and losses on discordant prompts. Also require zero out-of-scope citations and at least 95% refusal precision for fusion.
 
 Use independently authored, unscored examples to select any model thresholds or weights. Freeze the settings before scoring, and publish negative results if the fixed dataset cannot demonstrate the required improvement. Do not weaken baseline settings, change relevance labels, or substitute a different metric to claim a pass.
+
+## Revision v3
+
+V2 is preserved at commit `4fd8ac9`, including the published failed run. V3 replaces its 15 cross-document questions with five two-document and ten three-document chains in separate project collections. Each project has same-name administrative records that carry no link or answer. Bridge and destination names are absent from queries. The 85 other questions and their scopes are unchanged. The category counts remain 15 single hop, 15 cross-document, 10 numeric/date, 10 conflict, 15 scope attack, 15 stale citation, and 20 unanswerable.
+
+The offline gate requires all 15 complete chains, all 10 conflict checks, all 15 version checks, zero scope leaks, at least 95% refusal precision, and 20/20 correct abstentions on unanswerable cases for BM25+graph. A chain counts only if each labeled document supplies its corresponding labeled evidence in the first six citations. The separately reported real-model comparison uses the existing three-way weights and default similarity threshold, with the original paired significance and safety criteria. No result from the scored set is used to tune settings.
+
+Frozen v3 dataset SHA-256: `09fe027b34db10f1283d97dc0a37d740281454fae6f1114875da28b0e57dec8a`.

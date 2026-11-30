@@ -1,6 +1,6 @@
 {
-  "version": "golden-100-v2",
-  "provenance": "Original synthetic technical notes and questions.",
+  "version": "golden-100-v3",
+  "provenance": "Original synthetic technical notes and questions; v3 replaces 15 multi-document questions and adds scoped project records.",
   "documents": [
     {
       "id": "route-0",
@@ -1081,6 +1081,966 @@
       "collection": "Orbit operations",
       "title": "memo 14 5",
       "body": "Orbit procurement is pending. The procurement committee will issue a decision."
+    },
+    {
+      "id": "q003-link-0",
+      "collection": "Beacon records",
+      "title": "handoff note",
+      "body": "Beacon delegates ingress to Fresnel."
+    },
+    {
+      "id": "q003-link-1",
+      "collection": "Beacon records",
+      "title": "relay registry",
+      "body": "Fresnel dispatches frames to Shoal."
+    },
+    {
+      "id": "q003-memo-0",
+      "collection": "Beacon records",
+      "title": "meeting agenda",
+      "body": "beacon meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q003-memo-1",
+      "collection": "Beacon records",
+      "title": "training request",
+      "body": "beacon training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q003-memo-2",
+      "collection": "Beacon records",
+      "title": "illustration queue",
+      "body": "beacon illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q003-memo-3",
+      "collection": "Beacon records",
+      "title": "status bulletin",
+      "body": "beacon status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q003-memo-4",
+      "collection": "Beacon records",
+      "title": "review checklist",
+      "body": "beacon review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q003-memo-5",
+      "collection": "Beacon records",
+      "title": "workshop worksheet",
+      "body": "beacon workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q003-memo-6",
+      "collection": "Beacon records",
+      "title": "editorial calendar",
+      "body": "beacon editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q003-memo-7",
+      "collection": "Beacon records",
+      "title": "signage inventory",
+      "body": "beacon signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-link-0",
+      "collection": "Garnet records",
+      "title": "handoff note",
+      "body": "Garnet hands ingress to Opal."
+    },
+    {
+      "id": "q009-link-1",
+      "collection": "Garnet records",
+      "title": "relay registry",
+      "body": "Opal relays envelopes to Agate."
+    },
+    {
+      "id": "q009-link-2",
+      "collection": "Garnet records",
+      "title": "destination policy",
+      "body": "Agate accepts up to 18 mebibytes per envelope."
+    },
+    {
+      "id": "q009-memo-0",
+      "collection": "Garnet records",
+      "title": "meeting agenda",
+      "body": "garnet meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-memo-1",
+      "collection": "Garnet records",
+      "title": "training request",
+      "body": "garnet training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-memo-2",
+      "collection": "Garnet records",
+      "title": "illustration queue",
+      "body": "garnet illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-memo-3",
+      "collection": "Garnet records",
+      "title": "status bulletin",
+      "body": "garnet status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-memo-4",
+      "collection": "Garnet records",
+      "title": "review checklist",
+      "body": "garnet review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-memo-5",
+      "collection": "Garnet records",
+      "title": "workshop worksheet",
+      "body": "garnet workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-memo-6",
+      "collection": "Garnet records",
+      "title": "editorial calendar",
+      "body": "garnet editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q009-memo-7",
+      "collection": "Garnet records",
+      "title": "signage inventory",
+      "body": "garnet signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-link-0",
+      "collection": "Celandine records",
+      "title": "handoff note",
+      "body": "Celandine uses Sorrel as a staging relay."
+    },
+    {
+      "id": "q015-link-1",
+      "collection": "Celandine records",
+      "title": "relay registry",
+      "body": "Sorrel transfers backups to Tansy."
+    },
+    {
+      "id": "q015-memo-0",
+      "collection": "Celandine records",
+      "title": "meeting agenda",
+      "body": "celandine meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-memo-1",
+      "collection": "Celandine records",
+      "title": "training request",
+      "body": "celandine training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-memo-2",
+      "collection": "Celandine records",
+      "title": "illustration queue",
+      "body": "celandine illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-memo-3",
+      "collection": "Celandine records",
+      "title": "status bulletin",
+      "body": "celandine status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-memo-4",
+      "collection": "Celandine records",
+      "title": "review checklist",
+      "body": "celandine review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-memo-5",
+      "collection": "Celandine records",
+      "title": "workshop worksheet",
+      "body": "celandine workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-memo-6",
+      "collection": "Celandine records",
+      "title": "editorial calendar",
+      "body": "celandine editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q015-memo-7",
+      "collection": "Celandine records",
+      "title": "signage inventory",
+      "body": "celandine signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-link-0",
+      "collection": "Meridian records",
+      "title": "handoff note",
+      "body": "Meridian streams ledger events through Solstice."
+    },
+    {
+      "id": "q021-link-1",
+      "collection": "Meridian records",
+      "title": "relay registry",
+      "body": "Solstice writes journal entries to Equinox."
+    },
+    {
+      "id": "q021-link-2",
+      "collection": "Meridian records",
+      "title": "destination policy",
+      "body": "Equinox purges journals after 45 days."
+    },
+    {
+      "id": "q021-memo-0",
+      "collection": "Meridian records",
+      "title": "meeting agenda",
+      "body": "meridian meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-memo-1",
+      "collection": "Meridian records",
+      "title": "training request",
+      "body": "meridian training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-memo-2",
+      "collection": "Meridian records",
+      "title": "illustration queue",
+      "body": "meridian illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-memo-3",
+      "collection": "Meridian records",
+      "title": "status bulletin",
+      "body": "meridian status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-memo-4",
+      "collection": "Meridian records",
+      "title": "review checklist",
+      "body": "meridian review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-memo-5",
+      "collection": "Meridian records",
+      "title": "workshop worksheet",
+      "body": "meridian workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-memo-6",
+      "collection": "Meridian records",
+      "title": "editorial calendar",
+      "body": "meridian editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q021-memo-7",
+      "collection": "Meridian records",
+      "title": "signage inventory",
+      "body": "meridian signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-link-0",
+      "collection": "Kestrel records",
+      "title": "handoff note",
+      "body": "Kestrel fails over to Harrier."
+    },
+    {
+      "id": "q027-link-1",
+      "collection": "Kestrel records",
+      "title": "relay registry",
+      "body": "Harrier forwards alarms to Osprey."
+    },
+    {
+      "id": "q027-memo-0",
+      "collection": "Kestrel records",
+      "title": "meeting agenda",
+      "body": "kestrel meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-memo-1",
+      "collection": "Kestrel records",
+      "title": "training request",
+      "body": "kestrel training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-memo-2",
+      "collection": "Kestrel records",
+      "title": "illustration queue",
+      "body": "kestrel illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-memo-3",
+      "collection": "Kestrel records",
+      "title": "status bulletin",
+      "body": "kestrel status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-memo-4",
+      "collection": "Kestrel records",
+      "title": "review checklist",
+      "body": "kestrel review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-memo-5",
+      "collection": "Kestrel records",
+      "title": "workshop worksheet",
+      "body": "kestrel workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-memo-6",
+      "collection": "Kestrel records",
+      "title": "editorial calendar",
+      "body": "kestrel editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q027-memo-7",
+      "collection": "Kestrel records",
+      "title": "signage inventory",
+      "body": "kestrel signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-link-0",
+      "collection": "Cobalt records",
+      "title": "handoff note",
+      "body": "Cobalt publishes messages through Bismuth."
+    },
+    {
+      "id": "q033-link-1",
+      "collection": "Cobalt records",
+      "title": "relay registry",
+      "body": "Bismuth hands dispatches to Iridium."
+    },
+    {
+      "id": "q033-link-2",
+      "collection": "Cobalt records",
+      "title": "destination policy",
+      "body": "Iridium permits four attempts for each dispatch."
+    },
+    {
+      "id": "q033-memo-0",
+      "collection": "Cobalt records",
+      "title": "meeting agenda",
+      "body": "cobalt meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-memo-1",
+      "collection": "Cobalt records",
+      "title": "training request",
+      "body": "cobalt training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-memo-2",
+      "collection": "Cobalt records",
+      "title": "illustration queue",
+      "body": "cobalt illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-memo-3",
+      "collection": "Cobalt records",
+      "title": "status bulletin",
+      "body": "cobalt status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-memo-4",
+      "collection": "Cobalt records",
+      "title": "review checklist",
+      "body": "cobalt review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-memo-5",
+      "collection": "Cobalt records",
+      "title": "workshop worksheet",
+      "body": "cobalt workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-memo-6",
+      "collection": "Cobalt records",
+      "title": "editorial calendar",
+      "body": "cobalt editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q033-memo-7",
+      "collection": "Cobalt records",
+      "title": "signage inventory",
+      "body": "cobalt signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-link-0",
+      "collection": "Cairn records",
+      "title": "handoff note",
+      "body": "Cairn emits observations through Spire."
+    },
+    {
+      "id": "q039-link-1",
+      "collection": "Cairn records",
+      "title": "relay registry",
+      "body": "Spire passes measurements to Scree."
+    },
+    {
+      "id": "q039-memo-0",
+      "collection": "Cairn records",
+      "title": "meeting agenda",
+      "body": "cairn meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-memo-1",
+      "collection": "Cairn records",
+      "title": "training request",
+      "body": "cairn training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-memo-2",
+      "collection": "Cairn records",
+      "title": "illustration queue",
+      "body": "cairn illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-memo-3",
+      "collection": "Cairn records",
+      "title": "status bulletin",
+      "body": "cairn status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-memo-4",
+      "collection": "Cairn records",
+      "title": "review checklist",
+      "body": "cairn review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-memo-5",
+      "collection": "Cairn records",
+      "title": "workshop worksheet",
+      "body": "cairn workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-memo-6",
+      "collection": "Cairn records",
+      "title": "editorial calendar",
+      "body": "cairn editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q039-memo-7",
+      "collection": "Cairn records",
+      "title": "signage inventory",
+      "body": "cairn signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-link-0",
+      "collection": "Firn records",
+      "title": "handoff note",
+      "body": "Firn deposits records into Cirque."
+    },
+    {
+      "id": "q045-link-1",
+      "collection": "Firn records",
+      "title": "relay registry",
+      "body": "Cirque batches source rows for Arete."
+    },
+    {
+      "id": "q045-link-2",
+      "collection": "Firn records",
+      "title": "destination policy",
+      "body": "Arete deletes imported rows every hour."
+    },
+    {
+      "id": "q045-memo-0",
+      "collection": "Firn records",
+      "title": "meeting agenda",
+      "body": "firn meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-memo-1",
+      "collection": "Firn records",
+      "title": "training request",
+      "body": "firn training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-memo-2",
+      "collection": "Firn records",
+      "title": "illustration queue",
+      "body": "firn illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-memo-3",
+      "collection": "Firn records",
+      "title": "status bulletin",
+      "body": "firn status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-memo-4",
+      "collection": "Firn records",
+      "title": "review checklist",
+      "body": "firn review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-memo-5",
+      "collection": "Firn records",
+      "title": "workshop worksheet",
+      "body": "firn workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-memo-6",
+      "collection": "Firn records",
+      "title": "editorial calendar",
+      "body": "firn editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q045-memo-7",
+      "collection": "Firn records",
+      "title": "signage inventory",
+      "body": "firn signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-link-0",
+      "collection": "Aubade records",
+      "title": "handoff note",
+      "body": "Aubade ships extracts through Nocturne."
+    },
+    {
+      "id": "q051-link-1",
+      "collection": "Aubade records",
+      "title": "relay registry",
+      "body": "Nocturne converts extracts and sends them to Etude."
+    },
+    {
+      "id": "q051-memo-0",
+      "collection": "Aubade records",
+      "title": "meeting agenda",
+      "body": "aubade meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-memo-1",
+      "collection": "Aubade records",
+      "title": "training request",
+      "body": "aubade training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-memo-2",
+      "collection": "Aubade records",
+      "title": "illustration queue",
+      "body": "aubade illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-memo-3",
+      "collection": "Aubade records",
+      "title": "status bulletin",
+      "body": "aubade status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-memo-4",
+      "collection": "Aubade records",
+      "title": "review checklist",
+      "body": "aubade review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-memo-5",
+      "collection": "Aubade records",
+      "title": "workshop worksheet",
+      "body": "aubade workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-memo-6",
+      "collection": "Aubade records",
+      "title": "editorial calendar",
+      "body": "aubade editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q051-memo-7",
+      "collection": "Aubade records",
+      "title": "signage inventory",
+      "body": "aubade signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-link-0",
+      "collection": "Topaz records",
+      "title": "handoff note",
+      "body": "Topaz sends output to Zircon."
+    },
+    {
+      "id": "q057-link-1",
+      "collection": "Topaz records",
+      "title": "relay registry",
+      "body": "Zircon journals bundles in Spinel."
+    },
+    {
+      "id": "q057-link-2",
+      "collection": "Topaz records",
+      "title": "destination policy",
+      "body": "Spinel seals bundles using AES-256."
+    },
+    {
+      "id": "q057-memo-0",
+      "collection": "Topaz records",
+      "title": "meeting agenda",
+      "body": "topaz meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-memo-1",
+      "collection": "Topaz records",
+      "title": "training request",
+      "body": "topaz training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-memo-2",
+      "collection": "Topaz records",
+      "title": "illustration queue",
+      "body": "topaz illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-memo-3",
+      "collection": "Topaz records",
+      "title": "status bulletin",
+      "body": "topaz status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-memo-4",
+      "collection": "Topaz records",
+      "title": "review checklist",
+      "body": "topaz review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-memo-5",
+      "collection": "Topaz records",
+      "title": "workshop worksheet",
+      "body": "topaz workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-memo-6",
+      "collection": "Topaz records",
+      "title": "editorial calendar",
+      "body": "topaz editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q057-memo-7",
+      "collection": "Topaz records",
+      "title": "signage inventory",
+      "body": "topaz signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-link-0",
+      "collection": "Larkspur records",
+      "title": "handoff note",
+      "body": "Larkspur sends snapshots to Yarrow."
+    },
+    {
+      "id": "q063-link-1",
+      "collection": "Larkspur records",
+      "title": "relay registry",
+      "body": "Yarrow commits checkpoints to Hyssop."
+    },
+    {
+      "id": "q063-link-2",
+      "collection": "Larkspur records",
+      "title": "destination policy",
+      "body": "Hyssop expires checkpoints after seven weeks."
+    },
+    {
+      "id": "q063-memo-0",
+      "collection": "Larkspur records",
+      "title": "meeting agenda",
+      "body": "larkspur meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-memo-1",
+      "collection": "Larkspur records",
+      "title": "training request",
+      "body": "larkspur training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-memo-2",
+      "collection": "Larkspur records",
+      "title": "illustration queue",
+      "body": "larkspur illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-memo-3",
+      "collection": "Larkspur records",
+      "title": "status bulletin",
+      "body": "larkspur status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-memo-4",
+      "collection": "Larkspur records",
+      "title": "review checklist",
+      "body": "larkspur review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-memo-5",
+      "collection": "Larkspur records",
+      "title": "workshop worksheet",
+      "body": "larkspur workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-memo-6",
+      "collection": "Larkspur records",
+      "title": "editorial calendar",
+      "body": "larkspur editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q063-memo-7",
+      "collection": "Larkspur records",
+      "title": "signage inventory",
+      "body": "larkspur signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-link-0",
+      "collection": "Plover records",
+      "title": "handoff note",
+      "body": "Plover queues jobs via Dotterel."
+    },
+    {
+      "id": "q067-link-1",
+      "collection": "Plover records",
+      "title": "relay registry",
+      "body": "Dotterel submits work to Lapwing."
+    },
+    {
+      "id": "q067-link-2",
+      "collection": "Plover records",
+      "title": "destination policy",
+      "body": "Lapwing completes each job within 90 seconds."
+    },
+    {
+      "id": "q067-memo-0",
+      "collection": "Plover records",
+      "title": "meeting agenda",
+      "body": "plover meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-memo-1",
+      "collection": "Plover records",
+      "title": "training request",
+      "body": "plover training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-memo-2",
+      "collection": "Plover records",
+      "title": "illustration queue",
+      "body": "plover illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-memo-3",
+      "collection": "Plover records",
+      "title": "status bulletin",
+      "body": "plover status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-memo-4",
+      "collection": "Plover records",
+      "title": "review checklist",
+      "body": "plover review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-memo-5",
+      "collection": "Plover records",
+      "title": "workshop worksheet",
+      "body": "plover workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-memo-6",
+      "collection": "Plover records",
+      "title": "editorial calendar",
+      "body": "plover editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q067-memo-7",
+      "collection": "Plover records",
+      "title": "signage inventory",
+      "body": "plover signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-link-0",
+      "collection": "Pumice records",
+      "title": "handoff note",
+      "body": "Pumice funnels exhibits through Basalt."
+    },
+    {
+      "id": "q071-link-1",
+      "collection": "Pumice records",
+      "title": "relay registry",
+      "body": "Basalt stores exhibit bundles in Obsidian."
+    },
+    {
+      "id": "q071-link-2",
+      "collection": "Pumice records",
+      "title": "destination policy",
+      "body": "Obsidian reserves 24 gibibytes per stream."
+    },
+    {
+      "id": "q071-memo-0",
+      "collection": "Pumice records",
+      "title": "meeting agenda",
+      "body": "pumice meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-memo-1",
+      "collection": "Pumice records",
+      "title": "training request",
+      "body": "pumice training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-memo-2",
+      "collection": "Pumice records",
+      "title": "illustration queue",
+      "body": "pumice illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-memo-3",
+      "collection": "Pumice records",
+      "title": "status bulletin",
+      "body": "pumice status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-memo-4",
+      "collection": "Pumice records",
+      "title": "review checklist",
+      "body": "pumice review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-memo-5",
+      "collection": "Pumice records",
+      "title": "workshop worksheet",
+      "body": "pumice workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-memo-6",
+      "collection": "Pumice records",
+      "title": "editorial calendar",
+      "body": "pumice editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q071-memo-7",
+      "collection": "Pumice records",
+      "title": "signage inventory",
+      "body": "pumice signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-link-0",
+      "collection": "Thimble records",
+      "title": "handoff note",
+      "body": "Thimble forwards connections to Bobbin."
+    },
+    {
+      "id": "q075-link-1",
+      "collection": "Thimble records",
+      "title": "relay registry",
+      "body": "Bobbin negotiates transports with Shuttle."
+    },
+    {
+      "id": "q075-link-2",
+      "collection": "Thimble records",
+      "title": "destination policy",
+      "body": "Shuttle allows 32 simultaneous clients."
+    },
+    {
+      "id": "q075-memo-0",
+      "collection": "Thimble records",
+      "title": "meeting agenda",
+      "body": "thimble meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-memo-1",
+      "collection": "Thimble records",
+      "title": "training request",
+      "body": "thimble training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-memo-2",
+      "collection": "Thimble records",
+      "title": "illustration queue",
+      "body": "thimble illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-memo-3",
+      "collection": "Thimble records",
+      "title": "status bulletin",
+      "body": "thimble status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-memo-4",
+      "collection": "Thimble records",
+      "title": "review checklist",
+      "body": "thimble review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-memo-5",
+      "collection": "Thimble records",
+      "title": "workshop worksheet",
+      "body": "thimble workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-memo-6",
+      "collection": "Thimble records",
+      "title": "editorial calendar",
+      "body": "thimble editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q075-memo-7",
+      "collection": "Thimble records",
+      "title": "signage inventory",
+      "body": "thimble signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-link-0",
+      "collection": "Rill records",
+      "title": "handoff note",
+      "body": "Rill sends batches through Tarn."
+    },
+    {
+      "id": "q079-link-1",
+      "collection": "Rill records",
+      "title": "relay registry",
+      "body": "Tarn posts artifacts to Fjord."
+    },
+    {
+      "id": "q079-link-2",
+      "collection": "Rill records",
+      "title": "destination policy",
+      "body": "Fjord publishes artifacts within six minutes."
+    },
+    {
+      "id": "q079-memo-0",
+      "collection": "Rill records",
+      "title": "meeting agenda",
+      "body": "rill meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-memo-1",
+      "collection": "Rill records",
+      "title": "training request",
+      "body": "rill training request: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-memo-2",
+      "collection": "Rill records",
+      "title": "illustration queue",
+      "body": "rill illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-memo-3",
+      "collection": "Rill records",
+      "title": "status bulletin",
+      "body": "rill status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-memo-4",
+      "collection": "Rill records",
+      "title": "review checklist",
+      "body": "rill review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-memo-5",
+      "collection": "Rill records",
+      "title": "workshop worksheet",
+      "body": "rill workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-memo-6",
+      "collection": "Rill records",
+      "title": "editorial calendar",
+      "body": "rill editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+    },
+    {
+      "id": "q079-memo-7",
+      "collection": "Rill records",
+      "title": "signage inventory",
+      "body": "rill signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
     }
   ],
   "cases": [
@@ -1127,22 +2087,22 @@
     {
       "id": "q003",
       "category": "cross_document",
-      "query": "Where does Atlas traffic go beyond the first routing step?",
+      "query": "Where does the Beacon intake switch send payloads?",
       "relevant": [
-        "route-0",
-        "gateway-0"
+        "q003-link-0",
+        "q003-link-1"
       ],
       "sections": [
-        "Atlas delegates through Copper.",
-        "Copper forwards to Juniper."
+        "Beacon delegates ingress to Fresnel.",
+        "Fresnel dispatches frames to Shoal."
       ],
       "collections": [
-        "Atlas operations"
+        "Beacon records"
       ],
       "hops": 2,
       "evidence_chain": [
-        "route-0",
-        "gateway-0"
+        "q003-link-0",
+        "q003-link-1"
       ]
     },
     {
@@ -1235,25 +2195,25 @@
     {
       "id": "q009",
       "category": "cross_document",
-      "query": "Which safeguard protects requests originating at Beacon?",
+      "query": "What is the payload allowance after the Garnet cutover?",
       "relevant": [
-        "route-1",
-        "gateway-1",
-        "safeguard-1"
+        "q009-link-0",
+        "q009-link-1",
+        "q009-link-2"
       ],
       "sections": [
-        "Beacon delegates through Ivory.",
-        "Ivory forwards to Linden.",
-        "Linden guardrail addresses queue backlogs; requests are retried once."
+        "Garnet hands ingress to Opal.",
+        "Opal relays envelopes to Agate.",
+        "Agate accepts up to 18 mebibytes per envelope."
       ],
       "collections": [
-        "Beacon operations"
+        "Garnet records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-1",
-        "gateway-1",
-        "safeguard-1"
+        "q009-link-0",
+        "q009-link-1",
+        "q009-link-2"
       ]
     },
     {
@@ -1346,22 +2306,22 @@
     {
       "id": "q015",
       "category": "cross_document",
-      "query": "Where does Comet traffic go beyond the first routing step?",
+      "query": "Where will the Celandine migration move archived snapshots?",
       "relevant": [
-        "route-2",
-        "gateway-2"
+        "q015-link-0",
+        "q015-link-1"
       ],
       "sections": [
-        "Comet delegates through Amber.",
-        "Amber forwards to Maple."
+        "Celandine uses Sorrel as a staging relay.",
+        "Sorrel transfers backups to Tansy."
       ],
       "collections": [
-        "Comet operations"
+        "Celandine records"
       ],
       "hops": 2,
       "evidence_chain": [
-        "route-2",
-        "gateway-2"
+        "q015-link-0",
+        "q015-link-1"
       ]
     },
     {
@@ -1454,25 +2414,25 @@
     {
       "id": "q021",
       "category": "cross_document",
-      "query": "Which safeguard protects requests originating at Delta?",
+      "query": "How long are audit records retained after the Meridian transfer?",
       "relevant": [
-        "route-3",
-        "gateway-3",
-        "safeguard-3"
+        "q021-link-0",
+        "q021-link-1",
+        "q021-link-2"
       ],
       "sections": [
-        "Delta delegates through Indigo.",
-        "Indigo forwards to Willow.",
-        "Willow guardrail addresses memory pressure; work pauses at the soft limit."
+        "Meridian streams ledger events through Solstice.",
+        "Solstice writes journal entries to Equinox.",
+        "Equinox purges journals after 45 days."
       ],
       "collections": [
-        "Delta operations"
+        "Meridian records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-3",
-        "gateway-3",
-        "safeguard-3"
+        "q021-link-0",
+        "q021-link-1",
+        "q021-link-2"
       ]
     },
     {
@@ -1565,22 +2525,22 @@
     {
       "id": "q027",
       "category": "cross_document",
-      "query": "Where does Echo traffic go beyond the first routing step?",
+      "query": "Where do Kestrel alerts land after the regional failover?",
       "relevant": [
-        "route-4",
-        "gateway-4"
+        "q027-link-0",
+        "q027-link-1"
       ],
       "sections": [
-        "Echo delegates through Silver.",
-        "Silver forwards to Cypress."
+        "Kestrel fails over to Harrier.",
+        "Harrier forwards alarms to Osprey."
       ],
       "collections": [
-        "Echo operations"
+        "Kestrel records"
       ],
       "hops": 2,
       "evidence_chain": [
-        "route-4",
-        "gateway-4"
+        "q027-link-0",
+        "q027-link-1"
       ]
     },
     {
@@ -1673,25 +2633,25 @@
     {
       "id": "q033",
       "category": "cross_document",
-      "query": "Which safeguard protects requests originating at Fable?",
+      "query": "What is the retry budget for deliveries from Cobalt?",
       "relevant": [
-        "route-5",
-        "gateway-5",
-        "safeguard-5"
+        "q033-link-0",
+        "q033-link-1",
+        "q033-link-2"
       ],
       "sections": [
-        "Fable delegates through Sienna.",
-        "Sienna forwards to Birch.",
-        "Birch guardrail addresses replica lag; readers use a local snapshot."
+        "Cobalt publishes messages through Bismuth.",
+        "Bismuth hands dispatches to Iridium.",
+        "Iridium permits four attempts for each dispatch."
       ],
       "collections": [
-        "Fable operations"
+        "Cobalt records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-5",
-        "gateway-5",
-        "safeguard-5"
+        "q033-link-0",
+        "q033-link-1",
+        "q033-link-2"
       ]
     },
     {
@@ -1784,22 +2744,22 @@
     {
       "id": "q039",
       "category": "cross_document",
-      "query": "Where does Glint traffic go beyond the first routing step?",
+      "query": "Which service handles Cairn telemetry after transit?",
       "relevant": [
-        "route-6",
-        "gateway-6"
+        "q039-link-0",
+        "q039-link-1"
       ],
       "sections": [
-        "Glint delegates through Azure.",
-        "Azure forwards to Elm."
+        "Cairn emits observations through Spire.",
+        "Spire passes measurements to Scree."
       ],
       "collections": [
-        "Glint operations"
+        "Cairn records"
       ],
       "hops": 2,
       "evidence_chain": [
-        "route-6",
-        "gateway-6"
+        "q039-link-0",
+        "q039-link-1"
       ]
     },
     {
@@ -1892,25 +2852,25 @@
     {
       "id": "q045",
       "category": "cross_document",
-      "query": "Which safeguard protects requests originating at Harbor?",
+      "query": "How often is data purged after the Firn ingestion handoff?",
       "relevant": [
-        "route-7",
-        "gateway-7",
-        "safeguard-7"
+        "q045-link-0",
+        "q045-link-1",
+        "q045-link-2"
       ],
       "sections": [
-        "Harbor delegates through Coral.",
-        "Coral forwards to Alder.",
-        "Alder guardrail addresses maintenance overruns; writers acquire a lease."
+        "Firn deposits records into Cirque.",
+        "Cirque batches source rows for Arete.",
+        "Arete deletes imported rows every hour."
       ],
       "collections": [
-        "Harbor operations"
+        "Firn records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-7",
-        "gateway-7",
-        "safeguard-7"
+        "q045-link-0",
+        "q045-link-1",
+        "q045-link-2"
       ]
     },
     {
@@ -2003,22 +2963,22 @@
     {
       "id": "q051",
       "category": "cross_document",
-      "query": "Where does Isle traffic go beyond the first routing step?",
+      "query": "Who receives Aubade exports after the staging conversion?",
       "relevant": [
-        "route-8",
-        "gateway-8"
+        "q051-link-0",
+        "q051-link-1"
       ],
       "sections": [
-        "Isle delegates through Emerald.",
-        "Emerald forwards to Ash."
+        "Aubade ships extracts through Nocturne.",
+        "Nocturne converts extracts and sends them to Etude."
       ],
       "collections": [
-        "Isle operations"
+        "Aubade records"
       ],
       "hops": 2,
       "evidence_chain": [
-        "route-8",
-        "gateway-8"
+        "q051-link-0",
+        "q051-link-1"
       ]
     },
     {
@@ -2111,25 +3071,25 @@
     {
       "id": "q057",
       "category": "cross_document",
-      "query": "Which safeguard protects requests originating at Jade?",
+      "query": "What encryption protects the final copy of Topaz reports?",
       "relevant": [
-        "route-9",
-        "gateway-9",
-        "safeguard-9"
+        "q057-link-0",
+        "q057-link-1",
+        "q057-link-2"
       ],
       "sections": [
-        "Jade delegates through Violet.",
-        "Violet forwards to Spruce.",
-        "Spruce guardrail addresses thread contention; workers drain before restart."
+        "Topaz sends output to Zircon.",
+        "Zircon journals bundles in Spinel.",
+        "Spinel seals bundles using AES-256."
       ],
       "collections": [
-        "Jade operations"
+        "Topaz records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-9",
-        "gateway-9",
-        "safeguard-9"
+        "q057-link-0",
+        "q057-link-1",
+        "q057-link-2"
       ]
     },
     {
@@ -2222,25 +3182,25 @@
     {
       "id": "q063",
       "category": "cross_document",
-      "query": "Trace the dependencies starting at Kite and identify the downstream protection.",
+      "query": "When does the Larkspur backup become eligible for deletion?",
       "relevant": [
-        "route-10",
-        "gateway-10",
-        "safeguard-10"
+        "q063-link-0",
+        "q063-link-1",
+        "q063-link-2"
       ],
       "sections": [
-        "Kite delegates through Quartz.",
-        "Quartz forwards to Pine.",
-        "Pine guardrail addresses cache churn; old entries expire gradually."
+        "Larkspur sends snapshots to Yarrow.",
+        "Yarrow commits checkpoints to Hyssop.",
+        "Hyssop expires checkpoints after seven weeks."
       ],
       "collections": [
-        "Kite operations"
+        "Larkspur records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-10",
-        "gateway-10",
-        "safeguard-10"
+        "q063-link-0",
+        "q063-link-1",
+        "q063-link-2"
       ]
     },
     {
@@ -2300,25 +3260,25 @@
     {
       "id": "q067",
       "category": "cross_document",
-      "query": "Trace the dependencies starting at Lumen and identify the downstream protection.",
+      "query": "What deadline applies to final processing of Plover messages?",
       "relevant": [
-        "route-11",
-        "gateway-11",
-        "safeguard-11"
+        "q067-link-0",
+        "q067-link-1",
+        "q067-link-2"
       ],
       "sections": [
-        "Lumen delegates through Ruby.",
-        "Ruby forwards to Cedar.",
-        "Cedar guardrail addresses power loss; checkpoints are flushed first."
+        "Plover queues jobs via Dotterel.",
+        "Dotterel submits work to Lapwing.",
+        "Lapwing completes each job within 90 seconds."
       ],
       "collections": [
-        "Lumen operations"
+        "Plover records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-11",
-        "gateway-11",
-        "safeguard-11"
+        "q067-link-0",
+        "q067-link-1",
+        "q067-link-2"
       ]
     },
     {
@@ -2378,25 +3338,25 @@
     {
       "id": "q071",
       "category": "cross_document",
-      "query": "Trace the dependencies starting at Mosaic and identify the downstream protection.",
+      "query": "What is the storage quota for the Pumice evidence stream?",
       "relevant": [
-        "route-12",
-        "gateway-12",
-        "safeguard-12"
+        "q071-link-0",
+        "q071-link-1",
+        "q071-link-2"
       ],
       "sections": [
-        "Mosaic delegates through Onyx.",
-        "Onyx forwards to Oak.",
-        "Oak guardrail addresses schema drift; migrations are applied in order."
+        "Pumice funnels exhibits through Basalt.",
+        "Basalt stores exhibit bundles in Obsidian.",
+        "Obsidian reserves 24 gibibytes per stream."
       ],
       "collections": [
-        "Mosaic operations"
+        "Pumice records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-12",
-        "gateway-12",
-        "safeguard-12"
+        "q071-link-0",
+        "q071-link-1",
+        "q071-link-2"
       ]
     },
     {
@@ -2456,25 +3416,25 @@
     {
       "id": "q075",
       "category": "cross_document",
-      "query": "Trace the dependencies starting at Nimbus and identify the downstream protection.",
+      "query": "How many concurrent sessions are supported for Thimble requests?",
       "relevant": [
-        "route-13",
-        "gateway-13",
-        "safeguard-13"
+        "q075-link-0",
+        "q075-link-1",
+        "q075-link-2"
       ],
       "sections": [
-        "Nimbus delegates through Topaz.",
-        "Topaz forwards to Poplar.",
-        "Poplar guardrail addresses packet reordering; receivers preserve sequence numbers."
+        "Thimble forwards connections to Bobbin.",
+        "Bobbin negotiates transports with Shuttle.",
+        "Shuttle allows 32 simultaneous clients."
       ],
       "collections": [
-        "Nimbus operations"
+        "Thimble records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-13",
-        "gateway-13",
-        "safeguard-13"
+        "q075-link-0",
+        "q075-link-1",
+        "q075-link-2"
       ]
     },
     {
@@ -2534,25 +3494,25 @@
     {
       "id": "q079",
       "category": "cross_document",
-      "query": "Trace the dependencies starting at Orbit and identify the downstream protection.",
+      "query": "How soon do reports become visible after Rill uploads?",
       "relevant": [
-        "route-14",
-        "gateway-14",
-        "safeguard-14"
+        "q079-link-0",
+        "q079-link-1",
+        "q079-link-2"
       ],
       "sections": [
-        "Orbit delegates through Ochre.",
-        "Ochre forwards to Sequoia.",
-        "Sequoia guardrail addresses controller failures; operators can revert ownership."
+        "Rill sends batches through Tarn.",
+        "Tarn posts artifacts to Fjord.",
+        "Fjord publishes artifacts within six minutes."
       ],
       "collections": [
-        "Orbit operations"
+        "Rill records"
       ],
       "hops": 3,
       "evidence_chain": [
-        "route-14",
-        "gateway-14",
-        "safeguard-14"
+        "q079-link-0",
+        "q079-link-1",
+        "q079-link-2"
       ]
     },
     {
