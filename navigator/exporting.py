@@ -23,3 +23,44 @@ def research_markdown(record):
                   block(f"{item['title']}\n{item['citation_id']}\nSHA256 {item['digest']}"), "", block(item["quote"])]
     lines += ["", "## 保存时的动作摘要", "", block(json.dumps(record.get("trace", []), ensure_ascii=False, indent=2)), ""]
     return "\n".join(lines)
+
+
+def tree_export(tree, format):
+    from html import escape
+
+    def flatten(node, depth=0):
+        yield node["record"], depth
+        for child in node["children"]:
+            yield from flatten(child, depth + 1)
+
+    records = list(flatten(tree))
+    if format == "json":
+        return json.dumps({**tree["record"], "tree": tree}, ensure_ascii=False, indent=2)
+    if format == "html":
+        items = "".join(f'<li style="margin-inline-start:{depth}em"><a href="#node-{i}">'
+                        f'{escape(record["query"])}</a></li>' for i, (record, depth) in enumerate(records, 1))
+        sections = []
+        for i, (record, _) in enumerate(records, 1):
+            citations = "".join(
+                f'<li><strong>{escape(item["title"])} v{item["version"]}</strong>'
+                f'<blockquote>{escape(item["quote"])}</blockquote>'
+                f'<pre>{escape(chr(10).join(item.get("diff", [])))}</pre></li>' for item in record.get("citations", []))
+            sections.append(f'<section id="node-{i}"><h2>{escape(record["query"])}</h2>'
+                            f'<p>{escape(record.get("answer", record.get("message", "")))}</p>'
+                            f'<p>{escape(record["evidence_status"])}</p><ol>{citations}</ol></section>')
+        return ('<!doctype html><html lang="zh"><meta charset="utf-8"><title>研究报告</title>'
+                '<style>body{max-width:70ch;margin:3rem auto;font:16px system-ui}pre,blockquote{white-space:pre-wrap}'
+                '@media print{section{break-inside:avoid}}</style>'
+                f'<h1>研究报告</h1><nav aria-label="目录"><ol>{items}</ol></nav>{"".join(sections)}</html>')
+    toc, sections, notes = ["# 研究报告", "", "## 目录", ""], [], []
+    for i, (record, depth) in enumerate(records, 1):
+        label = " ".join(record["query"].split()).replace("[", "\\[").replace("]", "\\]")
+        toc.append(f'{"  " * depth}- [{label}](#node-{i})')
+        refs = []
+        for j, citation in enumerate(record.get("citations", []), 1):
+            note = f"{i}-{j}"
+            refs.append(f"[^{note}]")
+            title = " ".join(citation["title"].split())
+            notes.append(f'[^{note}]: {title}, v{citation["version"]}, `{citation["citation_id"]}`')
+        sections.extend(["", f'<a id="node-{i}"></a>', research_markdown(record), " ".join(refs)])
+    return "\n".join(toc + sections + [""] + notes)

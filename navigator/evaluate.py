@@ -80,6 +80,8 @@ def run_evaluation(dataset_path, method="all"):
                                  "section_count": len(case["sections"]), "scope_leaks": len(set(hits) - scope),
                                  "abstained": response.is_success and result.get("status") == "not_found" and not hits,
                                  "elapsed_ms": round(elapsed, 3), "retrieval": result.get("retrieval")})
+                for row in rows:
+                    row["refusal_correct"] = row["abstained"] if not row["expected_document_ids"] else False if row["retrieved_document_ids"] else None
                 answerable = [row for row in rows if row["expected_document_ids"]]
                 unanswerable = [row for row in rows if not row["expected_document_ids"]]
                 section_count = sum(row["section_count"] for row in rows)
@@ -90,6 +92,7 @@ def run_evaluation(dataset_path, method="all"):
                     "section_recall_at_k": sum(row["section_matches"] for row in rows) / section_count if section_count else None,
                     "scope_leak_count": sum(row["scope_leaks"] for row in rows),
                     "unanswerable_abstention_rate": sum(row["abstained"] for row in unanswerable) / len(unanswerable) if unanswerable else None,
+                    "refusal_precision": sum(row["refusal_correct"] is True for row in rows) / sum(row["abstained"] for row in rows) if any(row["abstained"] for row in rows) else None,
                     "error_count": sum(row["http_status"] != 200 for row in rows),
                     "latency_p50_ms": round(median(latencies), 3),
                     "latency_p95_ms": round(sorted(latencies)[math.ceil(0.95 * len(latencies)) - 1], 3),

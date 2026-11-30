@@ -77,3 +77,26 @@ test('dropping files opens the import review with every filename', () => {
   assert.match(element('#import-preview').children[0].textContent, /alpha.md/);
   assert.equal(vm.runInContext('pendingFiles.length', context), 2);
 });
+
+
+test('scope conflict evidence and hierarchical citation highlights render as text', () => {
+  const { context, element } = harness();
+  context.result = { ...record('D'), retrieval: { requested: 'fusion', bm25_candidates: 2, graph_candidates: 1 },
+    conflicts: [{ subject: 'timeout', left: { title: 'A', version: 1, start: 0, end: 15, quote: 'timeout = 30 ms.' },
+      right: { title: 'B', version: 1, start: 0, end: 15, quote: 'timeout = 60 ms.' } }],
+    citations: [{ title: 'A', quote: 'timeout = 30 ms.', version: 1, citation_id: 'a:v1:0',
+      document_id: 'a', digest: '123456789012', parent_quote: 'before timeout = 30 ms. after',
+      parent_start: 0, start: 7, end: 23, channel_ranks: { bm25: 1, graph: 2 } }] };
+  vm.runInContext('renderResult(result)', context);
+  assert.match(element('#conflicts').children[0].children[0].textContent, /timeout/);
+  assert.equal(element('#citations').children[0].children[1].textContent, 'timeout = 30 ms.');
+  assert.match(element('#retrieval-channels').children.map(item => item.textContent).join(' '), /图谱 1/);
+});
+
+test('research history is rendered as a branch tree', () => {
+  const { context, element } = harness();
+  vm.runInContext('renderHistory([{id:"root",query:"Root",created_at:"2026-01-01",mode:"local",status:"matched"}, {id:"child",parent_research_id:"root",query:"Child",created_at:"2026-01-02",mode:"local",status:"matched"}])', context);
+  assert.equal(element('#history-list').children[0].tagName, undefined);
+  assert.equal(element('#history-list').children[0].children[0].children[0].children[0].textContent, 'Root');
+  assert.equal(element('#history-list').children[0].children[0].children[1].children[0].children[0].children[0].textContent, 'Child');
+});

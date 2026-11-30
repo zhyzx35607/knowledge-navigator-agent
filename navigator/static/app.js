@@ -1,6 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 let documents = [], entries = [], collections = [], editing = null, pendingFiles = [];
 let activeRecord = null, resolveConfirmation = null, continuationParentId = null, searchRevision = 0;
+let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
@@ -43,9 +44,27 @@ function collectionOptions(select, value = '', includeAll = false) {
 function renderLibrary() {
   $('#documents').replaceChildren();
   const visible = visibleDocuments();
+  const groups = $('#collection-filter').value === 'all'
+    ? [...collections, { id: 'unfiled', name: '未归档' }] : [];
+  const parents = new Map();
+  for (const group of groups) {
+    const wrapper = node('details', '', 'document-group');
+    wrapper.open = true;
+    wrapper.append(node('summary', group.name));
+    parents.set(group.id, wrapper);
+    $('#documents').append(wrapper);
+  }
   for (const doc of visible) {
-    const row = node('div', '', 'document-row'); row.append(checkbox(doc.id, doc.title, selectedDocs.has(doc.id), value => value ? selectedDocs.add(doc.id) : selectedDocs.delete(doc.id)));
-    const edit = node('button', '编辑', 'edit-doc'); edit.setAttribute('aria-label', `编辑 ${doc.title}`); edit.onclick = () => openEditor(doc); row.append(edit); $('#documents').append(row);
+    const row = node('div', '', 'document-row');
+    row.append(checkbox(doc.id, doc.title, selectedDocs.has(doc.id), value => value ? selectedDocs.add(doc.id) : selectedDocs.delete(doc.id)));
+    const edit = node('button', '编辑', 'edit-doc');
+    edit.setAttribute('aria-label', `编辑 ${doc.title}`);
+    edit.onclick = () => openEditor(doc);
+    const versions = node('button', '版本', 'edit-doc');
+    versions.setAttribute('aria-label', `${doc.title} 版本比较`);
+    versions.onclick = () => openVersions(doc.id);
+    row.append(edit, versions);
+    (parents.get(doc.collection_id || 'unfiled') || $('#documents')).append(row);
   }
   if (!visible.length) $('#documents').append(node('p', '集合中还没有资料，可导入文件或点击 ＋ 添加。', 'muted compact'));
   $('#entries').replaceChildren();
@@ -62,10 +81,76 @@ async function loadLibrary(initial = false) {
   const existing = new Set(documents.map(doc => doc.id)); for (const id of selectedDocs) if (!existing.has(id)) selectedDocs.delete(id);
   renderLibrary();
 }
+async function openVersions(id) {
+  const revision = ++versionRevision;
+  const path = `/api/documents/${encodeURIComponent(id)}`;
+  const dialog = $('#version-dialog'), output = $('#version-diff');
+  const before = $('#version-before'), after = $('#version-after');
+  output.textContent = '载入版本…';
+  before.replaceChildren(); after.replaceChildren();
+  before.onchange = after.onchange = null;
+  if (!dialog.open) dialog.showModal();
+  try {
+    const versions = await api(`${path}/versions`);
+    if (revision !== versionRevision) return;
+    for (const select of [before, after]) select.replaceChildren(...versions.map(item => {
+      const option = node('option', `v${item.version} · ${item.title}`);
+      option.value = String(item.version);
+      return option;
+    }));
+    before.value = String((versions[1] || versions[0]).version);
+    after.value = String(versions[0].version);
+    let diffRevision = 0;
+    const compare = async () => {
+      const request = ++diffRevision;
+      try {
+        const diff = await api(`${path}/diff?before=${encodeURIComponent(before.value)}&after=${encodeURIComponent(after.value)}`);
+        if (request === diffRevision && revision === versionRevision) output.textContent = diff.diff.join('\n') || '正文相同';
+      } catch (error) {
+        if (request === diffRevision && revision === versionRevision) output.textContent = error.message;
+      }
+    };
+    before.onchange = after.onchange = compare;
+    await compare();
+  } catch (error) { if (revision === versionRevision) output.textContent = error.message; }
+}
+
+function renderConflicts(pairs = []) {
+  $('#conflicts').replaceChildren(...pairs.map(pair => {
+    const card = node('article', '', 'conflict-card');
+    card.append(node('h3', `矛盾证据 · ${pair.subject}`));
+    for (const item of [pair.left, pair.right]) {
+      card.append(node('small', `${item.title} · v${item.version} · ${item.start}–${item.end}`),
+                  node('blockquote', item.quote));
+    }
+    return card;
+  }));
+}
+
+function renderChannels(retrieval = {}) {
+  const channels = [['BM25', 'bm25_candidates'], ['向量', 'dense_candidates'], ['图谱', 'graph_candidates']];
+  $('#retrieval-channels').replaceChildren(...channels.filter(([, key]) => key in retrieval).map(([label, key]) =>
+    node('span', `${label} ${retrieval[key]}`, 'tag')));
+}
+
 function renderCitation(item, index) {
   const card = node('article', '', `citation${item.stale ? ' stale' : ''}`), head = node('header');
   head.append(node('span', `${index + 1}. ${item.title}`), node('small', `v${item.version}${item.stale ? ' · 已过期' : ''}`));
   card.append(head, node('blockquote', item.quote || item.body));
+  if (item.parent_quote && Number.isInteger(item.start)) {
+    const context = node('details', '', 'parent-evidence');
+    const quote = node('blockquote');
+    const chars = Array.from(item.parent_quote);
+    const start = item.start - item.parent_start, end = item.end - item.parent_start;
+    quote.append(node('span', chars.slice(0, start).join('')), node('mark', chars.slice(start, end).join('')),
+                 node('span', chars.slice(end).join('')));
+    context.append(node('summary', `原文上下文 · 字符 ${item.start}–${item.end}`), quote);
+    card.append(context);
+  }
+  if (item.channel_ranks) card.append(node('small', Object.entries(item.channel_ranks)
+    .map(([channel, rank]) => `${channel} #${rank}`).join(' · '), 'source-meta'));
+  if (item.freshness === 'relocated') card.append(node('p', `文档已更新，引文仍有效 · v${item.current_version}`, 'freshness'));
+  if (item.diff?.length) card.append(node('pre', item.diff.join('\n'), 'citation-diff'));
   if (item.stale) card.append(node('p', `${item.stale_reason}。这里保留的是研究当时的原文。`, 'stale-note'));
   if (item.citation_id) card.append(node('small', `来源 ${item.document_id} · ${item.citation_id} · SHA256 ${item.digest.slice(0, 12)}`, 'source-meta'));
   return card;
@@ -79,6 +164,9 @@ function renderResult(result, historical = false) {
   $('#freshness').hidden = !historical;
   $('#freshness').className = result.evidence_status === 'stale' ? 'freshness stale-note' : 'freshness';
   $('#freshness').textContent = result.evidence_status === 'stale' ? `${result.stale_citation_count} 条引用已过期。回答是历史快照，请重新检索后使用。` : result.evidence_status === 'current' ? '引用与当前文档一致；回答保留保存时的内容。' : '这份记录没有可核对的引用证据。';
+  renderChannels(result.retrieval);
+  renderConflicts(result.conflicts);
+  $('#continue-record').disabled = result.research_depth >= 4 || result.evidence_status === 'stale';
   $('#citations').replaceChildren(...(result.citations || []).map(renderCitation)); $('#recommendations').replaceChildren();
   if (result.entries?.length && result.evidence_status !== 'stale') {
     $('#recommendations').append(node('p', '引用文档关联的工作入口：', 'muted compact'));
@@ -86,19 +174,34 @@ function renderResult(result, historical = false) {
   }
   $('#trace').replaceChildren(...(result.trace || []).map(item => node('li', item.detail + (Number.isFinite(item.model_ms) ? ` · 模型 ${item.model_ms} ms` : '') + (Number.isFinite(item.tool_ms) ? ` · 工具 ${item.tool_ms} ms` : '') + (item.retrieval ? ` · 路径 ${item.retrieval.path}` : ''))));
   $('#record-actions').hidden = !result.research_id;
-  for (const format of ['md', 'json']) $(`#export-${format}`).href = `/api/research/${encodeURIComponent(result.research_id)}/export?format=${format}`;
+  for (const format of ['md', 'json', 'html']) $(`#export-${format}`).href = `/api/research/${encodeURIComponent(result.research_id)}/export?format=${format}`;
   $('#result').hidden = false; $('#welcome').hidden = true; $('#workspace').hidden = true;
+}
+function renderHistory(records) {
+  const ids = new Set(records.map(record => record.id)), children = new Map();
+  for (const record of records) {
+    const parent = ids.has(record.parent_research_id) ? record.parent_research_id : null;
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(record);
+  }
+  function branch(parent) {
+    const list = node('ul', '', 'research-branch');
+    for (const record of children.get(parent) || []) {
+      const item = node('li'), button = node('button', '', 'history-item');
+      button.append(node('strong', record.query), node('small', `${new Date(record.created_at).toLocaleString()} · ${record.mode === 'local' ? '本地' : 'Agent'} · ${{matched: '有证据', not_found: '未命中', failed: '失败'}[record.status]}`));
+      button.onclick = () => openRecord(record.id);
+      item.append(button);
+      if (children.has(record.id)) item.append(branch(record.id));
+      list.append(item);
+    }
+    return list;
+  }
+  $('#history-count').textContent = `${records.length} 条`;
+  $('#history-list').replaceChildren(records.length ? branch(null) : node('p', '完成一次检索后，记录会出现在这里。', 'muted compact'));
 }
 async function loadHistory() {
   const revision = ++historyRevision, records = await api('/api/research');
-  if (revision !== historyRevision) return;
-  $('#history-count').textContent = `${records.length} 条`;
-  $('#history-list').replaceChildren(...records.map(record => {
-    const button = node('button', '', 'history-item');
-    button.append(node('strong', record.query), node('small', `${new Date(record.created_at).toLocaleString()} · ${record.mode === 'local' ? '本地' : 'Agent'} · ${{ matched: '有证据', not_found: '未命中', failed: '失败' }[record.status]}`));
-    button.onclick = () => openRecord(record.id); return button;
-  }));
-  if (!records.length) $('#history-list').append(node('p', '完成一次检索后，记录会出现在这里。', 'muted compact'));
+  if (revision === historyRevision) renderHistory(records);
 }
 async function openRecord(id) {
   const revision = ++viewRevision; $('#error').hidden = true;
@@ -183,6 +286,11 @@ $('#manage-collections').onclick = () => { $('#collection-error').hidden = true;
 $('#close-collections').onclick = () => $('#collections-dialog').close();
 $('#collection-filter').onchange = () => { selectedDocs.clear(); visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); };
 $('#import-files').onclick = $('#choose-files').onclick = () => $('#file-input').click();
+$('#import-directory').onclick = () => $('#directory-input').click();
+$('#directory-input').onchange = event => {
+  if (event.target.files.length) chooseImport(event.target.files);
+  event.target.value = '';
+};
 $('#file-input').onchange = event => { if (event.target.files.length) chooseImport(event.target.files); };
 $('#close-import').onclick = () => { if (!$('#submit-import').disabled) $('#import-dialog').close(); };
 $('#import-dialog').addEventListener('cancel', event => { if ($('#submit-import').disabled) event.preventDefault(); });
@@ -200,7 +308,7 @@ $('#rerun-record').onclick = () => {
   search(null, { query: record.query, mode: record.mode, document_ids: record.scope_document_ids.filter(id => documents.some(doc => doc.id === id)), entry_ids: record.scope_entry_ids, collection_ids: null, retrieval_method: record.retrieval?.requested || 'bm25' });
 };
 $('#continue-record').onclick = () => {
-  if (!activeRecord) return;
+  if (!activeRecord || $('#continue-record').disabled) return;
   continuationParentId = activeRecord.research_id; $('#continuation-label').textContent = `继续：${activeRecord.query}。范围会与上一轮取交集，过期引用会被拒绝。`;
   $('#continuation-banner').hidden = false; $('#query').value = ''; $('#query').focus(); $('#search-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };

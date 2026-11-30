@@ -10,6 +10,10 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .chunking import hierarchy
+from .graph_index import index_chunk, ranking
+from .verification import verify_citation
+
 UNCHANGED = object()
 
 
@@ -73,7 +77,29 @@ class Store:
             columns = {row[1] for row in conn.execute("PRAGMA table_info(documents)")}
             if "collection_id" not in columns:
                 conn.execute("ALTER TABLE documents ADD COLUMN collection_id TEXT REFERENCES collections(id) ON DELETE SET NULL")
-            conn.execute("INSERT INTO metadata VALUES ('schema_version','2') ON CONFLICT(key) DO UPDATE SET value='2'")
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS document_versions (
+                    document_id TEXT, version INTEGER, title TEXT, body TEXT, digest TEXT,
+                    updated_at TEXT, PRIMARY KEY(document_id,version));
+                CREATE TABLE IF NOT EXISTS chunk_spans (
+                    chunk_id TEXT PRIMARY KEY REFERENCES chunks(id) ON DELETE CASCADE,
+                    parent_start INTEGER, parent_end INTEGER, start INTEGER, end INTEGER);
+                CREATE TABLE IF NOT EXISTS graph_mentions (
+                    chunk_id TEXT REFERENCES chunks(id) ON DELETE CASCADE,
+                    document_id TEXT, entity TEXT, PRIMARY KEY(chunk_id,entity));
+                CREATE TABLE IF NOT EXISTS graph_edges (
+                    chunk_id TEXT REFERENCES chunks(id) ON DELETE CASCADE,
+                    document_id TEXT, source TEXT, target TEXT, PRIMARY KEY(chunk_id,source,target));
+                CREATE INDEX IF NOT EXISTS graph_mentions_scope ON graph_mentions(document_id);
+                CREATE INDEX IF NOT EXISTS graph_edges_scope ON graph_edges(document_id);
+            """)
+            conn.execute("BEGIN IMMEDIATE")
+            if not conn.execute("SELECT 1 FROM metadata WHERE key='schema_version' AND value='3'").fetchone():
+                conn.execute("""INSERT OR IGNORE INTO document_versions
+                    SELECT id,version,title,body,digest,updated_at FROM documents""")
+                for document in conn.execute("SELECT id,title,body,version FROM documents").fetchall():
+                    self._index(conn, *document)
+                conn.execute("INSERT OR REPLACE INTO metadata VALUES ('schema_version','3')")
             # Seed once, even when the user subsequently deletes every document.
             if not conn.execute("SELECT 1 FROM metadata WHERE key='seeded'").fetchone():
                 demo = json.loads(Path(__file__).with_name("demo.json").read_text("utf-8"))
@@ -118,24 +144,57 @@ class Store:
             self._put(conn, id, title, body, entry_ids)
             if collection_id is not UNCHANGED:
                 conn.execute("UPDATE documents SET collection_id=? WHERE id=?", (collection_id, id))
-        return self.get(id)
+            return self._document(conn.execute("SELECT * FROM documents WHERE id=?", (id,)).fetchone())
 
     def _put(self, conn, id, title, body, entry_ids):
         old = conn.execute("SELECT version FROM documents WHERE id=?", (id,)).fetchone()
-        version = (old[0] if old else 0) + 1
+        version = (old[0] if old else conn.execute(
+            "SELECT COALESCE(MAX(version),0) FROM document_versions WHERE document_id=?", (id,)).fetchone()[0]) + 1
         digest = hashlib.sha256(body.encode()).hexdigest()
-        conn.execute("DELETE FROM search_index WHERE document_id=?", (id,))
-        conn.execute("DELETE FROM chunks WHERE document_id=?", (id,))
         conn.execute("""INSERT INTO documents (id,title,body,entry_ids,version,digest,updated_at) VALUES (?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,
             entry_ids=excluded.entry_ids,version=excluded.version,digest=excluded.digest,
             updated_at=excluded.updated_at""", (id, title, body, json.dumps(sorted(set(entry_ids))),
             version, digest, datetime.now(timezone.utc).isoformat()))
-        for number, quote in enumerate(chunks(body)):
-            chunk_id = f"{id}:v{version}:{number}"
-            conn.execute("INSERT INTO chunks VALUES (?,?,?)", (chunk_id, id, quote))
+        conn.execute("""INSERT OR REPLACE INTO document_versions
+            SELECT id,version,title,body,digest,updated_at FROM documents WHERE id=?""", (id,))
+        self._index(conn, id, title, body, version)
+
+    @staticmethod
+    def _index(conn, document_id, title, body, version):
+        conn.execute("DELETE FROM search_index WHERE document_id=?", (document_id,))
+        conn.execute("DELETE FROM chunks WHERE document_id=?", (document_id,))
+        for number, (parent_start, parent_end, start, end) in enumerate(hierarchy(body)):
+            quote = body[start:end]
+            chunk_id = f"{document_id}:v{version}:{number}"
+            conn.execute("INSERT INTO chunks VALUES (?,?,?)", (chunk_id, document_id, quote))
+            conn.execute("INSERT INTO chunk_spans VALUES (?,?,?,?,?)",
+                         (chunk_id, parent_start, parent_end, start, end))
             conn.execute("INSERT INTO search_index VALUES (?,?,?)",
-                         (chunk_id, id, " ".join(terms((title + " " if number == 0 else "") + quote))))
+                         (chunk_id, document_id, " ".join(terms((title + " " if number == 0 else "") + quote))))
+            heading = body[parent_start:parent_end].split("\n", 1)[0]
+            index_chunk(conn, chunk_id, document_id, quote, heading if heading.lstrip().startswith("#") else "")
+
+    def versions(self, document_id):
+        with self.connection() as conn:
+            return [dict(row) for row in conn.execute("""SELECT version,title,digest,updated_at
+                FROM document_versions WHERE document_id=? ORDER BY version DESC""", (document_id,))]
+
+    def version_diff(self, document_id, before, after):
+        from difflib import unified_diff
+
+        with self.connection() as conn:
+            versions = dict(conn.execute("""SELECT version,body FROM document_versions
+                WHERE document_id=? AND version IN (?,?)""", (document_id, before, after)).fetchall())
+        if before not in versions or after not in versions:
+            return None
+        return list(unified_diff(versions[before].splitlines(), versions[after].splitlines(),
+                                 fromfile=f"v{before}", tofile=f"v{after}", lineterm=""))
+
+    def graph_chunks(self, query, scope, limit=30):
+        with self.connection() as conn:
+            ids = ranking(conn, query, scope, limit)
+        return self.read_chunks(ids, scope)
 
     def delete(self, document_id: str) -> bool:
         with self.connection() as conn:
@@ -150,9 +209,10 @@ class Store:
         placeholders = ",".join("?" for _ in scope)
         with self.connection() as conn:
             rows = conn.execute(f"""SELECT c.id AS citation_id,c.document_id,c.quote,
-                d.title,d.version,d.digest,d.entry_ids,bm25(search_index) AS rank
+                d.title,d.version,d.digest,d.entry_ids,s.start,s.end,s.parent_start,s.parent_end,
+                substr(d.body,s.parent_start+1,s.parent_end-s.parent_start) AS parent_quote,bm25(search_index) AS rank
                 FROM search_index JOIN chunks c ON c.id=search_index.chunk_id
-                JOIN documents d ON d.id=c.document_id
+                JOIN documents d ON d.id=c.document_id JOIN chunk_spans s ON s.chunk_id=c.id
                 WHERE search_index MATCH ? AND c.document_id IN ({placeholders})
                 ORDER BY rank,c.id LIMIT ?""", [match, *scope, limit]).fetchall()
             return [{**dict(row), "entry_ids": json.loads(row["entry_ids"])} for row in rows]
@@ -165,8 +225,9 @@ class Store:
         scope_sql = ",".join("?" for _ in scope)
         with self.connection() as conn:
             rows = conn.execute(f"""SELECT c.id AS citation_id,c.document_id,c.quote,
-                d.title,d.version,d.digest,d.entry_ids
-                FROM chunks c JOIN documents d ON d.id=c.document_id
+                d.title,d.version,d.digest,d.entry_ids,s.start,s.end,s.parent_start,s.parent_end,
+                substr(d.body,s.parent_start+1,s.parent_end-s.parent_start) AS parent_quote
+                FROM chunks c JOIN documents d ON d.id=c.document_id JOIN chunk_spans s ON s.chunk_id=c.id
                 WHERE c.id IN ({ids_sql}) AND c.document_id IN ({scope_sql})""",
                 [*chunk_ids, *scope]).fetchall()
             found = {row["citation_id"]: {**dict(row), "entry_ids": json.loads(row["entry_ids"])} for row in rows}
@@ -224,9 +285,14 @@ class Store:
         snapshot = {key: result[key] for key in (
             "query", "mode", "status", "answer", "scope_document_ids", "scope_collection_ids",
             "scope_entry_ids", "citations", "entries", "trace", "model_called", "model_calls", "code", "message",
-            "retrieval", "parent_research_id", "continuation_context")
+            "retrieval", "parent_research_id", "continuation_context", "conflicts", "research_depth")
             if key in result}
         with self.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            parent = snapshot.get("parent_research_id")
+            if parent is not None and not conn.execute(
+                    "SELECT 1 FROM research_records WHERE id=?", (parent,)).fetchone():
+                raise LookupError("父研究记录已删除")
             conn.execute("INSERT INTO research_records VALUES (?,?,?,?,?,?)", (
                 record_id, created_at, result["query"], result["mode"], result["status"],
                 json.dumps(snapshot, ensure_ascii=False)))
@@ -234,7 +300,8 @@ class Store:
 
     def research_records(self):
         with self.connection() as conn:
-            return [dict(row) for row in conn.execute("""SELECT id,created_at,query,mode,status
+            return [dict(row) for row in conn.execute("""SELECT id,created_at,query,mode,status,
+                json_extract(snapshot,'$.parent_research_id') AS parent_research_id
                 FROM research_records ORDER BY created_at DESC,id DESC""")]
 
     def research(self, record_id):
@@ -248,20 +315,49 @@ class Store:
             for citation in result.get("citations", []):
                 current = conn.execute("SELECT version,digest,body FROM documents WHERE id=?",
                                        (citation["document_id"],)).fetchone()
-                reason = ("文档已删除" if current is None else "文档已更新"
-                          if current["version"] != citation["version"] or current["digest"] != citation["digest"]
-                          or citation["quote"] not in current["body"] else None)
-                citation["stale"] = reason is not None
-                citation["stale_reason"] = reason
-                stale_count += int(reason is not None)
+                citation.update(verify_citation(citation, current))
+                stale_count += int(citation["stale"])
             result["stale_citation_count"] = stale_count
             result["evidence_status"] = ("stale" if stale_count else "current"
                                          if result.get("citations") else "none")
             result["checked_at"] = datetime.now(timezone.utc).isoformat()
             return result
 
+    def research_depth(self, record_id):
+        parents = {row["id"]: row["parent_research_id"] for row in self.research_records()}
+        depth = 0
+        while parents.get(record_id) is not None and depth < 4:
+            depth += 1
+            record_id = parents[record_id]
+        return depth
+
+    def research_tree(self, record_id):
+        rows = self.research_records()
+        parents = {row["id"]: row["parent_research_id"] for row in rows}
+        if record_id not in parents:
+            return None
+        root = record_id
+        while parents.get(parents[root], None) is not None or parents[root] in parents:
+            root = parents[root]
+        children = {}
+        for row in reversed(rows):
+            children.setdefault(row["parent_research_id"], []).append(row["id"])
+
+        def build(node):
+            record = self.research(node)
+            if record is None:
+                return None
+            return {"record": record, "children": [child for key in children.get(node, [])
+                                                  if (child := build(key)) is not None]}
+
+        return build(root)
+
     def delete_research(self, record_id):
         with self.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if conn.execute("""SELECT 1 FROM research_records
+                    WHERE json_extract(snapshot,'$.parent_research_id')=?""", (record_id,)).fetchone():
+                raise ValueError("请先删除该节点的分支")
             return conn.execute("DELETE FROM research_records WHERE id=?", (record_id,)).rowcount > 0
 
     def scoped_chunks(self, scope):
@@ -270,7 +366,8 @@ class Store:
         with self.connection() as conn:
             placeholders = ",".join("?" for _ in scope)
             rows = conn.execute(f"""SELECT c.id AS citation_id,c.document_id,c.quote,
-                d.title,d.version,d.digest,d.entry_ids FROM chunks c JOIN documents d ON d.id=c.document_id
+                d.title,d.version,d.digest,d.entry_ids,s.start,s.end,s.parent_start,s.parent_end,
+                substr(d.body,s.parent_start+1,s.parent_end-s.parent_start) AS parent_quote FROM chunks c JOIN documents d ON d.id=c.document_id JOIN chunk_spans s ON s.chunk_id=c.id
                 WHERE c.document_id IN ({placeholders}) ORDER BY c.id LIMIT 2001""", scope).fetchall()
             return [{**dict(row), "entry_ids": json.loads(row["entry_ids"])} for row in rows]
 
@@ -290,5 +387,5 @@ class Store:
         with self.connection() as conn:
             for cache_key, chunk_id, digest, vector in values:
                 conn.execute("""INSERT OR REPLACE INTO embedding_vectors(cache_key,chunk_id,vector)
-                    SELECT ?,c.id,? FROM chunks c JOIN documents d ON d.id=c.document_id
+                    SELECT ?,c.id,? FROM chunks c JOIN documents d ON d.id=c.document_id JOIN chunk_spans s ON s.chunk_id=c.id
                     WHERE c.id=? AND d.digest=?""", (cache_key, json.dumps(vector), chunk_id, digest))

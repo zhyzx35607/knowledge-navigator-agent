@@ -17,8 +17,9 @@ from .model import ModelClient, ModelConfig
 from .protocol import InvalidResult, Proposal, validate_result
 from .store import Store, UNCHANGED
 from .importing import ImportBatch, MAX_REQUEST_BYTES, decode_files
-from .exporting import research_markdown
+from .exporting import tree_export
 from .retrieval import Retriever, RetrievalFailure
+from .verification import conflicts
 
 
 class Search(BaseModel):
@@ -27,7 +28,7 @@ class Search(BaseModel):
     document_ids: list[str] | None = Field(default=None, max_length=200)
     entry_ids: list[str] | None = Field(default=None, max_length=20)
     collection_ids: list[str] | None = Field(default=None, max_length=100)
-    retrieval_method: Literal["bm25", "hybrid"] = "bm25"
+    retrieval_method: Literal["bm25", "hybrid", "fusion", "graph", "dense"] = "bm25"
     parent_research_id: str | None = Field(default=None, max_length=64)
     mode: Literal["local", "model"] = "local"
 
@@ -56,18 +57,32 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         store.initialize()
         yield
 
-    app = FastAPI(title="知径 · Knowledge Navigator", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
     app.state.store, app.state.model, app.state.retriever = store, model, retriever
 
     @app.get("/api/health")
     def health():
         return {"status": "ok", "model_configured": model.config.configured,
                 "embedding_configured": retriever.embedding.config.configured,
-                "default_mode": "local", "retrieval": "SQLite FTS5 / BM25 + optional dense RRF"}
+                "default_mode": "local", "retrieval": "SQLite FTS5 / BM25 + dense + scoped graph RRF"}
 
     @app.get("/api/documents")
     def documents():
         return store.documents()
+
+    @app.get("/api/documents/{document_id}/versions")
+    def document_versions(document_id: str):
+        versions = store.versions(document_id)
+        if not versions:
+            raise HTTPException(404, "文档不存在")
+        return versions
+
+    @app.get("/api/documents/{document_id}/diff")
+    def document_diff(document_id: str, before: int, after: int):
+        diff = store.version_diff(document_id, before, after)
+        if diff is None:
+            raise HTTPException(404, "文档版本不存在")
+        return {"before": before, "after": after, "diff": diff}
 
     @app.get("/api/entries")
     def entries():
@@ -163,11 +178,14 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
             raise HTTPException(403, "检索范围包含不存在或不可访问的文档")
         if not entry_scope <= known_entry_ids:
             raise HTTPException(403, "请求包含白名单外的入口")
-        continuation, previous = None, None
+        continuation, previous, depth = None, None, 0
         if value.parent_research_id:
             previous = store.research(value.parent_research_id)
             if previous is None:
                 raise HTTPException(404, "上一轮研究记录不存在")
+            depth = store.research_depth(value.parent_research_id) + 1
+            if depth > 4:
+                raise HTTPException(409, "研究分支最多四层")
             if previous["evidence_status"] == "stale":
                 raise HTTPException(409, "上一轮引用已过期，请先重新检索；旧证据不会注入续问")
             scope = [document_id for document_id in scope if document_id in previous["scope_document_ids"]]
@@ -195,11 +213,15 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
                 "scope_document_ids": scope, "scope_collection_ids": value.collection_ids,
                 "scope_entry_ids": sorted(entry_scope), "trace": trace,
                 "parent_research_id": value.parent_research_id, "continuation_context": continuation,
+                "research_depth": depth,
                 "retrieval": {"requested": value.retrieval_method}}
 
         def recorded(result):
             response = {**base, **result}
-            return {**response, **store.save_research(response)}
+            try:
+                return {**response, **store.save_research(response)}
+            except LookupError as exc:
+                raise HTTPException(409, str(exc)) from exc
 
         if value.mode == "model":
             try:
@@ -216,6 +238,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
             failure = recorded({"status": "failed", "code": "retrieval_failure", "message": str(exc), "model_called": False})
             raise HTTPException(502, failure) from exc
         base["retrieval"] = retrieval
+        base["conflicts"] = conflicts(evidence)
         trace.append({"step": "retrieve", "detail": f"{retrieval['path']} 命中 {len(evidence)} 个片段",
                       "input": {"query": retrieval_query}, "tool_ms": retrieval["elapsed_ms"], "retrieval": retrieval})
         if not evidence:
@@ -244,17 +267,30 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
             raise HTTPException(404, "研究记录不存在")
         return record
 
+    @app.get("/api/research/{record_id}/tree")
+    def research_tree(record_id: str):
+        tree = store.research_tree(record_id)
+        if tree is None:
+            raise HTTPException(404, "研究记录不存在")
+        return tree
+
     @app.get("/api/research/{record_id}/export")
-    def export_research(record_id: str, format: Literal["md", "json"] = "md"):
-        record = research(record_id)
-        content = research_markdown(record) if format == "md" else json.dumps(record, ensure_ascii=False, indent=2)
-        return Response(content, media_type="text/markdown" if format == "md" else "application/json",
-                        headers={"Content-Disposition": f'attachment; filename="research-{record["research_id"]}.{format}"'})
+    def export_research(record_id: str, format: Literal["md", "json", "html"] = "md"):
+        tree = research_tree(record_id)
+        content = tree_export(tree, format)
+        if format == "json":
+            content = json.dumps({**research(record_id), "tree": tree}, ensure_ascii=False, indent=2)
+        types = {"md": "text/markdown", "json": "application/json", "html": "text/html"}
+        return Response(content, media_type=types[format],
+                        headers={"Content-Disposition": f'attachment; filename="research-{record_id}.{format}"'})
 
     @app.delete("/api/research/{record_id}", status_code=204)
     def delete_research(record_id: str):
-        if not store.delete_research(record_id):
-            raise HTTPException(404, "研究记录不存在")
+        try:
+            if not store.delete_research(record_id):
+                raise HTTPException(404, "研究记录不存在")
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @app.get("/api/workspace/{entry_id}")
     def workspace(entry_id: str):

@@ -1,9 +1,11 @@
-"""Scope/source/entry gate adapted from oiocns-react's auxiliary search protocol.
+"""Scope/source/entry gate adapted from a third-party auxiliary search protocol.
 
 SPDX-License-Identifier: MulanPSL-2.0
 See THIRD_PARTY_NOTICES.md for source revision and adaptation boundaries.
 """
 from __future__ import annotations
+
+from .verification import conflicts
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,14 +39,17 @@ def validate_result(proposal: Proposal, evidence: list[dict], scope: list[str],
         current = store.get(item["document_id"])
         if (not current or current["version"] != item["version"]
                 or current["digest"] != item["digest"]
-                or item["quote"] not in current["body"]):
+                or (current["body"][item["start"]:item["end"]] != item["quote"]
+                    if "start" in item else item["quote"] not in current["body"])):
             raise InvalidResult("引用文档已更新、删除或原文不匹配，请重新检索")
         supported_entries.update(current["entry_ids"])
         citations.append({key: item[key] for key in
-                          ("citation_id", "document_id", "title", "version", "digest", "quote")})
+                          ("citation_id", "document_id", "title", "version", "digest", "quote",
+                           "start", "end", "parent_start", "parent_end", "parent_quote", "channel_ranks")
+                          if key in item})
     entries = []
     for entry_id in dict.fromkeys(proposal.entry_ids):
         if entry_id not in allowed or entry_id not in supported_entries:
             raise InvalidResult("推荐入口不在本次白名单中，或缺少引用文档支持")
         entries.append(allowed[entry_id])
-    return {"answer": proposal.answer, "citations": citations, "entries": entries}
+    return {"answer": proposal.answer, "citations": citations, "entries": entries, "conflicts": conflicts(citations)}

@@ -1,0 +1,2883 @@
+{
+  "dataset_version": "golden-100-v1",
+  "dataset_sha256": "e577abc3d42698aa79266b4f49cc4daf2fcc7d8c75f3071ef378788b6e2d2998",
+  "provenance": "Original repository examples plus synthetic public-domain-style technical notes authored for deterministic offline testing.",
+  "created_at": "2026-11-30T06:12:56.731944+00:00",
+  "code_revision": "ccae7a13bd07cf9ac55aecab25897baf257adc24",
+  "working_tree_dirty": true,
+  "implementation_sha256": "e9bc9ada79b20ffb3bab749f182eb9de1852c342205a79dc480e52139af632b7",
+  "python": "3.12.3",
+  "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "k": 6,
+  "case_count": 100,
+  "concurrency": 1,
+  "embedding_model": null,
+  "embedding_config_fingerprint": null,
+  "modes": {
+    "bm25": {
+      "status": "completed",
+      "case_count": 100,
+      "answerable_count": 75,
+      "unanswerable_count": 25,
+      "hit_at_k": 0.6666666666666666,
+      "mrr_at_k": 0.6666666666666666,
+      "section_recall_at_k": 0.8888888888888888,
+      "scope_leak_count": 0,
+      "unanswerable_abstention_rate": 1.0,
+      "refusal_precision": 0.7142857142857143,
+      "error_count": 0,
+      "latency_p50_ms": 24.33,
+      "latency_p95_ms": 63.586,
+      "cases": [
+        {
+          "id": "q001",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 31.224,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.407
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q002",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review",
+            "backup",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 30.587,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.709
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q003",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 26.459,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.28
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q004",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study",
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 63.586,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 3.327
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q005",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 25.345,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.245
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q006",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 23.177,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.767
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q007",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "rag",
+            "cards",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 49.334,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.294
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q008",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "fusion"
+          ],
+          "retrieved_document_ids": [
+            "fusion"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 22.028,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.916
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q009",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 25.503,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.243
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q010",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "backup"
+          ],
+          "retrieved_document_ids": [
+            "backup"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 56.941,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.926
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q011",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 24.389,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.759
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q012",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "project"
+          ],
+          "retrieved_document_ids": [
+            "project",
+            "handoff"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 67.41,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.004
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q013",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 22.179,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.0
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q014",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review-tech"
+          ],
+          "retrieved_document_ids": [
+            "review-tech"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 21.615,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 5,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.725
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q015",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 55.121,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 2,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.497
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q016",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 26.221,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 3.184
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q017",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review",
+            "backup",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 72.999,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 3.049
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q018",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 20.149,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.152
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q019",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study",
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 20.335,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.308
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q020",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 59.519,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 1.934
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q021",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 24.702,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.358
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q022",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "rag",
+            "cards",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 74.209,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 1.953
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q023",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "fusion"
+          ],
+          "retrieved_document_ids": [
+            "fusion"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 25.075,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.917
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q024",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 74.4,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.81
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q025",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "backup"
+          ],
+          "retrieved_document_ids": [
+            "backup",
+            "handoff",
+            "rag"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 21.449,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.238
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q026",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 21.053,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.302
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q027",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "project"
+          ],
+          "retrieved_document_ids": [
+            "project",
+            "handoff"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 55.751,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.123
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q028",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 24.476,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.751
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q029",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review-tech"
+          ],
+          "retrieved_document_ids": [
+            "review-tech"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 20.733,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 5,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.026
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q030",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 53.434,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 2,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.009
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q031",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 20.667,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.971
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q032",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review",
+            "backup",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 20.532,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.391
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q033",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 68.518,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.089
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q034",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study",
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 20.964,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.285
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q035",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 61.19,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.024
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q036",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 18.826,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.517
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q037",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "rag",
+            "cards",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 26.562,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 1.906
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q038",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "fusion"
+          ],
+          "retrieved_document_ids": [
+            "fusion"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 61.551,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.05
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q039",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 25.191,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.169
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q040",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "backup"
+          ],
+          "retrieved_document_ids": [
+            "backup",
+            "handoff",
+            "rag"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 25.394,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.291
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q041",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 47.669,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.351
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q042",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "project"
+          ],
+          "retrieved_document_ids": [
+            "project",
+            "handoff"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 33.924,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.646
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q043",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 27.976,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.283
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q044",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review-tech"
+          ],
+          "retrieved_document_ids": [
+            "review-tech"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 49.38,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 5,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.105
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q045",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 23.482,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 2,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.629
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q046",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 56.687,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.977
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q047",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review",
+            "backup",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 28.386,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 3.411
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q048",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 21.79,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.446
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q049",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study",
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 50.236,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.199
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q050",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 25.187,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.4
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q051",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 20.307,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.707
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q052",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "rag",
+            "cards",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 60.636,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.514
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q053",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "fusion"
+          ],
+          "retrieved_document_ids": [
+            "fusion"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 23.575,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.831
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q054",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 27.752,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.974
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q055",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "backup"
+          ],
+          "retrieved_document_ids": [
+            "backup",
+            "handoff",
+            "rag"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 55.894,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.917
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q056",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 23.343,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.037
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q057",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "project"
+          ],
+          "retrieved_document_ids": [
+            "project",
+            "handoff"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 23.001,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.176
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q058",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 21.527,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.003
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q059",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review-tech"
+          ],
+          "retrieved_document_ids": [
+            "review-tech"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 25.699,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 5,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.701
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q060",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 19.425,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 2,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.318
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q061",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 24.251,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.748
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q062",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review",
+            "backup",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 47.797,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.177
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q063",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 23.148,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 2.13
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q064",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [
+            "study",
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 23.436,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 2.643
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q065",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 57.737,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 1.955
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q066",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 19.716,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.711
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q067",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "rag",
+            "cards",
+            "study"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 26.345,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.26
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q068",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "fusion"
+          ],
+          "retrieved_document_ids": [
+            "fusion"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 56.46,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.844
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q069",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 23.881,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 1.85
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q070",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "backup"
+          ],
+          "retrieved_document_ids": [
+            "backup",
+            "handoff",
+            "rag"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 26.624,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 3,
+            "elapsed_ms": 2.18
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q071",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review"
+          ],
+          "retrieved_document_ids": [
+            "review"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 53.661,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 1,
+            "bm25_candidates": 1,
+            "elapsed_ms": 1.411
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q072",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "project"
+          ],
+          "retrieved_document_ids": [
+            "project",
+            "handoff"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 21.237,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 1.345
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q073",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "cards",
+            "rag"
+          ],
+          "retrieved_document_ids": [
+            "conflict-b",
+            "conflict-a"
+          ],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 2,
+          "section_count": 2,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 18.487,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 2,
+            "elapsed_ms": 1.307
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q074",
+          "http_status": 200,
+          "status": "matched",
+          "expected_document_ids": [
+            "review-tech"
+          ],
+          "retrieved_document_ids": [
+            "review-tech"
+          ],
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "section_matches": 1,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": false,
+          "elapsed_ms": 17.956,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 5,
+            "bm25_candidates": 1,
+            "elapsed_ms": 0.83
+          },
+          "refusal_correct": false
+        },
+        {
+          "id": "q075",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [
+            "study"
+          ],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 1,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 24.27,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 2,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.23
+          },
+          "refusal_correct": null
+        },
+        {
+          "id": "q076",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 23.399,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.48
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q077",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 20.956,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.669
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q078",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 23.732,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.19
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q079",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 21.637,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.009
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q080",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 19.336,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.708
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q081",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 22.146,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.918
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q082",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 21.496,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.639
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q083",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 20.671,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.748
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q084",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 41.18,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.971
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q085",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 22.071,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.6
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q086",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 18.669,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.639
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q087",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 46.711,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.791
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q088",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 20.2,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.461
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q089",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 20.394,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.623
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q090",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 19.68,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.775
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q091",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 46.427,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 23.28
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q092",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 22.091,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.328
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q093",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 21.873,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.542
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q094",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 44.792,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.661
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q095",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 21.465,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.744
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q096",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 19.574,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.602
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q097",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 22.976,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.225
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q098",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 47.968,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 2.131
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q099",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 18.594,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.615
+          },
+          "refusal_correct": true
+        },
+        {
+          "id": "q100",
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 18.775,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 14,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.481
+          },
+          "refusal_correct": true
+        }
+      ]
+    }
+  }
+}

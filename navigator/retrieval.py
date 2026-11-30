@@ -83,6 +83,18 @@ def cosine(left, right):
     return sum(a * b for a, b in zip(left, right)) / denominator
 
 
+def fuse(rankings, limit):
+    scores, sources, ranks = {}, {}, {}
+    for name, weight, ranking in rankings:
+        for rank, item in enumerate(ranking, 1):
+            key = item["citation_id"]
+            sources.setdefault(key, item)
+            scores[key] = scores.get(key, 0) + weight / (60 + rank)
+            ranks.setdefault(key, {})[name] = rank
+    return [{**sources[key], "rrf_score": scores[key], "channel_ranks": ranks[key]}
+            for key in sorted(scores, key=lambda key: (-scores[key], key))[:limit]]
+
+
 class Retriever:
     def __init__(self, store, embedding_client=None):
         self.store = store
@@ -92,11 +104,12 @@ class Retriever:
         started = perf_counter()
         stats = {"requested": method, "path": "bm25", "cache_hits": 0, "embedded_chunks": 0,
                  "embedding_calls": 0, "scope_documents": len(scope)}
-        lexical = self.store.retrieve(query, scope, limit=30 if method == "hybrid" else limit)
+        lexical = self.store.retrieve(query, scope, limit=30 if method in {"hybrid", "fusion"} else limit)
         stats["bm25_candidates"] = len(lexical)
+        dense_hits = []
         if method == "hybrid" and not self.embedding.config.configured:
             stats["fallback_reason"] = "未配置真实向量服务，仅执行 BM25"
-        elif method == "hybrid" and scope:
+        elif method in {"hybrid", "fusion", "dense"} and self.embedding.config.configured and scope:
             candidates = self.store.scoped_chunks(scope)
             if len(candidates) > 2000:
                 raise RetrievalFailure("混合检索单次范围最多 2000 个片段，请缩小集合或文档范围")
@@ -122,16 +135,27 @@ class Retriever:
                 dense_scores = [(item, cosine(query_vector, cached[key])) for item, key in zip(candidates, keys)]
                 dense = sorted((pair for pair in dense_scores if pair[1] >= self.embedding.config.min_similarity),
                                key=lambda pair: (-pair[1], pair[0]["citation_id"]))[:30]
-                scores, by_id = {}, {item["citation_id"]: item for item in candidates}
-                for ranking in (lexical, [item for item, _ in dense]):
-                    for rank, item in enumerate(ranking, 1):
-                        citation_id = item["citation_id"]
-                        scores[citation_id] = scores.get(citation_id, 0) + 1 / (60 + rank)
-                lexical = [{**by_id[citation_id], "rrf_score": scores[citation_id]} for citation_id in
-                           sorted(scores, key=lambda citation_id: (-scores[citation_id], citation_id))[:limit]]
+                dense_hits = [item for item, _ in dense]
+                if method == "hybrid":
+                    lexical = fuse([("bm25", 1, lexical), ("dense", 1, dense_hits)], limit)
                 stats.update(path="hybrid_rrf", dense_candidates=len(dense), fusion="RRF", rrf_constant=60,
                              min_similarity=self.embedding.config.min_similarity)
             else:
                 stats.update(path="hybrid_rrf", dense_candidates=0)
+        if method in {"fusion", "graph"}:
+            graph = self.store.graph_chunks(query, scope)
+            weights = {"bm25": 1, "dense": 1, "graph": 1.15}
+            if method == "fusion":
+                lexical = fuse([("bm25", weights["bm25"], lexical),
+                                ("dense", weights["dense"], dense_hits),
+                                ("graph", weights["graph"], graph)], limit)
+            else:
+                lexical = graph
+            stats.update(path="fusion_rrf" if method == "fusion" else "graph",
+                         graph_candidates=len(graph), dense_candidates=len(dense_hits),
+                         dense_configured=self.embedding.config.configured, weights=weights)
+        elif method == "dense":
+            lexical = dense_hits
+            stats.update(path="dense", dense_candidates=len(dense_hits))
         stats["elapsed_ms"] = round((perf_counter() - started) * 1000, 3)
         return lexical[:limit], stats
