@@ -15,9 +15,30 @@ jobs:
       - run: python -m pip install -r requirements-dev.lock
       - run: python -m pip install --no-deps -e .
       - run: python -m pytest -q
+      - run: python -c "import pytest; raise SystemExit(pytest.main(['--collect-only', '-q']) < 150)"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --check navigator/static/app.js
       - run: node --test tests/ui_races.cjs
-      - run: python -m navigator.evaluate --output evals/results/ci.json
+      - run: node -e "const fs=require('fs'); const count=(fs.readFileSync('tests/ui_races.cjs','utf8').match(/\btest\(/g)||[]).length; if(count<20) process.exit(1)"
+      - run: python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose up -d
+      - run: |
+          python -c "import time,urllib.request; url='http://127.0.0.1:8000/api/health'; deadline=time.time()+60
+          while time.time()<deadline:
+              try:
+                  response=urllib.request.urlopen(url,timeout=2)
+                  assert response.status==200 and __import__('json').loads(response.read())['status']=='ok'
+                  break
+              except Exception:
+                  time.sleep(1)
+          else: raise SystemExit('compose health check timed out')"
+      - if: always()
+        run: docker compose down -v

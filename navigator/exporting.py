@@ -16,16 +16,23 @@ def research_markdown(record):
              "", "这是保存时的检索快照；复核仅检查引用版本、哈希和原文，不验证回答语义。", "", "## 问题", "",
              block(record["query"]), "", "## 检索设置", "", block(json.dumps({key: record.get(key) for key in (
                  "mode", "status", "scope_document_ids", "scope_collection_ids", "scope_entry_ids", "model_calls",
-                 "retrieval", "parent_research_id", "continuation_context")},
+                 "retrieval", "parent_research_id", "research_depth", "continuation_context")},
                  ensure_ascii=False, indent=2)), "", "## 回答", "", block(record.get("answer", record.get("message", "本次未生成回答。")))]
     for index, item in enumerate(record.get("citations", []), 1):
-        lines += ["", f"## 引用 {index}", "", "状态：" + (item["stale_reason"] if item["stale"] else "当前版本一致"),
+        lines += ["", f"## 引用 {index}", "", "状态：" + (item["stale_reason"] if item["stale"] else "文档已更新，引文仍有效" if item.get("freshness") == "relocated" else "当前版本一致"),
                   block(f"{item['title']}\n{item['citation_id']}\nSHA256 {item['digest']}"), "", block(item["quote"])]
+        if item.get("diff"):
+            lines += ["", block("\n".join(item["diff"]))]
+    for pair in record.get("conflicts", []):
+        lines += ["", "## 矛盾证据", "", block(pair["subject"])]
+        for side in ("left", "right"):
+            item = pair[side]
+            lines += [block(f"{item['title']} v{item['version']} · {item['start']}–{item['end']}\n{item['quote']}")]
     lines += ["", "## 保存时的动作摘要", "", block(json.dumps(record.get("trace", []), ensure_ascii=False, indent=2)), ""]
     return "\n".join(lines)
 
 
-def tree_export(tree, format):
+def tree_export(tree, format, *, record_id=None):
     from html import escape
 
     def flatten(node, depth=0):
@@ -35,19 +42,22 @@ def tree_export(tree, format):
 
     records = list(flatten(tree))
     if format == "json":
-        return json.dumps({**tree["record"], "tree": tree}, ensure_ascii=False, indent=2)
+        selected = next((record for record, _ in records if record["research_id"] == record_id), tree["record"])
+        return json.dumps({**selected, "tree": tree}, ensure_ascii=False, indent=2)
     if format == "html":
         items = "".join(f'<li style="margin-inline-start:{depth}em"><a href="#node-{i}">'
                         f'{escape(record["query"])}</a></li>' for i, (record, depth) in enumerate(records, 1))
         sections = []
         for i, (record, _) in enumerate(records, 1):
-            citations = "".join(
-                f'<li><strong>{escape(item["title"])} v{item["version"]}</strong>'
-                f'<blockquote>{escape(item["quote"])}</blockquote>'
-                f'<pre>{escape(chr(10).join(item.get("diff", [])))}</pre></li>' for item in record.get("citations", []))
+            citations, references = [], []
+            for j, item in enumerate(record.get("citations", []), 1):
+                anchor = f"note-{i}-{j}"
+                references.append(f'<a href="#{anchor}">[{j}]</a>')
+                citations.append(f'<li id="{anchor}"><strong>{escape(item["title"])} v{item["version"]}</strong>'
+                                 f'<blockquote>{escape(item["quote"])}</blockquote></li>')
             sections.append(f'<section id="node-{i}"><h2>{escape(record["query"])}</h2>'
-                            f'<p>{escape(record.get("answer", record.get("message", "")))}</p>'
-                            f'<p>{escape(record["evidence_status"])}</p><ol>{citations}</ol></section>')
+                            f'<p>{" ".join(references)}</p><pre>{escape(research_markdown(record))}</pre>'
+                            f'<ol>{"".join(citations)}</ol></section>')
         return ('<!doctype html><html lang="zh"><meta charset="utf-8"><title>研究报告</title>'
                 '<style>body{max-width:70ch;margin:3rem auto;font:16px system-ui}pre,blockquote{white-space:pre-wrap}'
                 '@media print{section{break-inside:avoid}}</style>'

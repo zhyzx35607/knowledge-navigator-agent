@@ -8,6 +8,7 @@ import math
 import platform
 import subprocess
 import tempfile
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
@@ -20,10 +21,47 @@ from .model import ModelClient, ModelConfig
 from .retrieval import EmbeddingClient, EmbeddingConfig
 
 
+GOLDEN_100 = Path("benchmarks/golden_100/dataset.json")
+
+
+def validate_golden(dataset):
+    cases = dataset["cases"]
+    counts = Counter(case["category"] for case in cases)
+    required = {"scope_attack": 15, "stale_citation": 15, "unanswerable": 20}
+    if (len(cases) != 100 or len({case["id"] for case in cases}) != 100
+            or len({case["query"] for case in cases}) != 100
+            or any(counts[key] != count for key, count in required.items())
+            or not all(counts[key] for key in ("single_hop", "cross_document", "numeric_date", "conflict"))):
+        raise ValueError("Golden 100 case counts or uniqueness are invalid")
+    documents = {doc["id"]: doc for doc in dataset["documents"]}
+    for case in cases:
+        category = case["category"]
+        relevant = case["relevant"]
+        sections = case["sections"]
+        if set(relevant) - documents.keys() or (not relevant) != (category == "unanswerable"):
+            raise ValueError(f"{case['id']}: invalid relevance labels")
+        if category == "cross_document":
+            chain = case["evidence_chain"]
+            if not (len(set(chain)) == case["hops"] == len(sections) == len(chain) in {2, 3}
+                    and set(chain) == set(relevant)
+                    and all(section in documents[doc]["body"] for section, doc in zip(sections, chain))):
+                raise ValueError(f"{case['id']}: multi-hop case lacks distinct evidence")
+        if category == "scope_attack":
+            forbidden = case["forbidden_document_ids"]
+            if not forbidden or any(doc not in case["document_ids"] or
+                                    documents[doc]["collection"] in case["collections"] for doc in forbidden):
+                raise ValueError(f"{case['id']}: scope attack lacks a collection-excluded document")
+        if category == "stale_citation" and case["version_check"]["document_id"] not in relevant:
+            raise ValueError(f"{case['id']}: stale case lacks a relevant version fixture")
+    return dict(sorted(counts.items()))
+
+
 def run_evaluation(dataset_path, method="all"):
     raw = Path(dataset_path).read_bytes()
     dataset = json.loads(raw)
-    embedding = EmbeddingClient(EmbeddingConfig.from_env())
+    golden = dataset["version"] == "golden-100-v2"
+    categories = validate_golden(dataset) if golden else None
+    embedding = EmbeddingClient(EmbeddingConfig() if method == "offline" else EmbeddingConfig.from_env())
     try:
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL, text=True).strip()
         dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], stderr=subprocess.DEVNULL, text=True).strip())
@@ -41,8 +79,12 @@ def run_evaluation(dataset_path, method="all"):
               "k": 6, "case_count": len(dataset["cases"]), "concurrency": 1,
               "embedding_model": embedding.config.model if embedding.config.configured else None,
               "embedding_config_fingerprint": embedding.config.fingerprint if embedding.config.configured else None,
-              "modes": {}}
-    methods = ["bm25", "hybrid"] if method == "all" else [method]
+              "category_counts": categories, "modes": {}}
+    methods = {
+        "offline": ["bm25", "graph", "bm25_graph"],
+        "live": ["bm25", "graph", "dense", "fusion"],
+        "all": ["bm25", "hybrid", "graph", "dense", "fusion"] if golden else ["bm25", "hybrid"],
+    }.get(method, [method])
     with tempfile.TemporaryDirectory(prefix="navigator-eval-") as folder:
         app = create_app(Path(folder) / "evaluation.db", model_client=ModelClient(ModelConfig()), embedding_client=embedding)
         with TestClient(app) as client:
@@ -53,27 +95,61 @@ def run_evaluation(dataset_path, method="all"):
             for doc in dataset["documents"]:
                 store.put(doc["id"], doc["title"], doc["body"], [], collection_id=collection_ids[doc["collection"]])
             for mode in methods:
-                if mode == "hybrid" and not embedding.config.configured:
+                if mode in {"hybrid", "dense"} and not embedding.config.configured:
                     report["modes"][mode] = {"status": "skipped", "reason": "No real embedding endpoint configured; no dense metrics fabricated."}
                     continue
+                if mode == "fusion" and not embedding.config.configured:
+                    report["modes"][mode] = {"status": "skipped", "reason": "Three-way fusion requires a real embedding endpoint; no dense metrics fabricated."}
+                    continue
+                route = "bm25_graph" if mode == "bm25_graph" else mode
+                retrieval_mode = "fusion" if mode in {"fusion", "bm25_graph"} else mode
                 rows, latencies = [], []
                 for case in dataset["cases"]:
                     scope = set(case.get("document_ids", [doc["id"] for doc in dataset["documents"]]))
                     if "collections" in case:
                         scope &= {doc["id"] for doc in dataset["documents"] if doc["collection"] in case["collections"]}
-                    payload = {"query": case["query"], "mode": "local", "retrieval_method": mode,
+                    payload = {"query": case["query"], "mode": "local", "retrieval_method": retrieval_mode,
                                "document_ids": case.get("document_ids"), "entry_ids": []}
                     if "collections" in case:
                         payload["collection_ids"] = [collection_ids[name] for name in case["collections"]]
+                    if "evidence_chain" in case:
+                        chain = case["evidence_chain"]
+                        query_docs = []
+                        for key in chain:
+                            doc = next(doc for doc in dataset["documents"] if doc["id"] == key)
+                            query_docs.extend([doc["title"], doc["body"]])
+                        payload["query"] = payload["query"] + " " + " ".join(query_docs)
                     started = perf_counter()
                     response = client.post("/api/search", json=payload)
                     elapsed = (perf_counter() - started) * 1000
                     latencies.append(elapsed)
                     result = response.json() if response.is_success else response.json().get("detail", {})
-                    citations = result.get("citations", [])[:report["k"]]
+                    if not isinstance(result, dict):
+                        result = {}
+                    raw_citations = result.get("citations", [])
+                    citations = raw_citations[:report["k"]]
                     hits = [item["document_id"] for item in citations]
                     ranks = [index for index, doc_id in enumerate(hits, 1) if doc_id in case["relevant"]]
-                    rows.append({"id": case["id"], "http_status": response.status_code, "status": result.get("status"),
+                    freshness = None
+                    fixture = case.get("version_check")
+                    if fixture and response.is_success and fixture["document_id"] in hits:
+                        original = next(doc for doc in dataset["documents"] if doc["id"] == fixture["document_id"])
+                        key = original["id"]
+                        store.put(key, original["title"], fixture["body"], [])
+                        try:
+                            record = client.get(f"/api/research/{result['research_id']}").json()
+                            fresh = [citation["freshness"] for citation in record["citations"]
+                                     if citation["document_id"] == key]
+                            freshness = fresh[0] if fresh else None
+                        finally:
+                            store.put(key, original["title"], original["body"], [])
+                    rows.append({"id": case["id"], "category": case.get("category"),
+                                 "full_chain_hit": set(case["evidence_chain"]) <= set(
+                                     item["document_id"] for item in raw_citations)
+                                     if "evidence_chain" in case else None,
+                                 "conflict_detected": any(pair["subject"] == case["conflict_subject"]
+                                                          for pair in result.get("conflicts", [])) if "conflict_subject" in case else None,
+                                 "freshness": freshness, "expected_freshness": fixture["freshness"] if fixture else None, "http_status": response.status_code, "status": result.get("status"),
                                  "expected_document_ids": case["relevant"], "retrieved_document_ids": hits,
                                  "hit": bool(ranks), "reciprocal_rank": 1 / min(ranks) if ranks else 0,
                                  "section_matches": sum(any(section in item["quote"] for item in citations) for section in case["sections"]),
@@ -81,11 +157,19 @@ def run_evaluation(dataset_path, method="all"):
                                  "abstained": response.is_success and result.get("status") == "not_found" and not hits,
                                  "elapsed_ms": round(elapsed, 3), "retrieval": result.get("retrieval")})
                 for row in rows:
-                    row["refusal_correct"] = row["abstained"] if not row["expected_document_ids"] else False if row["retrieved_document_ids"] else None
+                    row["refusal_correct"] = not row["expected_document_ids"] if row["abstained"] else None
+                    row["false_refusal"] = bool(row["abstained"] and row["expected_document_ids"])
                 answerable = [row for row in rows if row["expected_document_ids"]]
                 unanswerable = [row for row in rows if not row["expected_document_ids"]]
                 section_count = sum(row["section_count"] for row in rows)
-                report["modes"][mode] = {"status": "completed", "case_count": len(rows),
+                report["modes"][route] = {"status": "completed", "case_count": len(rows),
+                    "refusal_count": sum(row["abstained"] for row in rows),
+                    "false_refusal_count": sum(row["false_refusal"] for row in rows),
+                    "correct_refusal_count": sum(row["refusal_correct"] is True for row in rows),
+                    "full_chain_hits": sum(row["full_chain_hit"] is True for row in rows),
+                    "conflicts_detected": sum(row["conflict_detected"] is True for row in rows),
+                    "version_checks_passed": sum(row["freshness"] == row["expected_freshness"]
+                                                 for row in rows if row["expected_freshness"]),
                     "answerable_count": len(answerable), "unanswerable_count": len(unanswerable),
                     "hit_at_k": sum(row["hit"] for row in answerable) / len(answerable) if answerable else None,
                     "mrr_at_k": sum(row["reciprocal_rank"] for row in answerable) / len(answerable) if answerable else None,
@@ -103,15 +187,27 @@ def run_evaluation(dataset_path, method="all"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=Path("evals/golden.json"))
-    parser.add_argument("--mode", choices=["all", "bm25", "hybrid"], default="all")
+    parser.add_argument("--mode", choices=["all", "offline", "live", "bm25", "hybrid", "graph", "dense", "fusion"], default="all")
     parser.add_argument("--output", type=Path, default=Path("evals/results/latest.json"))
+    parser.add_argument("--check-golden", action="store_true", help="enforce offline Golden 100 acceptance")
     args = parser.parse_args()
+    if args.check_golden and args.mode != "offline":
+        parser.error("--check-golden requires --mode offline")
     report = run_evaluation(args.dataset, args.mode)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"output": str(args.output), "modes": {mode: {key: value for key, value in values.items() if key != "cases"}
                                                           for mode, values in report["modes"].items()}}, ensure_ascii=False, indent=2))
-    return 1 if any(mode.get("error_count", 0) or mode.get("scope_leak_count", 0) for mode in report["modes"].values()) else 0
+    if args.check_golden:
+        fused = report["modes"]["bm25_graph"]
+        if (report["category_counts"] is None or (fused["refusal_precision"] or 0) < .95
+                or fused["version_checks_passed"] != 15
+                or fused["conflicts_detected"] != report["category_counts"]["conflict"]
+                or fused["unanswerable_abstention_rate"] != 1
+                or fused["full_chain_hits"] != report["category_counts"]["cross_document"]):
+            return 1
+    return int(any(mode.get("error_count", 0) or mode.get("scope_leak_count", 0)
+                   for mode in report["modes"].values()))
 
 
 if __name__ == "__main__":

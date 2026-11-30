@@ -43,7 +43,10 @@ def test_zip_is_bounded_and_imported_atomically():
         decode_files([encoded("bundle.zip", payload.getvalue())])
 
 
-def test_pdf_optional_dependency_degrades_cleanly():
+def test_pdf_optional_dependency_degrades_cleanly(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "pypdf", None)
     with pytest.raises(ValueError, match="pypdf"):
         decode_files([encoded("input.pdf", b"%PDF-") ])
 

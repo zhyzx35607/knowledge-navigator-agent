@@ -277,9 +277,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/research/{record_id}/export")
     def export_research(record_id: str, format: Literal["md", "json", "html"] = "md"):
         tree = research_tree(record_id)
-        content = tree_export(tree, format)
-        if format == "json":
-            content = json.dumps({**research(record_id), "tree": tree}, ensure_ascii=False, indent=2)
+        content = tree_export(tree, format, record_id=record_id)
         types = {"md": "text/markdown", "json": "application/json", "html": "text/html"}
         return Response(content, media_type=types[format],
                         headers={"Content-Disposition": f'attachment; filename="research-{record_id}.{format}"'})

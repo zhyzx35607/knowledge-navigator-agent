@@ -6,7 +6,7 @@ const { test } = require('node:test');
 
 function harness() {
   class Element {
-    constructor() { this.children = []; this.value = ''; this.hidden = false; this.dataset = {}; this.handlers = {}; this.classList = { add() {}, remove() {} }; }
+    constructor(tagName) { this.tagName = tagName; this.children = []; this.value = ''; this.hidden = false; this.dataset = {}; this.handlers = {}; this.classList = { add() {}, remove() {} }; }
     append(...items) { this.children.push(...items); }
     replaceChildren(...items) { this.children = items; }
     setAttribute(key, value) { this[key] = value; }
@@ -19,7 +19,7 @@ function harness() {
   const elements = new Map(), pending = new Map();
   const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
   const context = vm.createContext({
-    document: { querySelector: element, querySelectorAll: () => [], createElement: () => new Element() },
+    document: { querySelector: element, querySelectorAll: () => [], createElement: tag => new Element(tag) },
     location: { pathname: '/' }, __NAVIGATOR_TEST__: true, console,
     fetch: (url) => {
       if (url === '/api/research') return Promise.resolve({ ok: true, status: 200, json: async () => [] });
@@ -96,7 +96,123 @@ test('scope conflict evidence and hierarchical citation highlights render as tex
 test('research history is rendered as a branch tree', () => {
   const { context, element } = harness();
   vm.runInContext('renderHistory([{id:"root",query:"Root",created_at:"2026-01-01",mode:"local",status:"matched"}, {id:"child",parent_research_id:"root",query:"Child",created_at:"2026-01-02",mode:"local",status:"matched"}])', context);
-  assert.equal(element('#history-list').children[0].tagName, undefined);
+  assert.equal(element('#history-list').children[0].tagName, 'ul');
   assert.equal(element('#history-list').children[0].children[0].children[0].children[0].textContent, 'Root');
   assert.equal(element('#history-list').children[0].children[0].children[1].children[0].children[0].children[0].textContent, 'Child');
+});
+
+const versions = [{ version: 4, title: 'Current' }, { version: 3, title: 'Interim' }, { version: 1, title: 'Original' }];
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+for (const [label, lines, expected] of [
+  ['added and deleted lines', ['-old', '+new'], '-old\n+new'],
+  ['empty comparison', [], '正文相同'],
+  ['markup stays literal', ['+<b>new</b>'], '+<b>new</b>'],
+]) {
+  test(`version diff displays ${label}`, async () => {
+    const { context, element, pending } = harness();
+    const opening = vm.runInContext('openVersions("doc")', context);
+    pending.get('/api/documents/doc/versions')(versions);
+    await tick();
+    assert.deepEqual(element('#version-before').children.map(item => item.value), ['4', '3', '1']);
+    assert.equal(element('#version-before').value, '3');
+    pending.get('/api/documents/doc/diff?before=3&after=4')({ diff: lines });
+    await opening;
+    assert.equal(element('#version-diff').textContent, expected);
+  });
+}
+
+test('arbitrary comparison supersedes an in-flight version diff', async () => {
+  const { context, element, pending } = harness();
+  const opening = vm.runInContext('openVersions("doc")', context);
+  pending.get('/api/documents/doc/versions')(versions);
+  await tick();
+  element('#version-before').value = '1';
+  const arbitrary = element('#version-before').onchange();
+  pending.get('/api/documents/doc/diff?before=1&after=4')({ diff: ['+arbitrary'] });
+  await arbitrary;
+  pending.get('/api/documents/doc/diff?before=3&after=4')({ diff: ['+late'] });
+  await opening;
+  assert.equal(element('#version-diff').textContent, '+arbitrary');
+});
+
+for (const [depth, status, disabled] of [[0, 'current', false], [3, 'none', false], [4, 'current', true], [2, 'stale', true]]) {
+  test(`branch control at depth ${depth} with ${status} evidence`, () => {
+    const { context, element } = harness();
+    context.result = { ...record('R'), research_depth: depth, evidence_status: status };
+    vm.runInContext('renderResult(result, true)', context);
+    assert.equal(element('#continue-record').disabled, disabled);
+  });
+}
+
+test('history renders sibling branches regardless of response order', async () => {
+  const { context, element, pending } = harness();
+  context.rows = ['right', 'root', 'left'].map(id => ({ ...record(id), id,
+    parent_research_id: id === 'root' ? null : 'root' }));
+  vm.runInContext('renderHistory(rows)', context);
+  const siblings = element('#history-list').children[0].children[0].children[1].children;
+  assert.deepEqual(siblings.map(li => li.children[0].children[0].textContent), ['right', 'left']);
+  const opening = siblings[1].children[0].onclick();
+  pending.get('/api/research/left')(record('left'));
+  await opening;
+  assert.equal(element('#answer').textContent, 'Answer left');
+});
+
+for (const [retrieval, labels] of [
+  [{ bm25_candidates: 0 }, ['BM25 0']],
+  [{ bm25_candidates: 4, dense_candidates: 2, graph_candidates: 5 }, ['BM25 4', '向量 2', '图谱 5']],
+  [{ graph_candidates: 3 }, ['图谱 3']],
+]) {
+  test(`channel counts show ${labels.join(', ')}`, () => {
+    const { context, element } = harness();
+    context.retrieval = retrieval;
+    vm.runInContext('renderChannels(retrieval)', context);
+    assert.deepEqual(element('#retrieval-channels').children.map(el => el.textContent), labels);
+  });
+}
+
+test('highlight maps code-point offsets across an emoji and shows route ranks', () => {
+  const { context } = harness();
+  context.citation = { title: 'A', quote: '被引', parent_quote: '🧭被引!后', parent_start: 20,
+    start: 21, end: 23, channel_ranks: { dense: 2, graph: 1 } };
+  const card = vm.runInContext('renderCitation(citation, 0)', context);
+  const parts = card.children[2].children[1].children;
+  assert.deepEqual(parts.map(el => [el.tagName, el.textContent]), [['span', '🧭'], ['mark', '被引'], ['span', '!后']]);
+  assert.equal(card.children[3].textContent, 'dense #2 · graph #1');
+});
+
+test('relocated evidence shows version while a changed citation shows its diff', () => {
+  const { context } = harness();
+  const [relocated, stale] = vm.runInContext(`[
+    renderCitation({title:'A',quote:'same',freshness:'relocated',current_version:3}, 0),
+    renderCitation({title:'B',quote:'old',stale:true,stale_reason:'changed',diff:['-old','+new']}, 1)
+  ]`, context);
+  assert.match(relocated.children[2].textContent, /v3/);
+  assert.equal(stale.children[2].textContent, '-old\n+new');
+  assert.match(stale.className, /stale/);
+});
+
+test('conflict cards preserve both versions, offsets, and literal quotes', () => {
+  const { context, element } = harness();
+  vm.runInContext(`renderConflicts([{subject:'budget',
+    left:{title:'A',version:3,start:12,end:19,quote:'<b>low'},
+    right:{title:'B',version:1,start:0,end:7,quote:'<b>high'}}])`, context);
+  const card = element('#conflicts').children[0];
+  assert.deepEqual(card.children.slice(1).map(el => el.textContent),
+    ['A · v3 · 12–19', '<b>low', 'B · v1 · 0–7', '<b>high']);
+  vm.runInContext('renderConflicts()', context);
+  assert.equal(element('#conflicts').children.length, 0);
+});
+
+test('directory selection previews nested files and resets the picker', () => {
+  const { element } = harness();
+  const picker = element('#directory-input');
+  picker.value = 'picked';
+  picker.files = [{ name: 'note.md', webkitRelativePath: 'folder/nested/note.md', size: 40 },
+    { name: 'guide.html', webkitRelativePath: 'folder/guide.html', size: 90 }];
+  picker.onchange({ target: picker });
+  assert.equal(picker.value, '');
+  assert.equal(element('#import-dialog').open, true);
+  assert.match(element('#import-preview').children[0].textContent, /note.md/);
+  assert.match(element('#import-preview').children[1].textContent, /guide.html/);
 });
