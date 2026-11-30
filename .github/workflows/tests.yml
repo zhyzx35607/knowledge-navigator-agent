@@ -21,7 +21,7 @@ jobs:
           node-version: '22'
       - run: node --check navigator/static/app.js
       - run: node --test tests/ui_races.cjs
-      - run: node -e "const fs=require('fs'); const count=(fs.readFileSync('tests/ui_races.cjs','utf8').match(/test[(]/g)||[]).length; if(count<20) process.exit(1)"
+      - run: node scripts/check_ui_test_floor.cjs 20
       - run: python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 
   compose-smoke:
