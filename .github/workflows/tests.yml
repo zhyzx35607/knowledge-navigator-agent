@@ -15,7 +15,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.lock
       - run: python -m pip install --no-deps -e .
       - run: python -m pytest -q
-      - run: python -c "import pytest; raise SystemExit(pytest.main(['--collect-only', '-q']) < 150)"
+      - run: python scripts/check_test_floor.py --minimum 150
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
