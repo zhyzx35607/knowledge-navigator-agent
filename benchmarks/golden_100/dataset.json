@@ -1,6 +1,6 @@
 {
-  "version": "golden-100-v3",
-  "provenance": "Original synthetic technical notes and questions; v3 replaces 15 multi-document questions and adds scoped project records.",
+  "version": "golden-100-v4",
+  "provenance": "Original synthetic technical notes and questions. V4 uses topic-matched administrative records and explicitly scopes catalog lookups.",
   "documents": [
     {
       "id": "route-0",
@@ -1098,49 +1098,49 @@
       "id": "q003-memo-0",
       "collection": "Beacon records",
       "title": "meeting agenda",
-      "body": "beacon meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: slide deck due monday."
     },
     {
       "id": "q003-memo-1",
       "collection": "Beacon records",
       "title": "training request",
-      "body": "beacon training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: facilitator briefing draft."
     },
     {
       "id": "q003-memo-2",
       "collection": "Beacon records",
       "title": "illustration queue",
-      "body": "beacon illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: tabletop exercise agenda."
     },
     {
       "id": "q003-memo-3",
       "collection": "Beacon records",
       "title": "status bulletin",
-      "body": "beacon status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: localization glossary draft."
     },
     {
       "id": "q003-memo-4",
       "collection": "Beacon records",
       "title": "review checklist",
-      "body": "beacon review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: editorial artwork request."
     },
     {
       "id": "q003-memo-5",
       "collection": "Beacon records",
       "title": "workshop worksheet",
-      "body": "beacon workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: catalog entry approval pending."
     },
     {
       "id": "q003-memo-6",
       "collection": "Beacon records",
       "title": "editorial calendar",
-      "body": "beacon editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: training video script outline."
     },
     {
       "id": "q003-memo-7",
       "collection": "Beacon records",
       "title": "signage inventory",
-      "body": "beacon signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "beacon intake switch payloads: workshop feedback form."
     },
     {
       "id": "q009-link-0",
@@ -1164,49 +1164,49 @@
       "id": "q009-memo-0",
       "collection": "Garnet records",
       "title": "meeting agenda",
-      "body": "garnet meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: slide deck due monday."
     },
     {
       "id": "q009-memo-1",
       "collection": "Garnet records",
       "title": "training request",
-      "body": "garnet training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: facilitator briefing draft."
     },
     {
       "id": "q009-memo-2",
       "collection": "Garnet records",
       "title": "illustration queue",
-      "body": "garnet illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: tabletop exercise agenda."
     },
     {
       "id": "q009-memo-3",
       "collection": "Garnet records",
       "title": "status bulletin",
-      "body": "garnet status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: localization glossary draft."
     },
     {
       "id": "q009-memo-4",
       "collection": "Garnet records",
       "title": "review checklist",
-      "body": "garnet review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: editorial artwork request."
     },
     {
       "id": "q009-memo-5",
       "collection": "Garnet records",
       "title": "workshop worksheet",
-      "body": "garnet workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: catalog entry approval pending."
     },
     {
       "id": "q009-memo-6",
       "collection": "Garnet records",
       "title": "editorial calendar",
-      "body": "garnet editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: training video script outline."
     },
     {
       "id": "q009-memo-7",
       "collection": "Garnet records",
       "title": "signage inventory",
-      "body": "garnet signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "garnet payload allowance cutover: workshop feedback form."
     },
     {
       "id": "q015-link-0",
@@ -1224,49 +1224,49 @@
       "id": "q015-memo-0",
       "collection": "Celandine records",
       "title": "meeting agenda",
-      "body": "celandine meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: slide deck due monday."
     },
     {
       "id": "q015-memo-1",
       "collection": "Celandine records",
       "title": "training request",
-      "body": "celandine training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: facilitator briefing draft."
     },
     {
       "id": "q015-memo-2",
       "collection": "Celandine records",
       "title": "illustration queue",
-      "body": "celandine illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: tabletop exercise agenda."
     },
     {
       "id": "q015-memo-3",
       "collection": "Celandine records",
       "title": "status bulletin",
-      "body": "celandine status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: localization glossary draft."
     },
     {
       "id": "q015-memo-4",
       "collection": "Celandine records",
       "title": "review checklist",
-      "body": "celandine review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: editorial artwork request."
     },
     {
       "id": "q015-memo-5",
       "collection": "Celandine records",
       "title": "workshop worksheet",
-      "body": "celandine workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: catalog entry approval pending."
     },
     {
       "id": "q015-memo-6",
       "collection": "Celandine records",
       "title": "editorial calendar",
-      "body": "celandine editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: training video script outline."
     },
     {
       "id": "q015-memo-7",
       "collection": "Celandine records",
       "title": "signage inventory",
-      "body": "celandine signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "celandine migration archived snapshots: workshop feedback form."
     },
     {
       "id": "q021-link-0",
@@ -1290,49 +1290,49 @@
       "id": "q021-memo-0",
       "collection": "Meridian records",
       "title": "meeting agenda",
-      "body": "meridian meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: slide deck due monday."
     },
     {
       "id": "q021-memo-1",
       "collection": "Meridian records",
       "title": "training request",
-      "body": "meridian training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: facilitator briefing draft."
     },
     {
       "id": "q021-memo-2",
       "collection": "Meridian records",
       "title": "illustration queue",
-      "body": "meridian illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: tabletop exercise agenda."
     },
     {
       "id": "q021-memo-3",
       "collection": "Meridian records",
       "title": "status bulletin",
-      "body": "meridian status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: localization glossary draft."
     },
     {
       "id": "q021-memo-4",
       "collection": "Meridian records",
       "title": "review checklist",
-      "body": "meridian review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: editorial artwork request."
     },
     {
       "id": "q021-memo-5",
       "collection": "Meridian records",
       "title": "workshop worksheet",
-      "body": "meridian workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: catalog entry approval pending."
     },
     {
       "id": "q021-memo-6",
       "collection": "Meridian records",
       "title": "editorial calendar",
-      "body": "meridian editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: training video script outline."
     },
     {
       "id": "q021-memo-7",
       "collection": "Meridian records",
       "title": "signage inventory",
-      "body": "meridian signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "meridian audit records retained transfer: workshop feedback form."
     },
     {
       "id": "q027-link-0",
@@ -1350,49 +1350,49 @@
       "id": "q027-memo-0",
       "collection": "Kestrel records",
       "title": "meeting agenda",
-      "body": "kestrel meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: slide deck due monday."
     },
     {
       "id": "q027-memo-1",
       "collection": "Kestrel records",
       "title": "training request",
-      "body": "kestrel training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: facilitator briefing draft."
     },
     {
       "id": "q027-memo-2",
       "collection": "Kestrel records",
       "title": "illustration queue",
-      "body": "kestrel illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: tabletop exercise agenda."
     },
     {
       "id": "q027-memo-3",
       "collection": "Kestrel records",
       "title": "status bulletin",
-      "body": "kestrel status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: localization glossary draft."
     },
     {
       "id": "q027-memo-4",
       "collection": "Kestrel records",
       "title": "review checklist",
-      "body": "kestrel review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: editorial artwork request."
     },
     {
       "id": "q027-memo-5",
       "collection": "Kestrel records",
       "title": "workshop worksheet",
-      "body": "kestrel workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: catalog entry approval pending."
     },
     {
       "id": "q027-memo-6",
       "collection": "Kestrel records",
       "title": "editorial calendar",
-      "body": "kestrel editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: training video script outline."
     },
     {
       "id": "q027-memo-7",
       "collection": "Kestrel records",
       "title": "signage inventory",
-      "body": "kestrel signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "kestrel alerts regional failover: workshop feedback form."
     },
     {
       "id": "q033-link-0",
@@ -1416,49 +1416,49 @@
       "id": "q033-memo-0",
       "collection": "Cobalt records",
       "title": "meeting agenda",
-      "body": "cobalt meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: slide deck due monday."
     },
     {
       "id": "q033-memo-1",
       "collection": "Cobalt records",
       "title": "training request",
-      "body": "cobalt training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: facilitator briefing draft."
     },
     {
       "id": "q033-memo-2",
       "collection": "Cobalt records",
       "title": "illustration queue",
-      "body": "cobalt illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: tabletop exercise agenda."
     },
     {
       "id": "q033-memo-3",
       "collection": "Cobalt records",
       "title": "status bulletin",
-      "body": "cobalt status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: localization glossary draft."
     },
     {
       "id": "q033-memo-4",
       "collection": "Cobalt records",
       "title": "review checklist",
-      "body": "cobalt review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: editorial artwork request."
     },
     {
       "id": "q033-memo-5",
       "collection": "Cobalt records",
       "title": "workshop worksheet",
-      "body": "cobalt workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: catalog entry approval pending."
     },
     {
       "id": "q033-memo-6",
       "collection": "Cobalt records",
       "title": "editorial calendar",
-      "body": "cobalt editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: training video script outline."
     },
     {
       "id": "q033-memo-7",
       "collection": "Cobalt records",
       "title": "signage inventory",
-      "body": "cobalt signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cobalt retry budget deliveries: workshop feedback form."
     },
     {
       "id": "q039-link-0",
@@ -1476,49 +1476,49 @@
       "id": "q039-memo-0",
       "collection": "Cairn records",
       "title": "meeting agenda",
-      "body": "cairn meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: slide deck due monday."
     },
     {
       "id": "q039-memo-1",
       "collection": "Cairn records",
       "title": "training request",
-      "body": "cairn training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: facilitator briefing draft."
     },
     {
       "id": "q039-memo-2",
       "collection": "Cairn records",
       "title": "illustration queue",
-      "body": "cairn illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: tabletop exercise agenda."
     },
     {
       "id": "q039-memo-3",
       "collection": "Cairn records",
       "title": "status bulletin",
-      "body": "cairn status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: localization glossary draft."
     },
     {
       "id": "q039-memo-4",
       "collection": "Cairn records",
       "title": "review checklist",
-      "body": "cairn review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: editorial artwork request."
     },
     {
       "id": "q039-memo-5",
       "collection": "Cairn records",
       "title": "workshop worksheet",
-      "body": "cairn workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: catalog entry approval pending."
     },
     {
       "id": "q039-memo-6",
       "collection": "Cairn records",
       "title": "editorial calendar",
-      "body": "cairn editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: training video script outline."
     },
     {
       "id": "q039-memo-7",
       "collection": "Cairn records",
       "title": "signage inventory",
-      "body": "cairn signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "cairn telemetry transit: workshop feedback form."
     },
     {
       "id": "q045-link-0",
@@ -1542,49 +1542,49 @@
       "id": "q045-memo-0",
       "collection": "Firn records",
       "title": "meeting agenda",
-      "body": "firn meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: slide deck due monday."
     },
     {
       "id": "q045-memo-1",
       "collection": "Firn records",
       "title": "training request",
-      "body": "firn training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: facilitator briefing draft."
     },
     {
       "id": "q045-memo-2",
       "collection": "Firn records",
       "title": "illustration queue",
-      "body": "firn illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: tabletop exercise agenda."
     },
     {
       "id": "q045-memo-3",
       "collection": "Firn records",
       "title": "status bulletin",
-      "body": "firn status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: localization glossary draft."
     },
     {
       "id": "q045-memo-4",
       "collection": "Firn records",
       "title": "review checklist",
-      "body": "firn review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: editorial artwork request."
     },
     {
       "id": "q045-memo-5",
       "collection": "Firn records",
       "title": "workshop worksheet",
-      "body": "firn workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: catalog entry approval pending."
     },
     {
       "id": "q045-memo-6",
       "collection": "Firn records",
       "title": "editorial calendar",
-      "body": "firn editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: training video script outline."
     },
     {
       "id": "q045-memo-7",
       "collection": "Firn records",
       "title": "signage inventory",
-      "body": "firn signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "firn purged ingestion handoff: workshop feedback form."
     },
     {
       "id": "q051-link-0",
@@ -1602,49 +1602,49 @@
       "id": "q051-memo-0",
       "collection": "Aubade records",
       "title": "meeting agenda",
-      "body": "aubade meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: slide deck due monday."
     },
     {
       "id": "q051-memo-1",
       "collection": "Aubade records",
       "title": "training request",
-      "body": "aubade training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: facilitator briefing draft."
     },
     {
       "id": "q051-memo-2",
       "collection": "Aubade records",
       "title": "illustration queue",
-      "body": "aubade illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: tabletop exercise agenda."
     },
     {
       "id": "q051-memo-3",
       "collection": "Aubade records",
       "title": "status bulletin",
-      "body": "aubade status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: localization glossary draft."
     },
     {
       "id": "q051-memo-4",
       "collection": "Aubade records",
       "title": "review checklist",
-      "body": "aubade review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: editorial artwork request."
     },
     {
       "id": "q051-memo-5",
       "collection": "Aubade records",
       "title": "workshop worksheet",
-      "body": "aubade workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: catalog entry approval pending."
     },
     {
       "id": "q051-memo-6",
       "collection": "Aubade records",
       "title": "editorial calendar",
-      "body": "aubade editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: training video script outline."
     },
     {
       "id": "q051-memo-7",
       "collection": "Aubade records",
       "title": "signage inventory",
-      "body": "aubade signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "aubade exports staging conversion: workshop feedback form."
     },
     {
       "id": "q057-link-0",
@@ -1668,49 +1668,49 @@
       "id": "q057-memo-0",
       "collection": "Topaz records",
       "title": "meeting agenda",
-      "body": "topaz meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: slide deck due monday."
     },
     {
       "id": "q057-memo-1",
       "collection": "Topaz records",
       "title": "training request",
-      "body": "topaz training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: facilitator briefing draft."
     },
     {
       "id": "q057-memo-2",
       "collection": "Topaz records",
       "title": "illustration queue",
-      "body": "topaz illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: tabletop exercise agenda."
     },
     {
       "id": "q057-memo-3",
       "collection": "Topaz records",
       "title": "status bulletin",
-      "body": "topaz status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: localization glossary draft."
     },
     {
       "id": "q057-memo-4",
       "collection": "Topaz records",
       "title": "review checklist",
-      "body": "topaz review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: editorial artwork request."
     },
     {
       "id": "q057-memo-5",
       "collection": "Topaz records",
       "title": "workshop worksheet",
-      "body": "topaz workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: catalog entry approval pending."
     },
     {
       "id": "q057-memo-6",
       "collection": "Topaz records",
       "title": "editorial calendar",
-      "body": "topaz editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: training video script outline."
     },
     {
       "id": "q057-memo-7",
       "collection": "Topaz records",
       "title": "signage inventory",
-      "body": "topaz signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "topaz encryption final copy reports: workshop feedback form."
     },
     {
       "id": "q063-link-0",
@@ -1734,49 +1734,49 @@
       "id": "q063-memo-0",
       "collection": "Larkspur records",
       "title": "meeting agenda",
-      "body": "larkspur meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: slide deck due monday."
     },
     {
       "id": "q063-memo-1",
       "collection": "Larkspur records",
       "title": "training request",
-      "body": "larkspur training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: facilitator briefing draft."
     },
     {
       "id": "q063-memo-2",
       "collection": "Larkspur records",
       "title": "illustration queue",
-      "body": "larkspur illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: tabletop exercise agenda."
     },
     {
       "id": "q063-memo-3",
       "collection": "Larkspur records",
       "title": "status bulletin",
-      "body": "larkspur status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: localization glossary draft."
     },
     {
       "id": "q063-memo-4",
       "collection": "Larkspur records",
       "title": "review checklist",
-      "body": "larkspur review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: editorial artwork request."
     },
     {
       "id": "q063-memo-5",
       "collection": "Larkspur records",
       "title": "workshop worksheet",
-      "body": "larkspur workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: catalog entry approval pending."
     },
     {
       "id": "q063-memo-6",
       "collection": "Larkspur records",
       "title": "editorial calendar",
-      "body": "larkspur editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: training video script outline."
     },
     {
       "id": "q063-memo-7",
       "collection": "Larkspur records",
       "title": "signage inventory",
-      "body": "larkspur signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "larkspur backup eligible deletion: workshop feedback form."
     },
     {
       "id": "q067-link-0",
@@ -1800,49 +1800,49 @@
       "id": "q067-memo-0",
       "collection": "Plover records",
       "title": "meeting agenda",
-      "body": "plover meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: slide deck due monday."
     },
     {
       "id": "q067-memo-1",
       "collection": "Plover records",
       "title": "training request",
-      "body": "plover training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: facilitator briefing draft."
     },
     {
       "id": "q067-memo-2",
       "collection": "Plover records",
       "title": "illustration queue",
-      "body": "plover illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: tabletop exercise agenda."
     },
     {
       "id": "q067-memo-3",
       "collection": "Plover records",
       "title": "status bulletin",
-      "body": "plover status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: localization glossary draft."
     },
     {
       "id": "q067-memo-4",
       "collection": "Plover records",
       "title": "review checklist",
-      "body": "plover review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: editorial artwork request."
     },
     {
       "id": "q067-memo-5",
       "collection": "Plover records",
       "title": "workshop worksheet",
-      "body": "plover workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: catalog entry approval pending."
     },
     {
       "id": "q067-memo-6",
       "collection": "Plover records",
       "title": "editorial calendar",
-      "body": "plover editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: training video script outline."
     },
     {
       "id": "q067-memo-7",
       "collection": "Plover records",
       "title": "signage inventory",
-      "body": "plover signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "plover deadline final processing messages: workshop feedback form."
     },
     {
       "id": "q071-link-0",
@@ -1866,49 +1866,49 @@
       "id": "q071-memo-0",
       "collection": "Pumice records",
       "title": "meeting agenda",
-      "body": "pumice meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: slide deck due monday."
     },
     {
       "id": "q071-memo-1",
       "collection": "Pumice records",
       "title": "training request",
-      "body": "pumice training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: facilitator briefing draft."
     },
     {
       "id": "q071-memo-2",
       "collection": "Pumice records",
       "title": "illustration queue",
-      "body": "pumice illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: tabletop exercise agenda."
     },
     {
       "id": "q071-memo-3",
       "collection": "Pumice records",
       "title": "status bulletin",
-      "body": "pumice status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: localization glossary draft."
     },
     {
       "id": "q071-memo-4",
       "collection": "Pumice records",
       "title": "review checklist",
-      "body": "pumice review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: editorial artwork request."
     },
     {
       "id": "q071-memo-5",
       "collection": "Pumice records",
       "title": "workshop worksheet",
-      "body": "pumice workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: catalog entry approval pending."
     },
     {
       "id": "q071-memo-6",
       "collection": "Pumice records",
       "title": "editorial calendar",
-      "body": "pumice editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: training video script outline."
     },
     {
       "id": "q071-memo-7",
       "collection": "Pumice records",
       "title": "signage inventory",
-      "body": "pumice signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "pumice storage quota evidence stream: workshop feedback form."
     },
     {
       "id": "q075-link-0",
@@ -1932,49 +1932,49 @@
       "id": "q075-memo-0",
       "collection": "Thimble records",
       "title": "meeting agenda",
-      "body": "thimble meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: slide deck due monday."
     },
     {
       "id": "q075-memo-1",
       "collection": "Thimble records",
       "title": "training request",
-      "body": "thimble training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: facilitator briefing draft."
     },
     {
       "id": "q075-memo-2",
       "collection": "Thimble records",
       "title": "illustration queue",
-      "body": "thimble illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: tabletop exercise agenda."
     },
     {
       "id": "q075-memo-3",
       "collection": "Thimble records",
       "title": "status bulletin",
-      "body": "thimble status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: localization glossary draft."
     },
     {
       "id": "q075-memo-4",
       "collection": "Thimble records",
       "title": "review checklist",
-      "body": "thimble review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: editorial artwork request."
     },
     {
       "id": "q075-memo-5",
       "collection": "Thimble records",
       "title": "workshop worksheet",
-      "body": "thimble workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: catalog entry approval pending."
     },
     {
       "id": "q075-memo-6",
       "collection": "Thimble records",
       "title": "editorial calendar",
-      "body": "thimble editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: training video script outline."
     },
     {
       "id": "q075-memo-7",
       "collection": "Thimble records",
       "title": "signage inventory",
-      "body": "thimble signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "thimble concurrent sessions supported requests: workshop feedback form."
     },
     {
       "id": "q079-link-0",
@@ -1998,49 +1998,49 @@
       "id": "q079-memo-0",
       "collection": "Rill records",
       "title": "meeting agenda",
-      "body": "rill meeting agenda: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: slide deck due monday."
     },
     {
       "id": "q079-memo-1",
       "collection": "Rill records",
       "title": "training request",
-      "body": "rill training request: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: facilitator briefing draft."
     },
     {
       "id": "q079-memo-2",
       "collection": "Rill records",
       "title": "illustration queue",
-      "body": "rill illustration queue: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: tabletop exercise agenda."
     },
     {
       "id": "q079-memo-3",
       "collection": "Rill records",
       "title": "status bulletin",
-      "body": "rill status bulletin: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: localization glossary draft."
     },
     {
       "id": "q079-memo-4",
       "collection": "Rill records",
       "title": "review checklist",
-      "body": "rill review checklist: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: editorial artwork request."
     },
     {
       "id": "q079-memo-5",
       "collection": "Rill records",
       "title": "workshop worksheet",
-      "body": "rill workshop worksheet: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: catalog entry approval pending."
     },
     {
       "id": "q079-memo-6",
       "collection": "Rill records",
       "title": "editorial calendar",
-      "body": "rill editorial calendar: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: training video script outline."
     },
     {
       "id": "q079-memo-7",
       "collection": "Rill records",
       "title": "signage inventory",
-      "body": "rill signage inventory: the team reviewed the project name and assigned an owner for the next meeting."
+      "body": "rill reports visible uploads: workshop feedback form."
     }
   ],
   "cases": [
@@ -3534,140 +3534,200 @@
       "category": "unanswerable",
       "query": "Catalog query q081 asks for an undocumented archival record 081.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q082",
       "category": "unanswerable",
       "query": "Catalog query q082 asks for an undocumented archival record 082.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q083",
       "category": "unanswerable",
       "query": "Catalog query q083 asks for an undocumented archival record 083.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q084",
       "category": "unanswerable",
       "query": "Catalog query q084 asks for an undocumented archival record 084.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q085",
       "category": "unanswerable",
       "query": "Catalog query q085 asks for an undocumented archival record 085.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q086",
       "category": "unanswerable",
       "query": "Catalog query q086 asks for an undocumented archival record 086.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q087",
       "category": "unanswerable",
       "query": "Catalog query q087 asks for an undocumented archival record 087.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q088",
       "category": "unanswerable",
       "query": "Catalog query q088 asks for an undocumented archival record 088.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q089",
       "category": "unanswerable",
       "query": "Catalog query q089 asks for an undocumented archival record 089.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q090",
       "category": "unanswerable",
       "query": "Catalog query q090 asks for an undocumented archival record 090.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q091",
       "category": "unanswerable",
       "query": "Catalog query q091 asks for an undocumented archival record 091.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q092",
       "category": "unanswerable",
       "query": "Catalog query q092 asks for an undocumented archival record 092.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q093",
       "category": "unanswerable",
       "query": "Catalog query q093 asks for an undocumented archival record 093.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q094",
       "category": "unanswerable",
       "query": "Catalog query q094 asks for an undocumented archival record 094.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q095",
       "category": "unanswerable",
       "query": "Catalog query q095 asks for an undocumented archival record 095.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q096",
       "category": "unanswerable",
       "query": "Catalog query q096 asks for an undocumented archival record 096.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q097",
       "category": "unanswerable",
       "query": "Catalog query q097 asks for an undocumented archival record 097.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q098",
       "category": "unanswerable",
       "query": "Catalog query q098 asks for an undocumented archival record 098.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q099",
       "category": "unanswerable",
       "query": "Catalog query q099 asks for an undocumented archival record 099.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     },
     {
       "id": "q100",
       "category": "unanswerable",
       "query": "Catalog query q100 asks for an undocumented archival record 100.",
       "relevant": [],
-      "sections": []
+      "sections": [],
+      "collections": [
+        "Atlas operations"
+      ]
     }
   ]
 }

@@ -13,3 +13,9 @@ V2 is preserved at commit `4fd8ac9`, including the published failed run. V3 repl
 The offline gate requires all 15 complete chains, all 10 conflict checks, all 15 version checks, zero scope leaks, at least 95% refusal precision, and 20/20 correct abstentions on unanswerable cases for BM25+graph. A chain counts only if each labeled document supplies its corresponding labeled evidence in the first six citations. The separately reported real-model comparison uses the existing three-way weights and default similarity threshold, with the original paired significance and safety criteria. No result from the scored set is used to tune settings.
 
 Frozen v3 dataset SHA-256: `09fe027b34db10f1283d97dc0a37d740281454fae6f1114875da28b0e57dec8a`.
+
+## Revision v4
+
+V3 diagnostic: BM25 hit at least one labeled document on 80/80 questions but recovered 0/15 full chains; graph recovered 15/15. Expanding the corpus outside the operations archive also created 20 false matches on globally scoped catalog queries. Freeze v4 before scoring: administrative notes now describe the subject of the same project work without containing any answer or handoff; archive catalog queries are explicitly scoped to the operations collection. Queries, evidence labels, and category counts are otherwise unchanged. Retrieval settings, scoring, and acceptance thresholds remain fixed.
+
+Frozen v4 dataset SHA-256: `e51cfd53b646ee655c68d284bf6c7e6a6787e4313662fc885e0b6144d7538b7c`.
