@@ -14,7 +14,7 @@ dev = ["pytest>=8,<10", "pypdf>=6,<7"]
 pdf = ["pypdf>=6,<7"]
 
 [tool.setuptools.packages.find]
-include = ["navigator*"]
+include = ["navigator*", "knowledge_navigator*"]
 
 [tool.setuptools.package-data]
 navigator = ["static/*", "demo.json"]
