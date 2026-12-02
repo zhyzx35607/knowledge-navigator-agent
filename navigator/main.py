@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import os
 import json
+import os
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,12 +13,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .agent import AgentFailure, run_agent
+from .exporting import tree_export
+from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig
 from .protocol import InvalidResult, Proposal, validate_result
-from .store import Store, UNCHANGED
-from .importing import ImportBatch, MAX_REQUEST_BYTES, decode_files
-from .exporting import tree_export
-from .retrieval import Retriever, RetrievalFailure
+from .query_planner import EntityConstraint, QueryIntent
+from .retrieval import RetrievalFailure, Retriever
+from .store import UNCHANGED, Store
 from .verification import conflicts
 
 
@@ -47,6 +48,22 @@ class CollectionInput(BaseModel):
     name: str = Field(min_length=1, max_length=80)
 
 
+class GraphEntity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=120)
+    entity_type: str | None = Field(default=None, max_length=80)
+
+
+class GraphQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entities: list[GraphEntity] = Field(min_length=1, max_length=20)
+    allowed_relations: list[str] = Field(default_factory=lambda: ["co_occurs"], max_length=20)
+    document_ids: list[str] = Field(min_length=1, max_length=200)
+    max_hops: int = Field(default=2, ge=0, le=8)
+    limit: int = Field(default=20, ge=1, le=100)
+    require_evidence: bool = True
+
+
 def create_app(db_path=None, model_client=None, embedding_client=None):
     store = Store(Path(db_path or os.getenv("KNOWLEDGE_DB", "data/knowledge.sqlite3")))
     model = model_client or ModelClient(ModelConfig.from_env())
@@ -65,6 +82,16 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         return {"status": "ok", "model_configured": model.config.configured,
                 "embedding_configured": retriever.embedding.config.configured,
                 "default_mode": "local", "retrieval": "SQLite FTS5 / BM25 + dense + scoped graph RRF"}
+
+    @app.post("/api/graph/query")
+    def graph_query(value: GraphQuery):
+        known_docs = {item["id"] for item in store.documents()}
+        if not set(value.document_ids) <= known_docs:
+            raise HTTPException(403, "检索范围包含不存在或不可访问的文档")
+        intent = QueryIntent(tuple(EntityConstraint(item.name, item.entity_type) for item in value.entities),
+                             tuple(value.allowed_relations), tuple(value.document_ids),
+                             value.max_hops, value.limit, value.require_evidence)
+        return store.plan_graph_query(intent)
 
     @app.get("/api/documents")
     def documents():

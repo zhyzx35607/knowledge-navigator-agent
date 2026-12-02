@@ -203,6 +203,12 @@ class Store:
             ids = ranking(conn, query, scope, limit)
         return self.read_chunks(ids, scope)
 
+    def plan_graph_query(self, intent):
+        from .query_planner import plan_query
+
+        with self.connection() as conn:
+            return plan_query(conn, intent)
+
     def delete(self, document_id: str) -> bool:
         with self.connection() as conn:
             conn.execute("DELETE FROM search_index WHERE document_id=?", (document_id,))
