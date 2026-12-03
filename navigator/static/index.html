@@ -18,7 +18,7 @@
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">YOUR PERSONAL RESEARCH DESK</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
@@ -34,6 +34,28 @@
       <p class="muted trail-intro">把检索到的资料排成可完成的阅读步骤，随时从上次进度继续。</p>
       <p id="trail-error" class="error" role="alert" hidden></p>
       <div class="trail-layout"><section class="trail-library" aria-labelledby="trail-list-title"><h2 id="trail-list-title">我的路径</h2><div id="trail-list"></div></section><section id="trail-detail" class="trail-detail" aria-live="polite" hidden></section></div>
+    </section>
+    <section id="flashcards-screen" hidden aria-labelledby="flashcards-title">
+      <div class="result-heading"><div><div class="eyebrow">SOURCE-LINKED REVIEW</div><h1 id="flashcards-title">闪卡复习</h1></div><div class="flashcard-toolbar"><a id="flashcard-export-md" class="entry-button" href="/api/flashcards/export.md" download>导出 Markdown</a><a id="flashcard-export-csv" class="entry-button" href="/api/flashcards/export.csv" download>导出 CSV</a></div></div>
+      <p class="muted flashcard-intro">从阅读路径、资料和原文片段制作卡片。复习时每个答案都会显示原文与来源。</p>
+      <p id="flashcard-error" class="error" role="alert" hidden></p>
+      <div class="flashcard-summary"><span id="flashcard-count">正在载入卡片…</span><button id="review-due" class="primary" type="button">复习到期卡片</button><button id="review-all" class="entry-button" type="button">浏览全部卡片</button></div>
+      <section id="flashcard-review" class="review-panel" aria-live="polite" hidden></section>
+      <div class="flashcard-layout">
+        <section class="flashcard-library" aria-labelledby="flashcard-library-title"><div class="flashcard-section-heading"><h2 id="flashcard-library-title">我的卡片</h2><button id="generate-selected-cards" class="entry-button" type="button">从已选资料生成卡片</button></div><p class="muted compact">先在左侧知识库勾选资料；也可以从一条阅读路径生成。</p><div id="flashcard-list" class="flashcard-list"></div></section>
+        <form id="flashcard-form" class="flashcard-editor">
+          <div class="flashcard-section-heading"><h2 id="flashcard-form-title">创建卡片</h2><button id="reset-flashcard" class="edit-doc" type="button">清空</button></div>
+          <label for="flashcard-document">来源资料</label><select id="flashcard-document" required></select>
+          <label for="flashcard-trail">阅读路径</label><select id="flashcard-trail"><option value="">不关联路径</option></select>
+          <label for="flashcard-step">阅读路径条目（可选）</label><select id="flashcard-step"><option value="">不关联具体条目</option></select>
+          <button id="use-trail-note" class="edit-doc" type="button">用路径问题填充提示</button>
+          <button id="generate-trail-cards" class="entry-button" type="button">从所选路径全部步骤生成卡片</button>
+          <label for="flashcard-prompt">正面 · 提示</label><textarea id="flashcard-prompt" rows="3" maxlength="500" required placeholder="例如：这段资料提出了什么核心观点？"></textarea>
+          <label for="flashcard-answer">背面 · 答案</label><textarea id="flashcard-answer" rows="4" maxlength="4000" required placeholder="写下自己的答案或关键解释"></textarea>
+          <label for="flashcard-passage">支持原文片段</label><textarea id="flashcard-passage" rows="5" maxlength="4000" required placeholder="粘贴或编辑能支持答案的原文片段"></textarea>
+          <div class="flashcard-editor-actions"><button id="use-source-excerpt" class="entry-button" type="button">填入资料片段</button><button id="save-flashcard" class="primary" type="submit">保存卡片</button></div>
+        </form>
+      </div>
     </section>
     <section id="workspace" hidden><div class="result-heading"><h2 id="workspace-title"></h2><span class="tag">入口工作台</span></div><p id="workspace-description"></p><div id="workspace-docs" class="citations"></div></section>
     <section id="welcome" class="welcome"><span class="line-icon">⌁</span><div><h2>答案从你的文档开始</h2><p>检索结果会显示原文片段、文档版本和可用入口。<br>默认使用真实本地检索，不生成模拟 AI 回答。</p></div></section>

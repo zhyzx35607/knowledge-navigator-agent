@@ -1,0 +1,94 @@
+import csv
+import io
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from navigator.flashcards import Flashcards
+from navigator.reading_trails import ReadingTrails
+from navigator.store import Store
+
+
+def app_services(path):
+    store = Store(path)
+    store.initialize()
+    trails = ReadingTrails(store)
+    trails.initialize()
+    cards = Flashcards(store)
+    cards.initialize()
+    return store, trails, cards
+
+
+def test_due_review_schedule_and_progress_survive_restart(tmp_path):
+    database = tmp_path / "cards.db"
+    _, _, cards = app_services(database)
+    item = cards.create({
+        "prompt": "What is the weekly review for?",
+        "answer": "To decide what to continue, change, or stop.",
+        "passage": "A weekly review helps you decide what to continue, change, or stop.",
+        "document_id": "weekly-review",
+    })
+    assert item in cards.due()
+
+    reviewed_at = datetime.now(timezone.utc)
+    reviewed = cards.review(item["id"], "good", reviewed_at)
+    assert reviewed["last_confidence"] == "good"
+    assert reviewed["repetitions"] == 1
+    assert reviewed["interval_days"] == 1
+    assert cards.due(now=reviewed_at) == []
+
+    _, _, restarted = app_services(database)
+    restored = restarted.get(item["id"])
+    assert restored["due_at"] == reviewed["due_at"]
+    assert restored["last_reviewed_at"] == reviewed["last_reviewed_at"]
+    assert restored["last_confidence"] == "good"
+
+    again = restarted.review(item["id"], "again", reviewed_at + timedelta(days=1))
+    assert again["repetitions"] == 0
+    assert again["interval_days"] == 0
+    assert datetime.fromisoformat(again["due_at"]) == reviewed_at + timedelta(days=1, minutes=10)
+
+
+def test_card_edit_and_exports_keep_source_and_trail_item_links(tmp_path):
+    _, trails, cards = app_services(tmp_path / "cards.db")
+    trail = trails.create("Review route", [SimpleNamespace(
+        id=None, document_id="learning-notes", question="What makes a card useful?",
+    )])
+    step = trail["steps"][0]
+    card = cards.create({
+        "prompt": step["question"], "answer": "A focused prompt with a source.",
+        "passage": "A useful knowledge card records one small fact and its source.",
+        "document_id": step["document_id"], "trail_id": trail["id"],
+        "trail_step_id": step["id"],
+    })
+    assert card["card_id"] == card["id"]
+    assert card["source_title"]
+    assert card["source_url"] == "/?document_id=learning-notes"
+    assert card["trail_item_url"] == f"/?trail_id={trail['id']}&step_id={step['id']}"
+
+    edited = cards.update(card["id"], {"answer": "One fact, with its evidence."})
+    assert edited["answer"] == "One fact, with its evidence."
+    assert edited["trail_step_id"] == step["id"]
+
+    markdown = cards.export_markdown()
+    assert "One fact, with its evidence." in markdown
+    assert card["source_url"] in markdown
+    assert card["trail_item_url"] in markdown
+    rows = list(csv.DictReader(io.StringIO(cards.export_csv())))
+    assert rows[0]["source_url"] == card["source_url"]
+    assert rows[0]["trail_url"] == card["trail_item_url"]
+    assert rows[0]["passage"] == card["passage"]
+
+
+def test_card_rejects_trail_item_from_a_different_source(tmp_path):
+    _, trails, cards = app_services(tmp_path / "cards.db")
+    trail = trails.create("Review route", [SimpleNamespace(
+        id=None, document_id="weekly-review", question="What is a weekly review?",
+    )])
+    with pytest.raises(ValueError, match="must belong"):
+        cards.create({
+            "prompt": "Question", "answer": "Answer", "passage": "Evidence",
+            "document_id": "learning-notes", "trail_id": trail["id"],
+            "trail_step_id": trail["steps"][0]["id"],
+        })

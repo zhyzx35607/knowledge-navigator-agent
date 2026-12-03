@@ -7,6 +7,7 @@ const { test } = require('node:test');
 function harness() {
   class Element {
     constructor(tagName) { this.tagName = tagName; this.children = []; this.value = ''; this.hidden = false; this.dataset = {}; this.handlers = {}; this.classList = { add() {}, remove() {} }; }
+    get options() { return this.children; }
     append(...items) { this.children.push(...items); }
     replaceChildren(...items) { this.children = items; }
     setAttribute(key, value) { this[key] = value; }
@@ -114,8 +115,34 @@ test('reading trails restore the search view and continue at the next incomplete
   ] };
   vm.runInContext('renderTrailDetail(trail)', context);
   const continueButton = element('#trail-detail').children[0].children[1].children[0];
+  assert.equal(element('#trail-detail').children[0].children[1].children[1].textContent, '生成复习卡');
   continueButton.onclick();
   assert.equal(context.location.href, '/?document_id=learning-notes');
+});
+
+test('flashcard review reveals evidence, records confidence, and completes the queue', async () => {
+  const { context, element, pending } = harness();
+  context.card = { id: 'card-1', prompt: 'What supports this answer?', answer: 'The source explains the idea.',
+    passage: 'A useful card keeps the original source.', source_title: 'Learning notes',
+    source_document_id: 'learning-notes', source_url: '/?document_id=learning-notes',
+    trail_title: 'Study route', trail_item_url: '/?trail_id=route&step_id=step' };
+  vm.runInContext('beginReview([card])', context);
+  let review = element('#flashcard-review');
+  review.children[2].onclick();
+  review = element('#flashcard-review');
+  assert.equal(review.children[3].textContent, context.card.answer);
+  assert.equal(review.children[5].textContent, context.card.passage);
+  assert.equal(review.children[6].children[1].href, context.card.trail_item_url);
+
+  const submit = review.children[8].children[0].onclick();
+  await tick();
+  assert.equal(pending.has('/api/flashcards/card-1/review'), true);
+  pending.get('/api/flashcards/card-1/review')({ ...context.card, repetitions: 1, last_confidence: 'again' });
+  await tick();
+  pending.get('/api/flashcards')([{ ...context.card, repetitions: 1 }]);
+  pending.get('/api/flashcards/due')({ cards: [], due_count: 0, total_count: 1 });
+  await submit;
+  assert.match(element('#flashcard-review').children[0].textContent, /复习完成/);
 });
 
 const versions = [{ version: 4, title: 'Current' }, { version: 3, title: 'Interim' }, { version: 1, title: 'Original' }];

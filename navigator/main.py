@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .agent import AgentFailure, run_agent
 from .exporting import tree_export
+from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig
 from .protocol import InvalidResult, Proposal, validate_result
@@ -84,9 +86,51 @@ class ReadingTrailCompletionInput(BaseModel):
     completed: bool
 
 
+class FlashcardInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    prompt: str = Field(min_length=1, max_length=500)
+    answer: str = Field(min_length=1, max_length=4000)
+    passage: str = Field(min_length=1, max_length=4000)
+    source_document_id: str | None = Field(default=None, max_length=64)
+    document_id: str | None = Field(default=None, max_length=64)
+    trail_id: str | None = Field(default=None, max_length=64)
+    trail_step_id: str | None = Field(default=None, max_length=64)
+
+
+class FlashcardUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    prompt: str | None = Field(default=None, min_length=1, max_length=500)
+    answer: str | None = Field(default=None, min_length=1, max_length=4000)
+    passage: str | None = Field(default=None, min_length=1, max_length=4000)
+
+
+class FlashcardReviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confidence: Literal["again", "hard", "good", "easy"]
+
+
+class TrailFlashcardGenerationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    step_ids: list[str] | None = Field(default=None, max_length=50)
+
+
+def _best_passage(body: str, question: str) -> str:
+    paragraphs = [item.strip() for item in re.split(r"\n\s*\n", body) if item.strip()]
+    if not paragraphs:
+        return body[:4000]
+    terms = re.findall(r"[a-z0-9]+", question.lower())
+    cjk = "".join(re.findall(r"[\u3400-\u9fff]", question))
+    terms.extend(cjk[index:index + 2] for index in range(max(0, len(cjk) - 1)))
+    if not terms:
+        return paragraphs[0][:4000]
+    best = max(paragraphs, key=lambda paragraph: sum(paragraph.lower().count(term) for term in terms))
+    return best[:4000]
+
+
 def create_app(db_path=None, model_client=None, embedding_client=None):
     store = Store(Path(db_path or os.getenv("KNOWLEDGE_DB", "data/knowledge.sqlite3")))
     trails = ReadingTrails(store)
+    flashcards = Flashcards(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     retriever = Retriever(store, embedding_client)
 
@@ -94,10 +138,12 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     async def lifespan(app):
         store.initialize()
         trails.initialize()
+        flashcards.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
     app.state.store, app.state.model, app.state.retriever, app.state.trails = store, model, retriever, trails
+    app.state.flashcards = flashcards
 
     @app.get("/api/health")
     def health():
@@ -243,6 +289,105 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     def delete_reading_trail(trail_id: str):
         if not trails.delete(trail_id):
             raise HTTPException(404, "阅读路径不存在")
+
+    @app.get("/api/flashcards")
+    def list_flashcards():
+        return flashcards.list()
+
+    @app.post("/api/flashcards", status_code=201)
+    def create_flashcard(value: FlashcardInput):
+        payload = value.model_dump(exclude_none=True)
+        source_id = payload.pop("source_document_id", None) or payload.pop("document_id", None)
+        if not source_id:
+            raise HTTPException(422, "卡片必须关联一份来源资料")
+        payload["source_document_id"] = source_id
+        try:
+            return flashcards.create(payload)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/api/flashcards/from-trail/{trail_id}", status_code=201)
+    def generate_flashcards_from_trail(trail_id: str, value: TrailFlashcardGenerationInput):
+        trail = trails.get(trail_id)
+        if trail is None:
+            raise HTTPException(404, "阅读路径不存在")
+        selected = set(value.step_ids) if value.step_ids is not None else None
+        if selected is not None and not selected <= {step["id"] for step in trail["steps"]}:
+            raise HTTPException(404, "阅读步骤不存在")
+        generated = []
+        for step in trail["steps"]:
+            if selected is not None and step["id"] not in selected:
+                continue
+            document = store.get(step["document_id"])
+            if document is None:
+                raise HTTPException(404, f"阅读路径来源资料不存在：{step['document_id']}")
+            passage = _best_passage(document["body"], step["question"])
+            prompt = step["question"].strip()[:500] or f"{document['title']} 的核心内容是什么？"
+            generated.append({"prompt": prompt, "answer": passage, "passage": passage,
+                              "source_document_id": document["id"], "trail_id": trail_id,
+                              "trail_step_id": step["id"]})
+        if not generated:
+            raise HTTPException(422, "请选择至少一个阅读步骤")
+        try:
+            return flashcards.create_many(generated)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/api/flashcards/due")
+    def due_flashcards(limit: int = 50):
+        if not 1 <= limit <= 100:
+            raise HTTPException(422, "limit 必须介于 1 和 100 之间")
+        due = flashcards.due(limit=limit)
+        cards = flashcards.list()
+        return {"cards": due, "due_count": len(due), "total_count": len(cards)}
+
+    @app.get("/api/flashcards/export.md")
+    def export_flashcards_markdown():
+        return Response(flashcards.export_markdown(), media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="flashcards.md"'})
+
+    @app.get("/api/flashcards/export.csv")
+    def export_flashcards_csv():
+        return Response(flashcards.export_csv(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="flashcards.csv"'})
+
+    @app.get("/api/flashcards/{card_id}")
+    def get_flashcard(card_id: str):
+        card = flashcards.get(card_id)
+        if card is None:
+            raise HTTPException(404, "卡片不存在")
+        return card
+
+    @app.patch("/api/flashcards/{card_id}")
+    def update_flashcard(card_id: str, value: FlashcardUpdate):
+        fields = value.model_dump(exclude_unset=True)
+        if not fields:
+            raise HTTPException(422, "请提供要修改的卡片内容")
+        try:
+            card = flashcards.update(card_id, fields)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if card is None:
+            raise HTTPException(404, "卡片不存在")
+        return card
+
+    @app.post("/api/flashcards/{card_id}/review")
+    def review_flashcard(card_id: str, value: FlashcardReviewInput):
+        try:
+            card = flashcards.review(card_id, value.confidence)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if card is None:
+            raise HTTPException(404, "卡片不存在")
+        return card
 
     @app.get("/api/trails/{trail_id}/export.md")
     def export_reading_trail(trail_id: str):

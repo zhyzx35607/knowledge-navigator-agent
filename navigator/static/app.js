@@ -4,6 +4,8 @@ let activeRecord = null, resolveConfirmation = null, continuationParentId = null
 let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
 let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
+let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRevision = 0;
+let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -168,6 +170,11 @@ function renderCitation(item, index) {
   if (item.diff?.length) card.append(node('pre', item.diff.join('\n'), 'citation-diff'));
   if (item.stale) card.append(node('p', `${item.stale_reason}。这里保留的是研究当时的原文。`, 'stale-note'));
   if (item.citation_id) card.append(node('small', `来源 ${item.document_id} · ${item.citation_id} · SHA256 ${item.digest.slice(0, 12)}`, 'source-meta'));
+  if (item.document_id && !item.stale && documents.some(doc => doc.id === item.document_id)) {
+    const makeCard = node('button', '用这段引文制成闪卡', 'entry-button');
+    makeCard.type = 'button'; makeCard.onclick = () => startFlashcardFromQuote(item);
+    card.append(makeCard);
+  }
   return card;
 }
 function renderResult(result, historical = false) {
@@ -341,21 +348,24 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails';
+  const reading = name === 'trails', cards = name === 'flashcards';
+  const secondary = reading || cards;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
-  if (reading && !searchScreenState) {
+  if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
   }
-  if (reading) {
+  if (secondary) {
     for (const selector of searchElements) $(selector).hidden = true;
   } else if (searchScreenState) {
     for (const [selector, hidden] of searchScreenState) $(selector).hidden = hidden;
     searchScreenState = null;
   }
   $('#trails-screen').hidden = !reading;
-  $('#evidence-pane').hidden = reading;
-  if (reading) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
+  $('#flashcards-screen').hidden = !cards;
+  $('#evidence-pane').hidden = secondary;
+  if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
+  if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
 }
 
 function renderTrailList() {
@@ -398,16 +408,31 @@ function renderTrailDetail(trail) {
   continueButton.onclick = () => { if (next) location.href = `/?document_id=${encodeURIComponent(next.document_id)}`; };
   const editButton = node('button', '编辑路径', 'entry-button');
   editButton.onclick = () => openTrailComposer(null, trail);
+  const makeCards = node('button', '生成复习卡', 'entry-button');
+  makeCards.type = 'button'; makeCards.disabled = !steps.length;
+  makeCards.onclick = async () => {
+    makeCards.disabled = true;
+    setScreen('flashcards'); $('#flashcard-error').hidden = true;
+    try {
+      await api(`/api/flashcards/from-trail/${encodeURIComponent(trail.id)}`, {
+        method: 'POST', body: JSON.stringify({}),
+      });
+      await loadFlashcards();
+    } catch (error) { showError(error, '#flashcard-error'); }
+    finally { makeCards.disabled = false; }
+  };
   const exportLink = node('a', '导出 Markdown', 'entry-button');
   exportLink.href = `/api/trails/${encodeURIComponent(trail.id)}/export.md`;
   exportLink.download = `${trail.title}.md`;
-  actions.append(continueButton, editButton, exportLink);
+  actions.append(continueButton, makeCards, editButton, exportLink);
   heading.append(actions);
   detail.append(heading);
   if (!steps.length) detail.append(node('p', '这条路径还没有步骤。', 'muted compact'));
   const ordered = node('ol', '', 'trail-steps');
   steps.forEach((step, index) => {
     const article = node('li', '', `trail-step${step.completed ? ' completed' : ''}`);
+    article.id = `trail-step-${step.id}`;
+    article.dataset.trailStep = step.id;
     const top = node('div', '', 'trail-step-top');
     const check = document.createElement('input');
     check.type = 'checkbox'; check.checked = Boolean(step.completed);
@@ -516,6 +541,222 @@ $('#trail-form').onsubmit = async event => {
   finally { button.disabled = false; }
 };
 
+function cardSourceId(card) { return card.source_document_id || card.document_id || ''; }
+function flashcardExcerpt(doc, limit = 1200) {
+  const body = (doc?.body || '').trim();
+  const firstBlock = body.split(/\n\s*\n/)[0].trim();
+  return (firstBlock || body).slice(0, limit);
+}
+function populateFlashcardSources(selectedId = '') {
+  const select = $('#flashcard-document');
+  select.replaceChildren(...documents.map(doc => {
+    const option = node('option', doc.title); option.value = doc.id; return option;
+  }));
+  select.value = documents.some(doc => doc.id === selectedId) ? selectedId : (documents[0]?.id || '');
+}
+function populateFlashcardTrails(selectedTrailId = '', selectedStepId = '') {
+  const select = $('#flashcard-trail');
+  select.replaceChildren(node('option', '不关联路径'));
+  select.options[0].value = '';
+  for (const trail of trails) {
+    const option = node('option', trail.title); option.value = trail.id; select.append(option);
+  }
+  select.value = trails.some(trail => trail.id === selectedTrailId) ? selectedTrailId : '';
+  populateFlashcardSteps(selectedStepId);
+}
+function populateFlashcardSteps(selectedStepId = '') {
+  const trail = trails.find(item => item.id === $('#flashcard-trail').value), select = $('#flashcard-step');
+  select.replaceChildren(node('option', '不关联具体条目'));
+  select.options[0].value = '';
+  for (const [index, step] of (trail?.steps || []).entries()) {
+    const option = node('option', `${index + 1}. ${step.document_title}${step.question ? ` · ${step.question}` : ''}`);
+    option.value = step.id; option.dataset.documentId = step.document_id; select.append(option);
+  }
+  select.value = (trail?.steps || []).some(step => step.id === selectedStepId) ? selectedStepId : '';
+  const step = trail?.steps?.find(item => item.id === select.value);
+  if (step) $('#flashcard-document').value = step.document_id;
+}
+function startNewFlashcard(documentId = '') {
+  editingFlashcardId = null;
+  $('#flashcard-form-title').textContent = '创建卡片';
+  $('#flashcard-document').disabled = false; $('#flashcard-trail').disabled = false; $('#flashcard-step').disabled = false;
+  $('#flashcard-prompt').value = ''; $('#flashcard-answer').value = ''; $('#flashcard-passage').value = '';
+  populateFlashcardSources(documentId);
+  populateFlashcardTrails();
+  $('#flashcard-prompt').focus();
+}
+function startFlashcardFromQuote(item) {
+  setScreen('flashcards');
+  startNewFlashcard(item.document_id);
+  $('#flashcard-prompt').value = '这段原文说明了什么？';
+  $('#flashcard-passage').value = item.quote || item.body || '';
+  $('#flashcard-answer').focus();
+}
+function editFlashcard(card) {
+  editingFlashcardId = card.id || card.card_id;
+  $('#flashcard-form-title').textContent = '编辑卡片';
+  populateFlashcardSources(cardSourceId(card));
+  populateFlashcardTrails(card.trail_id || '', card.trail_step_id || '');
+  $('#flashcard-document').disabled = true; $('#flashcard-trail').disabled = true; $('#flashcard-step').disabled = true;
+  $('#flashcard-prompt').value = card.prompt || '';
+  $('#flashcard-answer').value = card.answer || '';
+  $('#flashcard-passage').value = card.passage || '';
+  $('#flashcard-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function renderFlashcardList() {
+  const list = $('#flashcard-list'); list.replaceChildren();
+  if (!flashcards.length) {
+    list.append(node('p', '还没有闪卡。勾选资料后可以批量生成，也可以从路径问题或一段引文开始。', 'muted compact'));
+    return;
+  }
+  for (const card of flashcards) {
+    const row = node('article', '', 'flashcard-list-item'), top = node('div', '', 'flashcard-list-top');
+    const prompt = node('button', card.prompt, 'flashcard-open'); prompt.type = 'button'; prompt.onclick = () => editFlashcard(card);
+    const edit = node('button', '编辑', 'edit-doc'); edit.type = 'button'; edit.onclick = () => editFlashcard(card);
+    top.append(prompt, edit); row.append(top, node('p', card.answer, 'flashcard-answer-preview'));
+    const links = node('div', '', 'flashcard-provenance');
+    const source = node('a', card.source_title || cardSourceId(card) || '来源资料');
+    source.href = card.source_url || `/?document_id=${encodeURIComponent(cardSourceId(card))}`;
+    links.append(source);
+    const trailUrl = card.trail_item_url || card.trail_url;
+    if (trailUrl) { const trail = node('a', card.trail_title || '阅读路径条目'); trail.href = trailUrl; links.append(trail); }
+    row.append(links); list.append(row);
+  }
+}
+function renderFlashcardCount(dueCount = dueFlashcards.length, totalCount = flashcards.length) {
+  $('#flashcard-count').textContent = `${dueCount} 张到期 · 共 ${totalCount} 张卡片`;
+  $('#review-due').disabled = dueCount === 0;
+  $('#review-all').disabled = totalCount === 0;
+}
+async function loadFlashcards() {
+  const revision = ++flashcardRevision;
+  const [all, due] = await Promise.all([api('/api/flashcards'), api('/api/flashcards/due')]);
+  if (revision !== flashcardRevision) return;
+  flashcards = Array.isArray(all) ? all : (all.cards || []);
+  dueFlashcards = Array.isArray(due) ? due : (due.cards || []);
+  renderFlashcardList();
+  renderFlashcardCount(due.due_count ?? dueFlashcards.length, due.total_count ?? flashcards.length);
+  populateFlashcardSources($('#flashcard-document').value);
+  populateFlashcardTrails($('#flashcard-trail').value, $('#flashcard-step').value);
+}
+function renderReview() {
+  const panel = $('#flashcard-review'); panel.replaceChildren(); panel.hidden = false;
+  const card = reviewQueue[reviewPosition];
+  if (!card) {
+    panel.append(node('h2', '本轮复习完成'), node('p', '进度已保存，可以继续浏览卡片或稍后再来。', 'muted'));
+    const close = node('button', '返回卡片列表', 'entry-button'); close.type = 'button';
+    close.onclick = () => { panel.hidden = true; }; panel.append(close); return;
+  }
+  panel.append(node('p', `第 ${reviewPosition + 1} / ${reviewQueue.length} 张`, 'muted compact'));
+  panel.append(node('h2', card.prompt));
+  const reveal = node('button', reviewRevealed ? '答案与原文' : '显示答案和原文', 'primary'); reveal.type = 'button';
+  reveal.onclick = () => { reviewRevealed = true; renderReview(); };
+  panel.append(reveal);
+  if (!reviewRevealed) return;
+  panel.append(node('p', card.answer, 'review-answer'));
+  panel.append(node('h3', '支持原文'));
+  panel.append(node('blockquote', card.passage));
+  const links = node('div', '', 'flashcard-provenance'), sourceId = cardSourceId(card);
+  const source = node('a', card.source_title || sourceId || '查看来源');
+  source.href = card.source_url || `/?document_id=${encodeURIComponent(sourceId)}`; links.append(source);
+  const trailUrl = card.trail_item_url || card.trail_url;
+  if (trailUrl) { const trail = node('a', card.trail_title || '查看阅读路径条目'); trail.href = trailUrl; links.append(trail); }
+  panel.append(links);
+  const ratings = node('div', '', 'review-ratings');
+  for (const [confidence, label] of [['again', '重来'], ['hard', '困难'], ['good', '记得'], ['easy', '轻松']]) {
+    const button = node('button', label, 'entry-button'); button.type = 'button';
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        await api(`/api/flashcards/${encodeURIComponent(card.id || card.card_id)}/review`, {
+          method: 'POST', body: JSON.stringify({ confidence }),
+        });
+        reviewPosition += 1; reviewRevealed = false;
+        await loadFlashcards(); renderReview();
+      } catch (error) { showError(error, '#flashcard-error'); button.disabled = false; }
+    };
+    ratings.append(button);
+  }
+  panel.append(node('p', '你对答案的把握如何？', 'muted compact'), ratings);
+}
+function beginReview(cards) {
+  reviewQueue = [...cards]; reviewPosition = 0; reviewRevealed = false;
+  if (!reviewQueue.length) { showError(new Error('目前没有需要复习的卡片。'), '#flashcard-error'); return; }
+  $('#flashcard-error').hidden = true; renderReview();
+  $('#flashcard-review').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('#flashcards-nav').onclick = () => {
+  setScreen('flashcards');
+  loadFlashcards().catch(error => showError(error, '#flashcard-error'));
+};
+$('#flashcard-form').onsubmit = async event => {
+  event.preventDefault();
+  const sourceId = $('#flashcard-document').value;
+  const trailId = $('#flashcard-trail').value, trailStepId = $('#flashcard-step').value;
+  const content = {
+    prompt: $('#flashcard-prompt').value.trim(), answer: $('#flashcard-answer').value.trim(),
+    passage: $('#flashcard-passage').value.trim(),
+  };
+  const payload = editingFlashcardId ? content : {
+    ...content, source_document_id: sourceId,
+    ...(trailId && trailStepId ? { trail_id: trailId, trail_step_id: trailStepId } : {}),
+  };
+  const button = $('#save-flashcard'); button.disabled = true;
+  try {
+    const path = editingFlashcardId ? `/api/flashcards/${encodeURIComponent(editingFlashcardId)}` : '/api/flashcards';
+    await api(path, { method: editingFlashcardId ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
+    $('#flashcard-error').hidden = true; startNewFlashcard(sourceId); await loadFlashcards();
+  } catch (error) { showError(error, '#flashcard-error'); }
+  finally { button.disabled = false; }
+};
+$('#reset-flashcard').onclick = () => startNewFlashcard($('#flashcard-document').value);
+$('#flashcard-trail').onchange = () => populateFlashcardSteps();
+$('#flashcard-step').onchange = () => populateFlashcardSteps($('#flashcard-step').value);
+$('#use-trail-note').onclick = () => {
+  const trail = trails.find(item => item.id === $('#flashcard-trail').value);
+  const step = trail?.steps?.find(item => item.id === $('#flashcard-step').value);
+  if (!step) { showError(new Error('先选择一条路径和其中的问题。'), '#flashcard-error'); return; }
+  $('#flashcard-prompt').value = step.question || `阅读《${step.document_title}》后，记下一个值得回忆的问题。`;
+  const doc = documents.find(item => item.id === step.document_id);
+  if (doc) $('#flashcard-passage').value = flashcardExcerpt(doc);
+  $('#flashcard-error').hidden = true;
+};
+$('#use-source-excerpt').onclick = () => {
+  const doc = documents.find(item => item.id === $('#flashcard-document').value);
+  if (!doc) { showError(new Error('先选择来源资料。'), '#flashcard-error'); return; }
+  $('#flashcard-passage').value = flashcardExcerpt(doc);
+  $('#flashcard-error').hidden = true;
+};
+$('#generate-selected-cards').onclick = async () => {
+  const sources = documents.filter(doc => selectedDocs.has(doc.id));
+  if (!sources.length) { showError(new Error('先在左侧勾选一份或多份资料。'), '#flashcard-error'); return; }
+  const button = $('#generate-selected-cards'); button.disabled = true;
+  try {
+    for (const doc of sources) {
+      const passage = flashcardExcerpt(doc);
+      if (!passage) continue;
+      await api('/api/flashcards', { method: 'POST', body: JSON.stringify({
+        prompt: `用自己的话概括《${doc.title}》的核心内容。`,
+        answer: passage.slice(0, 500), passage, source_document_id: doc.id,
+      }) });
+    }
+    await loadFlashcards(); $('#flashcard-error').hidden = true;
+  } catch (error) { showError(error, '#flashcard-error'); }
+  finally { button.disabled = false; }
+};
+$('#generate-trail-cards').onclick = async () => {
+  const trailId = $('#flashcard-trail').value;
+  if (!trailId) { showError(new Error('先选择一条阅读路径。'), '#flashcard-error'); return; }
+  const button = $('#generate-trail-cards'); button.disabled = true;
+  try {
+    await api(`/api/flashcards/from-trail/${encodeURIComponent(trailId)}`, { method: 'POST', body: JSON.stringify({}) });
+    await loadFlashcards(); $('#flashcard-error').hidden = true;
+  } catch (error) { showError(error, '#flashcard-error'); }
+  finally { button.disabled = false; }
+};
+$('#review-due').onclick = () => beginReview(dueFlashcards);
+$('#review-all').onclick = () => beginReview(flashcards);
+
 $('#search-nav').onclick = () => setScreen('search');
 $('#trails-nav').onclick = () => { setScreen('trails'); loadTrails().catch(error => showError(error, '#trail-error')); };
 $('#new-trail').onclick = () => openTrailComposer(documents, null, false);
@@ -527,9 +768,20 @@ async function initialize() {
     if (!health.model_configured) $('#mode option[value=model]').textContent = 'Agent 检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
     await Promise.all([loadLibrary(true), loadHistory(), loadTrails()]);
-    const documentMatch = (location.search || '').match(/[?&]document_id=([^&]+)/);
-    if (documentMatch) {
-      const source = documents.find(doc => doc.id === decodeURIComponent(documentMatch[1]));
+    await loadFlashcards();
+    const parameters = new URLSearchParams(location.search || '');
+    const trailId = parameters.get('trail_id'), stepId = parameters.get('step_id');
+    if (trailId) {
+      setScreen('trails');
+      await openTrail(trailId);
+      if (stepId) {
+        const origin = document.getElementById(`trail-step-${stepId}`);
+        if (origin) { origin.classList.add('flashcard-origin'); origin.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      }
+    }
+    const documentId = parameters.get('document_id');
+    if (documentId && !trailId) {
+      const source = documents.find(doc => doc.id === documentId);
       if (source) openEditor(source);
     }
     if (location.pathname.startsWith('/workspace/')) {

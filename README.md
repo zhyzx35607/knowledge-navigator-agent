@@ -39,6 +39,7 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 6. 导出 Markdown 或 JSON；导出会再次复核引用。按原范围重新检索生成新记录，旧记录不会被覆盖。可以单独删除研究记录。
 7. 首次启动自带四份合成示例文档（周复盘、学习卡片、周末项目、知识检索），无需先导入资料。选择“本地检索”和“关键词 BM25”，搜索“每周复盘 学习 知识卡片 RAG 检索 验收”，在结果中点“保存到阅读路径”，给路径命名、调整资料顺序，为每一步写下问题和可选阅读笔记。
 8. 打开“阅读路径”，完成第一步后重启应用。再次打开该路径，点“继续阅读”会打开下一份未完成文档。点“导出 Markdown”可下载包含步骤、完成状态、问题、笔记和原文链接的阅读包。
+9. 打开一条阅读路径并点“生成复习卡”，路径中的问题会生成可编辑的问题、答案和原文卡片。打开“闪卡复习”，翻面核对支持段落，再选“再来一次 / 有点难 / 记得 / 很容易”；进度和下次复习时间会保存在本地数据库。可导出 Markdown 或 CSV，卡片会链接回资料与阅读步骤。
 
 用隔离数据库演练这条流程（Linux/macOS，依赖安装完成后）：
 
@@ -58,7 +59,7 @@ KNOWLEDGE_DB=/tmp/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.mai
 - 搜索命中、未命中、模型/向量服务失败都保存服务器实际结果；客户端不能直接伪造研究快照。历史保存 query、实际 scope、引用、回答及公开动作摘要，不保存模型隐藏思维、API Key 或原始上游错误。
 - 读取和导出历史时，在当前数据库快照中比对版本、哈希与原文。历史回答不会自动更新；任何旧引用都逐项标记过期。文档删除不删除研究记录。
 
-主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
 
 ## 检索路径与真实向量服务
 
@@ -131,7 +132,7 @@ node --test tests/ui_races.cjs
 
 DOM 测试需要 Node.js 18+，CI 使用 Node.js 22。
 
-本次验证有 **177 项 Python 测试（176 通过、1 跳过）和 24 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史持久化与过期导出、续问隔离、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。Edge 已实际验收两文件导入、集合检索、保存研究、续问、编辑后过期提示、Markdown 下载；拖放由 DOM 事件测试覆盖。
+当前验证 **181 项 Python 测试通过，25 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史与闪卡进度持久化、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。闪卡工作流通过重启 Uvicorn 验证了阅读路径生成、回答评分持久化与 Markdown/CSV 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
 
 CI 已配置 Windows/Linux × Python 3.11/3.12，并运行 JS 检查与离线 golden 评测。远程状态以 Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
 
@@ -142,7 +143,7 @@ CI 已配置 Windows/Linux × Python 3.11/3.12，并运行 JS 检查与离线 go
 - `agent.py` / `protocol.py`：有界工具循环与引用/入口验证。
 - `importing.py` / `exporting.py`：严格文本导入和带实时过期状态的导出。
 - `evaluate.py` / `evals/golden.json`：可复现评测与逐例结果。
-- `static/`：文件选择/拖放、集合、续问、研究记录与导出。
+- `static/`：文件选择/拖放、集合、续问、研究记录、阅读路径、闪卡复习与导出。
 
 当前为单人本地应用，无多用户鉴权、PDF/Word 解析、向量数据库服务或生产规模性能验收。引用校验保证来源和版本，不自动证明回答语义正确。没有运行真实外部模型效果评测。
 
