@@ -5,6 +5,7 @@ COPY requirements.lock requirements-dev.lock ./
 RUN python -m pip install --no-cache-dir --timeout 120 --retries 8 --index-url https://mirrors.aliyun.com/pypi/simple/ -r requirements.lock
 COPY pyproject.toml README.md LICENSE ./
 COPY navigator ./navigator
+COPY knowledge_navigator_agent ./knowledge_navigator_agent
 RUN python -m pip install --no-deps --no-build-isolation .
 RUN useradd --uid 10001 --create-home navigator && mkdir -p /data && chown navigator:navigator /data
 USER navigator

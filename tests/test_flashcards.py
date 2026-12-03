@@ -1,6 +1,6 @@
 import csv
 import io
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -31,7 +31,7 @@ def test_due_review_schedule_and_progress_survive_restart(tmp_path):
     })
     assert item in cards.due()
 
-    reviewed_at = datetime.now(timezone.utc)
+    reviewed_at = datetime.now(UTC)
     reviewed = cards.review(item["id"], "good", reviewed_at)
     assert reviewed["last_confidence"] == "good"
     assert reviewed["repetitions"] == 1
@@ -92,3 +92,18 @@ def test_card_rejects_trail_item_from_a_different_source(tmp_path):
             "document_id": "learning-notes", "trail_id": trail["id"],
             "trail_step_id": trail["steps"][0]["id"],
         })
+
+
+def test_batch_card_creation_rolls_back_if_a_later_source_is_invalid(tmp_path):
+    _, _, cards = app_services(tmp_path / "cards.db")
+    batch = [
+        {"prompt": "Valid", "answer": "Answer", "passage": "Evidence",
+         "document_id": "learning-notes"},
+        {"prompt": "Invalid", "answer": "Answer", "passage": "Evidence",
+         "document_id": "missing-source"},
+    ]
+
+    with pytest.raises(LookupError, match="source document does not exist"):
+        cards.create_many(batch)
+
+    assert cards.list() == []

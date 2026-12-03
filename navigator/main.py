@@ -12,12 +12,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
 
 from .agent import AgentFailure, run_agent
+from .bilingual_reader import BilingualReader, TranslationFailure
 from .exporting import tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
-from .model import ModelClient, ModelConfig
+from .model import ModelClient, ModelConfig, ModelFailure
 from .protocol import InvalidResult, Proposal, validate_result
 from .quote_board import QuoteBoards
 from .query_planner import EntityConstraint, QueryIntent
@@ -154,6 +156,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     flashcards = Flashcards(store)
     quote_boards = QuoteBoards(store)
     model = model_client or ModelClient(ModelConfig.from_env())
+    bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
 
     @asynccontextmanager
@@ -263,6 +266,46 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/documents")
     def documents():
         return store.documents()
+
+    @app.get("/api/bilingual/{document_id}")
+    def bilingual_document(document_id: str, target_language: str = Query(default="Chinese", min_length=1, max_length=64)):
+        try:
+            return bilingual.get(document_id, target_language)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/api/bilingual/{document_id}/translate")
+    async def translate_document(document_id: str, value: BilingualTranslationInput):
+        try:
+            return await bilingual.translate(document_id, value.target_language, value.paragraph_ids)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except (ModelFailure, TranslationFailure) as exc:
+            raise HTTPException(502, str(exc)) from exc
+
+    @app.put("/api/bilingual/{document_id}/paragraphs/{paragraph_id}")
+    def correct_bilingual_paragraph(document_id: str, paragraph_id: str, value: BilingualCorrectionInput):
+        try:
+            return bilingual.correct(document_id, value.target_language, paragraph_id, value.translation)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/bilingual/{document_id}/export.md")
+    def export_bilingual_document(document_id: str, target_language: str = Query(default="Chinese", min_length=1, max_length=64)):
+        try:
+            markdown = bilingual.export_markdown(document_id, target_language)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(markdown, media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=\"bilingual-reading.md\""})
 
     @app.get("/api/documents/{document_id}/versions")
     def document_versions(document_id: str):
@@ -424,7 +467,8 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
                 raise HTTPException(404, f"阅读路径来源资料不存在：{step['document_id']}")
             passage = _best_passage(document["body"], step["question"])
             prompt = step["question"].strip()[:500] or f"{document['title']} 的核心内容是什么？"
-            generated.append({"prompt": prompt, "answer": passage, "passage": passage,
+            answer = step.get("notes", "").strip() or passage
+            generated.append({"prompt": prompt, "answer": answer, "passage": passage,
                               "source_document_id": document["id"], "trail_id": trail_id,
                               "trail_step_id": step["id"]})
         if not generated:

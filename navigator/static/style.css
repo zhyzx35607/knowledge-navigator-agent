@@ -176,3 +176,32 @@ main { justify-self: center; margin: 0; }
   .flashcard-toolbar { justify-content: flex-start; }
   #flashcards-screen .result-heading { align-items: flex-start; }
 }
+
+#bilingual-screen { margin-top: 34px; }
+.bilingual-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.bilingual-heading h1 { margin: 8px 0; font-size: 30px; letter-spacing: -1px; overflow-wrap: anywhere; }
+.bilingual-heading-actions, .bilingual-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bilingual-heading-actions .entry-button, .bilingual-toolbar .entry-button { margin: 0; }
+.bilingual-toolbar { margin: 20px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.bilingual-toolbar label { color: var(--muted); font-size: 12px; }
+.bilingual-toolbar select { min-width: 130px; border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; color: var(--ink); font-size: 12px; }
+.bilingual-toolbar .primary { padding: 10px 13px; }
+.bilingual-status { min-height: 22px; margin: 8px 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.bilingual-column-headings, .bilingual-paragraph { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bilingual-column-headings { padding: 0 14px 8px; color: var(--muted); font-size: 11px; }
+.bilingual-paragraphs { display: grid; gap: 10px; }
+.bilingual-paragraph { scroll-margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.bilingual-original, .bilingual-translation { min-width: 0; }
+.bilingual-selection { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font: 11px "IBM Plex Mono", monospace; }
+.bilingual-selection input { accent-color: var(--green); }
+.bilingual-original-text { margin: 9px 0 0; font-size: 13px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bilingual-translation textarea { display: block; width: 100%; min-height: 104px; resize: vertical; border: 1px solid #d8e2d5; border-radius: 8px; padding: 10px; background: #f9fbf7; color: var(--ink); font-size: 13px; line-height: 1.85; white-space: pre-wrap; }
+.bilingual-translation textarea::placeholder { color: #929f94; }
+.bilingual-translation .entry-button { margin: 8px 0 0; padding: 8px 11px; }
+@media (max-width: 730px) {
+  .bilingual-heading { flex-direction: column; }
+  .bilingual-column-headings, .bilingual-paragraph { grid-template-columns: 1fr; }
+  .bilingual-column-headings span:nth-child(2) { display: none; }
+  .bilingual-toolbar { align-items: stretch; }
+  .bilingual-toolbar select { flex: 1; }
+}

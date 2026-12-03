@@ -5,7 +5,7 @@ import csv
 import io
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 
@@ -44,31 +44,29 @@ class Flashcards:
     def create(self, card):
         """Save one editable prompt/answer pair with its source and optional trail item."""
         now = self._now()
-        values = self._validated_card(card)
-        card_id = uuid.uuid4().hex
         with self.store.connection() as conn:
-            conn.execute("""INSERT INTO flashcards
-                (id,prompt,answer,passage,source_document_id,trail_id,trail_step_id,
-                 created_at,updated_at,due_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?)""", (
-                card_id, values["prompt"], values["answer"], values["passage"],
-                values["source_document_id"], values["trail_id"], values["trail_step_id"],
-                now, now, now))
-            return self._read(conn, card_id)
+            conn.execute("BEGIN IMMEDIATE")
+            values = self._validated_card(conn, card)
+            return self._insert(conn, values, now)
 
     def create_many(self, cards):
-        return [self.create(card) for card in cards]
-
-    def update(self, card_id, fields):
-        card = self.get(card_id)
-        if card is None:
-            return None
-        values = {name: card[name] for name in (
-            "prompt", "answer", "passage", "source_document_id", "trail_id", "trail_step_id")}
-        values.update(fields)
-        values = self._validated_card(values)
         now = self._now()
         with self.store.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            values = [self._validated_card(conn, card) for card in cards]
+            return [self._insert(conn, value, now) for value in values]
+
+    def update(self, card_id, fields):
+        with self.store.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            card = self._read(conn, card_id)
+            if card is None:
+                return None
+            values = {name: card[name] for name in (
+                "prompt", "answer", "passage", "source_document_id", "trail_id", "trail_step_id")}
+            values.update(fields)
+            values = self._validated_card(conn, values)
+            now = self._now()
             conn.execute("""UPDATE flashcards SET prompt=?,answer=?,passage=?,source_document_id=?,
                 trail_id=?,trail_step_id=?,updated_at=? WHERE id=?""", (
                 values["prompt"], values["answer"], values["passage"],
@@ -153,7 +151,7 @@ class Flashcards:
                              card["trail_title"], card["trail_url"]])
         return output.getvalue()
 
-    def _validated_card(self, card):
+    def _validated_card(self, conn, card):
         values = {name: (card.get(name) or "").strip() for name in ("prompt", "answer", "passage")}
         if any(not value for value in values.values()):
             raise ValueError("prompt, answer, and supporting passage are required")
@@ -162,22 +160,32 @@ class Flashcards:
         step_id = str(card.get("trail_step_id") or "").strip() or None
         if not source_id:
             raise ValueError("source_document_id is required")
-        with self.store.connection() as conn:
-            if not conn.execute("SELECT 1 FROM documents WHERE id=?", (source_id,)).fetchone():
-                raise LookupError("source document does not exist")
-            if (trail_id is None) != (step_id is None):
-                raise ValueError("trail_id and trail_step_id must be supplied together")
-            if trail_id:
-                row = conn.execute("SELECT steps FROM reading_trails WHERE id=?", (trail_id,)).fetchone()
-                if row is None:
-                    raise LookupError("reading trail does not exist")
-                step = next((item for item in json.loads(row["steps"]) if item["id"] == step_id), None)
-                if step is None:
-                    raise LookupError("reading trail item does not exist")
-                if step["document_id"] != source_id:
-                    raise ValueError("reading trail item must belong to the source document")
+        if not conn.execute("SELECT 1 FROM documents WHERE id=?", (source_id,)).fetchone():
+            raise LookupError("source document does not exist")
+        if (trail_id is None) != (step_id is None):
+            raise ValueError("trail_id and trail_step_id must be supplied together")
+        if trail_id:
+            row = conn.execute("SELECT steps FROM reading_trails WHERE id=?", (trail_id,)).fetchone()
+            if row is None:
+                raise LookupError("reading trail does not exist")
+            step = next((item for item in json.loads(row["steps"]) if item["id"] == step_id), None)
+            if step is None:
+                raise LookupError("reading trail item does not exist")
+            if step["document_id"] != source_id:
+                raise ValueError("reading trail item must belong to the source document")
         return {**values, "source_document_id": source_id, "trail_id": trail_id,
                 "trail_step_id": step_id}
+
+    def _insert(self, conn, values, now):
+        card_id = uuid.uuid4().hex
+        conn.execute("""INSERT INTO flashcards
+            (id,prompt,answer,passage,source_document_id,trail_id,trail_step_id,
+             created_at,updated_at,due_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?)""", (
+            card_id, values["prompt"], values["answer"], values["passage"],
+            values["source_document_id"], values["trail_id"], values["trail_step_id"],
+            now, now, now))
+        return self._read(conn, card_id)
 
     def _read(self, conn, card_id):
         row = conn.execute(f"{self._SELECT} WHERE f.id=?", (card_id,)).fetchone()
@@ -204,14 +212,14 @@ class Flashcards:
     @staticmethod
     def _datetime(value=None):
         if value is None:
-            return datetime.now(timezone.utc)
+            return datetime.now(UTC)
         if isinstance(value, datetime):
             result = value
         else:
-            result = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            result = datetime.fromisoformat(str(value))
         if result.tzinfo is None:
-            result = result.replace(tzinfo=timezone.utc)
-        return result.astimezone(timezone.utc)
+            result = result.replace(tzinfo=UTC)
+        return result.astimezone(UTC)
 
     @classmethod
     def _timestamp(cls, value=None):

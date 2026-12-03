@@ -45,10 +45,10 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 用隔离数据库演练这条流程（Linux/macOS，依赖安装完成后）：
 
 ```bash
-KNOWLEDGE_DB=/tmp/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
 
-打开 http://127.0.0.1:8792，按第 7–8 步创建并部分完成一条路径；停止并用同一命令重启后，从“阅读路径”打开它，继续到下一份资料，再下载 Markdown。该库会自动播种上述四份合成示例文档。
+打开 http://127.0.0.1:8792，按第 7–8 步用合成示例资料创建一条路径并记录问题、笔记。打开“闪卡复习”，从路径生成卡片并编辑答案；停止服务后用同一命令重启，确认卡片和来源链接仍在，复习到期卡片并评分，再下载 Markdown 或 CSV。重新启动后，评分、复习次数和下次到期时间仍保存在该数据库中。该库会自动播种上述四份合成示例文档。
 
 ![研究续问与引用过期提示](docs/screenshots/v02-research.jpg)
 
