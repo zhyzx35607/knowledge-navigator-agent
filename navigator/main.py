@@ -70,6 +70,7 @@ class ReadingTrailStepInput(BaseModel):
     id: str | None = Field(default=None, max_length=64)
     document_id: str = Field(min_length=1, max_length=64)
     question: str = Field(default="", max_length=1000)
+    notes: str = Field(default="", max_length=4000)
 
 
 class ReadingTrailInput(BaseModel):

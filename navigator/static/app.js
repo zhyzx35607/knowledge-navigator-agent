@@ -427,6 +427,7 @@ function renderTrailDetail(trail) {
     source.href = `/?document_id=${encodeURIComponent(step.document_id)}`;
     top.append(label, source);
     article.append(top, node('p', step.question || '尚未添加阅读问题。', 'trail-question'));
+    if (step.notes) article.append(node('p', step.notes, 'trail-notes'));
     ordered.append(article);
   });
   detail.append(ordered);
@@ -455,7 +456,7 @@ function renderTrailDraft() {
     select.type = 'checkbox'; select.checked = step.selected;
     select.setAttribute('aria-label', `选择 ${step.title}`);
     select.onchange = () => {
-      step.selected = select.checked; question.disabled = !select.checked;
+      step.selected = select.checked; question.disabled = notes.disabled = !select.checked;
       if (select.checked) row.classList.remove('muted-step'); else row.classList.add('muted-step');
     };
     const label = node('label', '', 'trail-draft-source');
@@ -469,11 +470,20 @@ function renderTrailDraft() {
     controls.append(up, down); top.append(label, controls);
     const questionLabel = node('label', '这一步要回答的问题', 'trail-question-label');
     const question = document.createElement('textarea');
-    question.rows = 2; question.maxLength = 400; question.required = step.selected;
+    question.rows = 2; question.maxLength = 1000; question.required = step.selected;
     question.placeholder = '例如：哪些做法可以在本周开始？'; question.value = step.question || '';
     question.disabled = !step.selected;
     question.oninput = () => { step.question = question.value; };
-    questionLabel.append(question); row.append(top, questionLabel); list.append(row);
+    questionLabel.append(question);
+    const notesLabel = node('label', '阅读笔记（可选）', 'trail-question-label');
+    const notes = document.createElement('textarea');
+    notes.rows = 2; notes.maxLength = 4000;
+    notes.placeholder = '记录想法、摘记或读完后的行动。'; notes.value = step.notes || '';
+    notes.disabled = !step.selected;
+    notes.oninput = () => { step.notes = notes.value; };
+    row.append(top, questionLabel, notesLabel);
+    notesLabel.append(notes);
+    list.append(row);
   });
 }
 
@@ -495,7 +505,7 @@ $('#trail-form').onsubmit = async event => {
   const selected = trailDraft.filter(step => step.selected);
   if (!selected.length) { $('#trail-form-error').textContent = '请至少选择一份文档。'; $('#trail-form-error').hidden = false; return; }
   if (selected.some(step => !step.question?.trim())) { $('#trail-form-error').textContent = '请为每个阅读步骤写下一个问题。'; $('#trail-form-error').hidden = false; return; }
-  const payload = { title: $('#trail-title-input').value.trim(), steps: selected.map(step => ({ id: step.id, document_id: step.document_id, question: step.question.trim() })) };
+  const payload = { title: $('#trail-title-input').value.trim(), steps: selected.map(step => ({ id: step.id, document_id: step.document_id, question: step.question.trim(), notes: (step.notes || '').trim() })) };
   if (!payload.title) { $('#trail-form-error').textContent = '请填写路径名称。'; $('#trail-form-error').hidden = false; return; }
   const button = $('#save-trail'); button.disabled = true; $('#trail-form-error').hidden = true;
   try {

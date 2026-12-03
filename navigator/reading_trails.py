@@ -103,9 +103,13 @@ class ReadingTrails:
                 "",
                 f"- [{checkbox}] Complete",
                 "",
-                "**Question / note**",
+                "**Question**",
                 "",
-                step["question"] or "_No note added._",
+                step["question"] or "_No question added._",
+                "",
+                "**Reading notes**",
+                "",
+                step.get("notes", "") or "_No notes added._",
                 "",
             ])
         return "\n".join(lines)
@@ -114,7 +118,7 @@ class ReadingTrails:
     def _steps(steps):
         return [{"id": step.id, "document_id": step.document_id,
                  "document_title": "", "question": step.question.strip(),
-                 "completed": False} for step in steps]
+                 "notes": step.notes.strip(), "completed": False} for step in steps]
 
     @staticmethod
     def _refresh_titles(conn, steps):
@@ -127,6 +131,8 @@ class ReadingTrails:
     @staticmethod
     def _trail(row):
         steps = json.loads(row["steps"])
+        for step in steps:
+            step.setdefault("notes", "")
         return {"id": row["id"], "title": row["title"], "steps": steps,
                 "created_at": row["created_at"], "updated_at": row["updated_at"],
                 "completed_count": sum(step["completed"] for step in steps),

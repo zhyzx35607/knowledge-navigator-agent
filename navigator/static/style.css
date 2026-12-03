@@ -75,6 +75,7 @@ main { justify-self: center; margin: 0; }
 .trail-step-check input, .trail-draft-source input { accent-color: var(--green); }
 .trail-source { font-size: 13px; font-weight: 600; color: var(--green); overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
 .trail-question { margin: 13px 0 0; padding-left: 11px; border-left: 2px solid #c6d6bd; color: #566960; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+.trail-notes { margin: 10px 0 0; color: var(--ink); font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
 .trail-draft-list { display: grid; gap: 9px; max-height: 52vh; overflow: auto; margin-top: 15px; }
 .trail-draft-row { padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
 .trail-draft-row.muted-step { background: #f6f7f4; color: var(--muted); }
