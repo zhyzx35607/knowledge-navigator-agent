@@ -6,6 +6,7 @@ let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision =
 let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
 let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRevision = 0;
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
+let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -175,8 +176,191 @@ function renderCitation(item, index) {
     makeCard.type = 'button'; makeCard.onclick = () => startFlashcardFromQuote(item);
     card.append(makeCard);
   }
+  if (item.citation_id && item.document_id && !item.stale) {
+    const save = node('button', '保存到引文板', 'entry-button');
+    save.type = 'button'; save.onclick = () => openQuoteSave(item, save);
+    card.append(save);
+  }
   return card;
 }
+
+async function loadQuoteBoards() {
+  const revision = ++quoteBoardRevision;
+  const result = await api('/api/quote-boards');
+  if (revision !== quoteBoardRevision) return quoteBoards;
+  quoteBoards = result;
+  if (!quoteBoards.some(board => board.id === activeQuoteBoardId)) activeQuoteBoardId = quoteBoards[0]?.id || null;
+  renderQuoteBoardList();
+  return quoteBoards;
+}
+
+function renderQuoteBoardList() {
+  const list = $('#quote-board-list');
+  if (!list) return;
+  list.replaceChildren();
+  if (!quoteBoards.length) {
+    list.append(node('p', '还没有引文板。保存检索结果中的原文引句，或先创建一个主题。', 'muted compact'));
+    return;
+  }
+  for (const board of quoteBoards) {
+    const button = node('button', '', `quote-board-list-item${board.id === activeQuoteBoardId ? ' active' : ''}`);
+    button.append(node('strong', board.title), node('small', `${board.quote_count} 条引文`));
+    button.onclick = () => openQuoteBoard(board.id);
+    list.append(button);
+  }
+}
+
+function quoteId(item) { return item.quote_id || item.id; }
+function quoteSourceId(item) { return item.source_document_id || item.document_id || ''; }
+function quoteTags(value) { return (Array.isArray(value) ? value : String(value || '').split(',')).map(tag => tag.trim()).filter(Boolean).filter((tag, index, all) => all.indexOf(tag) === index); }
+
+async function openQuoteBoard(id) {
+  const revision = ++quoteBoardRevision;
+  activeQuoteBoardId = id;
+  try {
+    const board = await api(`/api/quote-boards/${encodeURIComponent(id)}`);
+    if (revision !== quoteBoardRevision) return;
+    const boardIndex = quoteBoards.findIndex(item => item.id === id);
+    const summary = { id: board.id, title: board.title, quote_count: (board.quotes || []).length };
+    if (boardIndex >= 0) quoteBoards[boardIndex] = { ...quoteBoards[boardIndex], ...summary };
+    else quoteBoards.unshift(summary);
+    renderQuoteBoardList();
+    renderQuoteBoard(board);
+    $('#quote-board-error').hidden = true;
+  } catch (error) { showError(error, '#quote-board-error'); }
+}
+
+function renderQuoteBoard(board) {
+  const detail = $('#quote-board-detail');
+  detail.hidden = false;
+  const heading = node('div', '', 'quote-board-detail-heading'), title = node('h2', board.title);
+  const actions = node('div', '', 'quote-board-actions');
+  const exportLink = node('a', '导出 Markdown 学习包', 'entry-button');
+  exportLink.href = `/api/quote-boards/${encodeURIComponent(board.id)}/export.md`;
+  exportLink.download = '';
+  actions.append(exportLink);
+  heading.append(title, actions);
+  const quotes = board.quotes || [];
+  const cards = quotes.map((item, index) => {
+    const card = node('article', '', 'quote-board-quote');
+    const top = node('div', '', 'quote-board-quote-top');
+    const source = node('a', item.title || item.source_title || quoteSourceId(item) || '来源资料', 'quote-board-source');
+    source.href = item.source_url || `/?document_id=${encodeURIComponent(quoteSourceId(item))}`;
+    const locator = node('small', `字符 ${item.start}–${item.end}${item.version ? ` · v${item.version}` : ''}`, 'source-meta');
+    top.append(source, locator);
+    card.append(top, node('blockquote', item.quote));
+    if (item.context) {
+      const context = node('details', '', 'quote-board-context');
+      context.append(node('summary', '查看保存时的上下文'), node('blockquote', item.context));
+      card.append(context);
+    }
+    if (item.tags?.length) {
+      const tags = node('div', '', 'quote-board-tags');
+      for (const tag of item.tags) tags.append(node('span', `#${tag}`, 'tag'));
+      card.append(tags);
+    }
+    const edit = node('div', '', 'quote-board-edit');
+    const noteLabel = node('label', '个人注释');
+    const note = node('textarea'); note.rows = 2; note.maxLength = 1000; note.value = item.annotation || '';
+    const tagsLabel = node('label', '标签');
+    const tagsInput = node('input'); tagsInput.maxLength = 300; tagsInput.value = (item.tags || []).join(', '); tagsInput.placeholder = '逗号分隔';
+    const controls = node('div', '', 'quote-board-quote-actions');
+    const save = node('button', '保存注释和标签', 'entry-button'); save.type = 'button';
+    save.onclick = async () => {
+      save.disabled = true;
+      try { await api(`/api/quote-boards/${encodeURIComponent(board.id)}/quotes/${encodeURIComponent(quoteId(item))}`, {
+        method: 'PATCH', body: JSON.stringify({ annotation: note.value, tags: quoteTags(tagsInput.value) })
+      }); await openQuoteBoard(board.id); }
+      catch (error) { showError(error, '#quote-board-error'); save.disabled = false; }
+    };
+    const up = node('button', '↑ 上移', 'entry-button'); up.type = 'button'; up.disabled = index === 0;
+    up.onclick = () => moveQuote(board.id, item, index - 1);
+    const down = node('button', '↓ 下移', 'entry-button'); down.type = 'button'; down.disabled = index === quotes.length - 1;
+    down.onclick = () => moveQuote(board.id, item, index + 1);
+    const remove = node('button', '移除', 'danger'); remove.type = 'button';
+    remove.onclick = async () => {
+      if (!await confirmAction('从引文板移除这条引文？', '移除引文')) return;
+      try { await api(`/api/quote-boards/${encodeURIComponent(board.id)}/quotes/${encodeURIComponent(quoteId(item))}`, { method: 'DELETE' }); await loadQuoteBoards(); await openQuoteBoard(board.id); }
+      catch (error) { showError(error, '#quote-board-error'); }
+    };
+    controls.append(save, up, down, remove);
+    edit.append(noteLabel, note, tagsLabel, tagsInput, controls);
+    card.append(edit);
+    return card;
+  });
+  detail.replaceChildren(...[heading, ...(quotes.length ? cards : [node('p', '这个引文板还没有引文。可在检索结果的原文证据中保存引句。', 'muted compact')])]);
+}
+
+async function moveQuote(boardId, item, position) {
+  try {
+    await api(`/api/quote-boards/${encodeURIComponent(boardId)}/quotes/${encodeURIComponent(quoteId(item))}`, {
+      method: 'PATCH', body: JSON.stringify({ position })
+    });
+    await openQuoteBoard(boardId);
+  } catch (error) { showError(error, '#quote-board-error'); }
+}
+
+function openNewQuoteBoard() {
+  $('#quote-board-title-input').value = '';
+  $('#quote-board-form-error').hidden = true;
+  $('#quote-board-dialog').showModal();
+}
+
+async function openQuoteSave(item, button) {
+  quoteToSave = item; quoteSaveButton = button;
+  try {
+    await loadQuoteBoards();
+    $('#save-quote-preview').textContent = item.quote || item.body || '';
+    $('#save-quote-source').textContent = `${item.title || '来源资料'} · 字符 ${item.start ?? '?'}–${item.end ?? '?'}${item.version ? ` · v${item.version}` : ''}`;
+    const select = $('#save-quote-board'), options = quoteBoards.map(board => {
+      const option = node('option', board.title); option.value = board.id; return option;
+    });
+    const create = node('option', '＋ 新建引文板…'); create.value = '__new__'; options.push(create);
+    select.replaceChildren(...options); select.value = activeQuoteBoardId || '__new__';
+    $('#save-quote-new-board').hidden = select.value !== '__new__';
+    $('#save-quote-new-board').required = select.value === '__new__';
+    $('#save-quote-new-board').value = '';
+    $('#save-quote-annotation').value = ''; $('#save-quote-tags').value = '';
+    $('#save-quote-error').hidden = true; $('#save-quote-dialog').showModal();
+  } catch (error) { showError(error); }
+}
+
+$('#save-quote-board').onchange = () => {
+  const createBoard = $('#save-quote-board').value === '__new__';
+  $('#save-quote-new-board').hidden = !createBoard;
+  $('#save-quote-new-board').required = createBoard;
+};
+$('#save-quote-form').onsubmit = async event => {
+  event.preventDefault();
+  const submit = $('#save-quote-form button[type="submit"]');
+  submit.disabled = true; $('#save-quote-error').hidden = true;
+  try {
+    let boardId = $('#save-quote-board').value;
+    if (boardId === '__new__') {
+      const board = await api('/api/quote-boards', { method: 'POST', body: JSON.stringify({ title: $('#save-quote-new-board').value.trim() }) });
+      boardId = board.id; quoteBoards.unshift({ ...board, quote_count: 0 }); activeQuoteBoardId = boardId;
+    }
+    const result = await api(`/api/quote-boards/${encodeURIComponent(boardId)}/quotes`, {
+      method: 'POST', body: JSON.stringify({ citation_id: quoteToSave.citation_id, document_id: quoteToSave.document_id,
+        annotation: $('#save-quote-annotation').value.trim(), tags: quoteTags($('#save-quote-tags').value) })
+    });
+    await loadQuoteBoards();
+    if (quoteSaveButton) { quoteSaveButton.textContent = result.duplicate ? '引文已在板中' : '已保存到引文板'; quoteSaveButton.disabled = true; }
+    $('#save-quote-dialog').close();
+  } catch (error) { showError(error, '#save-quote-error'); }
+  finally { submit.disabled = false; }
+};
+
+$('#quote-board-form').onsubmit = async event => {
+  event.preventDefault();
+  const submit = $('#quote-board-form button[type="submit"]'); submit.disabled = true;
+  try {
+    const board = await api('/api/quote-boards', { method: 'POST', body: JSON.stringify({ title: $('#quote-board-title-input').value.trim() }) });
+    $('#quote-board-dialog').close(); await loadQuoteBoards(); setScreen('quote-boards'); await openQuoteBoard(board.id);
+  } catch (error) { showError(error, '#quote-board-form-error'); }
+  finally { submit.disabled = false; }
+};
+
 function renderResult(result, historical = false) {
   activeRecord = result;
   $('#result-title').textContent = historical ? '研究记录' : '检索结果';
@@ -348,8 +532,8 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails', cards = name === 'flashcards';
-  const secondary = reading || cards;
+  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards';
+  const secondary = reading || cards || boards;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -362,10 +546,12 @@ function setScreen(name) {
   }
   $('#trails-screen').hidden = !reading;
   $('#flashcards-screen').hidden = !cards;
+  $('#quote-boards-screen').hidden = !boards;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
   if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
+  if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
 }
 
 function renderTrailList() {
@@ -761,13 +947,21 @@ $('#search-nav').onclick = () => setScreen('search');
 $('#trails-nav').onclick = () => { setScreen('trails'); loadTrails().catch(error => showError(error, '#trail-error')); };
 $('#new-trail').onclick = () => openTrailComposer(documents, null, false);
 $('#close-trail-dialog').onclick = $('#cancel-trail').onclick = () => $('#trail-dialog').close();
+$('#quote-boards-nav').onclick = async () => {
+  setScreen('quote-boards');
+  try { await loadQuoteBoards(); if (activeQuoteBoardId) await openQuoteBoard(activeQuoteBoardId); else $('#quote-board-detail').hidden = true; }
+  catch (error) { showError(error, '#quote-board-error'); }
+};
+$('#new-quote-board').onclick = openNewQuoteBoard;
+$('#close-quote-board-dialog').onclick = $('#cancel-quote-board').onclick = () => $('#quote-board-dialog').close();
+$('#close-save-quote').onclick = $('#cancel-save-quote').onclick = () => $('#save-quote-dialog').close();
 
 async function initialize() {
   try {
     const health = await api('/api/health'); $('#health').textContent = '本地索引已就绪';
     if (!health.model_configured) $('#mode option[value=model]').textContent = 'Agent 检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
-    await Promise.all([loadLibrary(true), loadHistory(), loadTrails()]);
+    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards()]);
     await loadFlashcards();
     const parameters = new URLSearchParams(location.search || '');
     const trailId = parameters.get('trail_id'), stepId = parameters.get('step_id');

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -19,6 +19,7 @@ from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig
 from .protocol import InvalidResult, Proposal, validate_result
+from .quote_board import QuoteBoards
 from .query_planner import EntityConstraint, QueryIntent
 from .reading_trails import ReadingTrails
 from .retrieval import RetrievalFailure, Retriever
@@ -114,6 +115,26 @@ class TrailFlashcardGenerationInput(BaseModel):
     step_ids: list[str] | None = Field(default=None, max_length=50)
 
 
+class QuoteBoardInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=120)
+
+
+class QuoteSaveInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    citation_id: str = Field(min_length=1, max_length=200)
+    document_id: str = Field(min_length=1, max_length=64)
+    annotation: str = Field(default="", max_length=4000)
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+
+class QuoteUpdateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    annotation: str | None = Field(default=None, max_length=4000)
+    tags: list[str] | None = Field(default=None, max_length=20)
+    position: int | None = Field(default=None, ge=0, le=500)
+
+
 def _best_passage(body: str, question: str) -> str:
     paragraphs = [item.strip() for item in re.split(r"\n\s*\n", body) if item.strip()]
     if not paragraphs:
@@ -131,6 +152,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     store = Store(Path(db_path or os.getenv("KNOWLEDGE_DB", "data/knowledge.sqlite3")))
     trails = ReadingTrails(store)
     flashcards = Flashcards(store)
+    quote_boards = QuoteBoards(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     retriever = Retriever(store, embedding_client)
 
@@ -139,11 +161,88 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         store.initialize()
         trails.initialize()
         flashcards.initialize()
+        quote_boards.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
     app.state.store, app.state.model, app.state.retriever, app.state.trails = store, model, retriever, trails
     app.state.flashcards = flashcards
+    app.state.quote_boards = quote_boards
+
+    @app.get("/api/quote-boards")
+    def quote_board_list():
+        return quote_boards.list()
+
+    @app.post("/api/quote-boards", status_code=201)
+    def create_quote_board(value: QuoteBoardInput):
+        title = value.title.strip()
+        if not title:
+            raise HTTPException(422, "主题名称不可为空白")
+        try:
+            return quote_boards.create(title)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/quote-boards/{board_id}")
+    def quote_board(board_id: str):
+        result = quote_boards.get(board_id)
+        if result is None:
+            raise HTTPException(404, "引文看板不存在")
+        return result
+
+    @app.post("/api/quote-boards/{board_id}/quotes", status_code=201)
+    def save_board_quote(board_id: str, value: QuoteSaveInput):
+        # Citation IDs come from the server's indexed chunks. Resolve the exact
+        # current text and offsets here so the client cannot alter source evidence.
+        citation = store.read_chunks([value.citation_id], [value.document_id])
+        if not citation:
+            raise HTTPException(409, "原文片段已更新或不存在，请重新检索后保存")
+        source = citation[0]
+        try:
+            result = quote_boards.add_quote(
+                board_id,
+                {key: source[key] for key in (
+                    "citation_id", "document_id", "title", "version", "digest", "quote",
+                    "start", "end", "parent_start", "parent_end", "parent_quote")},
+                annotation=value.annotation,
+                tags=value.tags,
+            )
+            return JSONResponse(status_code=200 if result["duplicate"] else 201, content=result)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.patch("/api/quote-boards/{board_id}/quotes/{quote_id}")
+    def update_board_quote(board_id: str, quote_id: str, value: QuoteUpdateInput):
+        fields = value.model_dump(exclude_unset=True)
+        if not fields:
+            raise HTTPException(422, "请提供要修改的笔记、标签或顺序")
+        try:
+            result = quote_boards.update_quote(board_id, quote_id, fields)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if result is None:
+            raise HTTPException(404, "看板中的引文不存在")
+        return result
+
+    @app.delete("/api/quote-boards/{board_id}/quotes/{quote_id}", status_code=204)
+    def delete_board_quote(board_id: str, quote_id: str):
+        if not quote_boards.delete_quote(board_id, quote_id):
+            raise HTTPException(404, "看板中的引文不存在")
+
+    @app.get("/api/quote-boards/{board_id}/export.md")
+    def export_quote_board(board_id: str):
+        try:
+            content = quote_boards.export_markdown(board_id)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        if content is None:
+            raise HTTPException(404, "引文看板不存在")
+        return Response(content, media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="study-pack-{board_id}.md"'})
 
     @app.get("/api/health")
     def health():

@@ -96,6 +96,43 @@ main { justify-self: center; margin: 0; }
   #trail-dialog { padding: 20px; }
 }
 
+#quote-boards-screen { margin-top: 34px; }
+#quote-boards-screen .result-heading { margin-top: 0; }
+#quote-boards-screen h1 { margin: 8px 0; font-size: 34px; letter-spacing: -1px; }
+.quote-board-intro { margin: 10px 0 20px; font-size: 13px; }
+.quote-board-layout { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.quote-board-library, .quote-board-detail { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: white; padding: 16px; }
+.quote-board-library h2 { margin: 0 0 12px; font-size: 15px; font-weight: 500; }
+.quote-board-list-item { display: grid; width: 100%; gap: 6px; margin-bottom: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); text-align: left; }
+.quote-board-list-item.active, .quote-board-list-item:hover { border-color: #a9c5b0; background: #f3f7f1; }
+.quote-board-list-item strong { font-size: 13px; overflow-wrap: anywhere; }
+.quote-board-list-item small { color: var(--muted); font-size: 11px; }
+.quote-board-detail-heading, .quote-board-quote-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.quote-board-detail-heading { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.quote-board-detail-heading h2 { margin: 0; font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.quote-board-actions, .quote-board-quote-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.quote-board-actions .entry-button, .quote-board-quote-actions .entry-button { margin: 0; }
+.quote-board-quote { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 9px; }
+.quote-board-source { color: var(--green); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 2px; }
+.quote-board-quote blockquote { margin: 10px 0; padding-left: 12px; border-left: 2px solid #c6d6bd; color: #566960; font-size: 13px; line-height: 1.8; white-space: pre-wrap; }
+.quote-board-context { font-size: 11px; color: var(--muted); }
+.quote-board-context summary { cursor: pointer; }
+.quote-board-context blockquote { color: #718076; }
+.quote-board-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 10px; }
+.quote-board-edit { display: grid; gap: 6px; margin-top: 12px; }
+.quote-board-edit label { color: var(--muted); font-size: 11px; }
+.quote-board-edit textarea, .quote-board-edit input { width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 8px; background: #fcfdf9; color: var(--ink); font-size: 12px; line-height: 1.6; }
+.quote-board-quote-actions { margin-top: 6px; }
+#save-quote-dialog { width: min(560px, 92vw); }
+#save-quote-dialog blockquote { margin: 8px 0; padding: 12px; border-left: 2px solid #c6d6bd; background: #f7faf5; color: #566960; font-size: 13px; line-height: 1.8; white-space: pre-wrap; }
+#save-quote-dialog input, #save-quote-dialog textarea { border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; color: var(--ink); width: 100%; }
+#save-quote-dialog select { display: block; width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; font-size: 12px; }
+@media (max-width: 730px) {
+  .quote-board-layout { grid-template-columns: 1fr; }
+  .quote-board-list-item { display: inline-flex; width: auto; min-width: 44%; margin-inline-end: 5px; flex-direction: column; }
+  .quote-board-detail-heading { flex-direction: column; }
+}
+
 #flashcards-screen { margin-top: 34px; }
 #flashcards-screen .result-heading { margin-top: 0; }
 #flashcards-screen h1 { margin: 8px 0; font-size: 34px; letter-spacing: -1px; }
