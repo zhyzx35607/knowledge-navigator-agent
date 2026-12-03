@@ -8,17 +8,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
 
 from .agent import AgentFailure, run_agent
+from .bilingual_reader import BilingualReader, TranslationFailure
 from .exporting import tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
-from .model import ModelClient, ModelConfig
+from .model import ModelClient, ModelConfig, ModelFailure
 from .protocol import InvalidResult, Proposal, validate_result
 from .query_planner import EntityConstraint, QueryIntent
 from .reading_trails import ReadingTrails
@@ -115,6 +116,18 @@ class TrailFlashcardGenerationInput(BaseModel):
     step_ids: list[str] | None = Field(default=None, max_length=50)
 
 
+class BilingualTranslationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_language: str = Field(default="Chinese", min_length=1, max_length=64)
+    paragraph_ids: list[str] | None = Field(default=None, min_length=1, max_length=200)
+
+
+class BilingualCorrectionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_language: str = Field(default="Chinese", min_length=1, max_length=64)
+    translation: str = Field(min_length=1, max_length=200000)
+
+
 def _best_passage(body: str, question: str) -> str:
     paragraphs = [item.strip() for item in re.split(r"\n\s*\n", body) if item.strip()]
     if not paragraphs:
@@ -134,6 +147,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     flashcards = Flashcards(store)
     concept_maps = ConceptMaps(store)
     model = model_client or ModelClient(ModelConfig.from_env())
+    bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
 
     @asynccontextmanager
@@ -142,6 +156,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         trails.initialize()
         flashcards.initialize()
         concept_maps.initialize()
+        bilingual.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
@@ -149,6 +164,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.flashcards = flashcards
     app.state.concept_maps = concept_maps
     app.include_router(create_router(store, model, concept_maps))
+    app.state.bilingual = bilingual
 
     @app.get("/api/health")
     def health():
@@ -169,6 +185,46 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/documents")
     def documents():
         return store.documents()
+
+    @app.get("/api/bilingual/{document_id}")
+    def bilingual_document(document_id: str, target_language: str = Query(default="Chinese", min_length=1, max_length=64)):
+        try:
+            return bilingual.get(document_id, target_language)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/api/bilingual/{document_id}/translate")
+    async def translate_document(document_id: str, value: BilingualTranslationInput):
+        try:
+            return await bilingual.translate(document_id, value.target_language, value.paragraph_ids)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except (ModelFailure, TranslationFailure) as exc:
+            raise HTTPException(502, str(exc)) from exc
+
+    @app.put("/api/bilingual/{document_id}/paragraphs/{paragraph_id}")
+    def correct_bilingual_paragraph(document_id: str, paragraph_id: str, value: BilingualCorrectionInput):
+        try:
+            return bilingual.correct(document_id, value.target_language, paragraph_id, value.translation)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/bilingual/{document_id}/export.md")
+    def export_bilingual_document(document_id: str, target_language: str = Query(default="Chinese", min_length=1, max_length=64)):
+        try:
+            markdown = bilingual.export_markdown(document_id, target_language)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(markdown, media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=\"bilingual-reading.md\""})
 
     @app.get("/api/documents/{document_id}/versions")
     def document_versions(document_id: str):

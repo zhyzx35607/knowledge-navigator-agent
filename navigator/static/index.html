@@ -58,6 +58,24 @@
         </form>
       </div>
     </section>
+    <section id="bilingual-screen" hidden aria-labelledby="bilingual-title">
+      <div class="bilingual-heading">
+        <div><div class="eyebrow">BILINGUAL READING</div><h1 id="bilingual-title">双语阅读</h1><p id="bilingual-source-meta" class="muted compact"></p></div>
+        <div class="bilingual-heading-actions"><a id="bilingual-source-link" class="entry-button" target="_blank" rel="noopener">打开原文</a><button id="close-bilingual" class="entry-button" type="button">返回知识导航</button></div>
+      </div>
+      <div class="bilingual-toolbar">
+        <label for="bilingual-language">翻译为</label>
+        <select id="bilingual-language">
+          <option>Chinese</option><option>English</option><option>French</option><option>German</option><option>Japanese</option><option>Korean</option><option>Spanish</option><option>Portuguese</option><option>Italian</option>
+        </select>
+        <button id="translate-all" class="primary" type="button">翻译全文</button>
+        <button id="translate-selected" class="entry-button" type="button">翻译所选段落</button>
+        <a id="bilingual-export" class="entry-button" download>导出双语 Markdown</a>
+      </div>
+      <p id="bilingual-status" class="bilingual-status" role="status" aria-live="polite"></p>
+      <div class="bilingual-column-headings" aria-hidden="true"><span>原文</span><span>译文 · 可直接修订</span></div>
+      <div id="bilingual-paragraphs" class="bilingual-paragraphs"></div>
+    </section>
     <section id="workspace" hidden><div class="result-heading"><h2 id="workspace-title"></h2><span class="tag">入口工作台</span></div><p id="workspace-description"></p><div id="workspace-docs" class="citations"></div></section>
     <section id="welcome" class="welcome"><span class="line-icon">⌁</span><div><h2>答案从你的文档开始</h2><p>检索结果会显示原文片段、文档版本和可用入口。<br>默认使用真实本地检索，不生成模拟 AI 回答。</p></div></section>
     <section class="history-section"><div class="result-heading"><h2>研究记录</h2><span id="history-count" class="muted compact"></span></div><p class="muted compact">自动保存在本机。打开记录会复核引用是否过期。</p><div id="history-list" class="history-list"></div></section>

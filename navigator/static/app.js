@@ -6,6 +6,7 @@ let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision =
 let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
 let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRevision = 0;
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
+let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -66,7 +67,10 @@ function renderLibrary() {
     const versions = node('button', '版本', 'edit-doc');
     versions.setAttribute('aria-label', `${doc.title} 版本比较`);
     versions.onclick = () => openVersions(doc.id);
-    row.append(edit, versions);
+    const bilingual = node('button', '双语阅读', 'edit-doc');
+    bilingual.setAttribute('aria-label', `双语阅读 ${doc.title}`);
+    bilingual.onclick = () => openBilingualReader(doc.id);
+    row.append(edit, versions, bilingual);
     (parents.get(doc.collection_id || 'unfiled') || $('#documents')).append(row);
   }
   if (!visible.length) $('#documents').append(node('p', '集合中还没有资料，可导入文件或点击 ＋ 添加。', 'muted compact'));
@@ -117,6 +121,165 @@ async function openVersions(id) {
     await compare();
   } catch (error) { if (revision === versionRevision) output.textContent = error.message; }
 }
+
+function bilingualDraftKey(paragraphId) {
+  return `${bilingualState.documentId}\u0000${bilingualState.targetLanguage}\u0000${paragraphId}`;
+}
+
+function renderBilingualParagraphs() {
+  const container = $('#bilingual-paragraphs');
+  const paragraphs = bilingualState.data?.paragraphs || [];
+  if (!paragraphs.length) {
+    container.replaceChildren(node('p', '这份资料没有可翻译的段落。', 'muted compact'));
+    return;
+  }
+  container.replaceChildren(...paragraphs.map(paragraph => {
+    const article = node('article', '', 'bilingual-paragraph');
+    article.dataset.paragraphId = paragraph.id;
+    const original = node('div', '', 'bilingual-original');
+    const selection = node('label', '', 'bilingual-selection');
+    const checkboxInput = document.createElement('input');
+    checkboxInput.type = 'checkbox';
+    checkboxInput.checked = bilingualState.selected.has(paragraph.id);
+    checkboxInput.setAttribute('aria-label', `选择段落 ${paragraph.id}`);
+    checkboxInput.onchange = () => checkboxInput.checked
+      ? bilingualState.selected.add(paragraph.id) : bilingualState.selected.delete(paragraph.id);
+    selection.append(checkboxInput, node('span', paragraph.id));
+    original.append(selection, node('p', paragraph.original, 'bilingual-original-text'));
+
+    const translated = node('div', '', 'bilingual-translation');
+    const draftKey = bilingualDraftKey(paragraph.id);
+    const textarea = document.createElement('textarea');
+    textarea.value = bilingualState.drafts.has(draftKey) ? bilingualState.drafts.get(draftKey) : (paragraph.translation || '');
+    textarea.rows = Math.max(4, Math.min(12, textarea.value.split('\n').length + 2));
+    textarea.setAttribute('aria-label', `段落 ${paragraph.id} 的译文，可编辑`);
+    textarea.placeholder = '翻译后会显示在这里，也可以直接输入修订。';
+    textarea.oninput = () => {
+      bilingualState.drafts.set(draftKey, textarea.value);
+      save.disabled = !textarea.value.trim();
+      save.textContent = '保存修订';
+    };
+    const save = node('button', '保存修订', 'entry-button');
+    save.type = 'button';
+    save.disabled = !textarea.value.trim();
+    save.onclick = () => saveBilingualCorrection(paragraph.id, textarea, save);
+    translated.append(textarea, save);
+    article.append(original, translated);
+    return article;
+  }));
+}
+
+function updateBilingualLinks() {
+  const language = encodeURIComponent(bilingualState.targetLanguage);
+  const documentId = encodeURIComponent(bilingualState.documentId);
+  $('#bilingual-export').href = `/api/bilingual/${documentId}/export.md?target_language=${language}`;
+}
+
+async function loadBilingualReader(documentId, targetLanguage) {
+  const revision = ++bilingualState.revision;
+  bilingualState.documentId = documentId;
+  bilingualState.targetLanguage = targetLanguage;
+  bilingualState.data = null;
+  $('#bilingual-language').value = targetLanguage;
+  $('#bilingual-title').textContent = documents.find(item => item.id === documentId)?.title || '双语阅读';
+  $('#bilingual-status').textContent = '正在载入原文和已保存的译文…';
+  $('#bilingual-paragraphs').replaceChildren();
+  updateBilingualLinks();
+  try {
+    const data = await api(`/api/bilingual/${encodeURIComponent(documentId)}?target_language=${encodeURIComponent(targetLanguage)}`);
+    if (revision !== bilingualState.revision) return;
+    bilingualState.data = data;
+    $('#bilingual-title').textContent = data.title;
+    $('#bilingual-source-meta').textContent = `版本 ${data.source_version} · ${data.paragraphs.length} 段 · ${targetLanguage}`;
+    $('#bilingual-source-link').href = data.source_url || `/?document_id=${encodeURIComponent(documentId)}`;
+    $('#bilingual-status').textContent = data.paragraphs.some(item => item.translation)
+      ? '已载入已保存的译文。原文保持只读。' : '选择段落后可翻译选中内容，也可翻译全文。';
+    renderBilingualParagraphs();
+  } catch (error) {
+    if (revision !== bilingualState.revision) return;
+    $('#bilingual-status').textContent = error.message;
+  }
+}
+
+function openBilingualReader(documentId, targetLanguage = $('#bilingual-language').value || 'Chinese') {
+  bilingualState.selected.clear();
+  setScreen('bilingual');
+  const params = new URLSearchParams({ document_id: documentId, bilingual: '1', target_language: targetLanguage });
+  history.replaceState(null, '', `${location.pathname}?${params}`);
+  loadBilingualReader(documentId, targetLanguage);
+}
+
+async function translateBilingual(paragraphIds = null) {
+  if (!bilingualState.documentId || !bilingualState.data) return;
+  if (paragraphIds && !paragraphIds.length) {
+    $('#bilingual-status').textContent = '先选择要翻译的段落。';
+    return;
+  }
+  const documentId = bilingualState.documentId;
+  const targetLanguage = bilingualState.targetLanguage;
+  const buttons = [$('#translate-all'), $('#translate-selected')];
+  buttons.forEach(button => { button.disabled = true; });
+  $('#bilingual-status').textContent = `正在通过已配置的翻译服务翻译${paragraphIds ? '所选段落' : '全文'}…`;
+  try {
+    const payload = { target_language: targetLanguage };
+    if (paragraphIds) payload.paragraph_ids = paragraphIds;
+    await api(`/api/bilingual/${encodeURIComponent(documentId)}/translate`, {
+      method: 'POST', body: JSON.stringify(payload),
+    });
+    if (bilingualState.documentId === documentId && bilingualState.targetLanguage === targetLanguage) {
+      await loadBilingualReader(documentId, targetLanguage);
+      $('#bilingual-status').textContent = '翻译已保存，可继续修订译文。';
+    }
+  } catch (error) {
+    if (bilingualState.documentId === documentId && bilingualState.targetLanguage === targetLanguage) {
+      $('#bilingual-status').textContent = error.message;
+    }
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+async function saveBilingualCorrection(paragraphId, textarea, button) {
+  const documentId = bilingualState.documentId;
+  const targetLanguage = bilingualState.targetLanguage;
+  const revision = bilingualState.revision;
+  const translation = textarea.value.trim();
+  if (!translation) return;
+  button.disabled = true;
+  button.textContent = '保存中…';
+  try {
+    await api(`/api/bilingual/${encodeURIComponent(documentId)}/paragraphs/${encodeURIComponent(paragraphId)}`, {
+      method: 'PUT', body: JSON.stringify({ target_language: targetLanguage, translation }),
+    });
+    if (revision !== bilingualState.revision) return;
+    const paragraph = bilingualState.data?.paragraphs.find(item => item.id === paragraphId);
+    if (paragraph) paragraph.translation = translation;
+    bilingualState.drafts.delete(bilingualDraftKey(paragraphId));
+    button.textContent = '已保存';
+    $('#bilingual-status').textContent = `段落 ${paragraphId} 的译文已保存。`;
+  } catch (error) {
+    if (revision === bilingualState.revision) {
+      button.disabled = false;
+      button.textContent = '重试保存';
+      $('#bilingual-status').textContent = error.message;
+    }
+  }
+}
+
+$('#translate-all').onclick = () => translateBilingual();
+$('#translate-selected').onclick = () => translateBilingual([...bilingualState.selected]);
+$('#bilingual-language').onchange = () => {
+  if (!bilingualState.documentId) return;
+  bilingualState.targetLanguage = $('#bilingual-language').value;
+  const params = new URLSearchParams({ document_id: bilingualState.documentId, bilingual: '1', target_language: bilingualState.targetLanguage });
+  history.replaceState(null, '', `${location.pathname}?${params}`);
+  loadBilingualReader(bilingualState.documentId, bilingualState.targetLanguage);
+};
+$('#close-bilingual').onclick = () => {
+  bilingualState.revision++;
+  history.replaceState(null, '', location.pathname);
+  setScreen('search');
+};
 
 function renderConflicts(pairs = []) {
   $('#conflicts').replaceChildren(...pairs.map(pair => {
@@ -348,9 +511,9 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails', cards = name === 'flashcards';
-  const secondary = reading || cards;
-  const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
+  const reading = name === 'trails', cards = name === 'flashcards', bilingual = name === 'bilingual';
+  const secondary = reading || cards || bilingual;
+  const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer', '#bilingual-screen'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
   }
@@ -362,6 +525,7 @@ function setScreen(name) {
   }
   $('#trails-screen').hidden = !reading;
   $('#flashcards-screen').hidden = !cards;
+  $('#bilingual-screen').hidden = !bilingual;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
@@ -783,7 +947,12 @@ async function initialize() {
     const documentId = parameters.get('document_id');
     if (documentId && !trailId) {
       const source = documents.find(doc => doc.id === documentId);
-      if (source) openEditor(source);
+      if (source && parameters.get('bilingual') === '1') {
+        const targetLanguage = parameters.get('target_language') || 'Chinese';
+        $('#bilingual-language').value = [...$('#bilingual-language').options].some(option => option.value === targetLanguage)
+          ? targetLanguage : 'Chinese';
+        openBilingualReader(source.id, $('#bilingual-language').value);
+      } else if (source) openEditor(source);
     }
     if (location.pathname.startsWith('/workspace/')) {
       const revision = viewRevision, id = location.pathname.split('/').pop(), data = await api(`/api/workspace/${encodeURIComponent(id)}`);
