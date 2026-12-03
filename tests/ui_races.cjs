@@ -101,6 +101,23 @@ test('research history is rendered as a branch tree', () => {
   assert.equal(element('#history-list').children[0].children[0].children[1].children[0].children[0].children[0].textContent, 'Child');
 });
 
+test('reading trails restore the search view and continue at the next incomplete document', () => {
+  const { context, element } = harness();
+  for (const selector of ['#error', '#result', '#workspace']) element(selector).hidden = true;
+  vm.runInContext('setScreen("trails"); setScreen("search")', context);
+  assert.equal(element('#result').hidden, true);
+  assert.equal(element('#welcome').hidden, false);
+
+  context.trail = { title: 'Trail', steps: [
+    { id: 'done', document_id: 'weekly-review', document_title: 'Weekly review', question: 'Finished?', completed: true },
+    { id: 'next', document_id: 'learning-notes', document_title: 'Learning notes', question: 'Read next?', completed: false },
+  ] };
+  vm.runInContext('renderTrailDetail(trail)', context);
+  const continueButton = element('#trail-detail').children[0].children[1].children[0];
+  continueButton.onclick();
+  assert.equal(context.location.href, '/?document_id=learning-notes');
+});
+
 const versions = [{ version: 4, title: 'Current' }, { version: 3, title: 'Interim' }, { version: 1, title: 'Original' }];
 const tick = () => new Promise(resolve => setImmediate(resolve));
 

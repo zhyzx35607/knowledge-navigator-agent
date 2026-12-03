@@ -3,6 +3,7 @@ let documents = [], entries = [], collections = [], editing = null, pendingFiles
 let activeRecord = null, resolveConfirmation = null, continuationParentId = null, searchRevision = 0;
 let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
+let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -183,6 +184,10 @@ function renderResult(result, historical = false) {
   $('#freshness').textContent = result.evidence_status === 'stale' ? `${result.stale_citation_count} 条引用已过期。回答是历史快照，请重新检索后使用。` : result.evidence_status === 'current' ? (relocated ? `${relocated} 条引文在更新后的文档中仍有效。回答保留保存时的内容。` : '引用与当前文档一致。回答保留保存时的内容。') : '这份记录没有可核对的引用证据。';
   renderChannels(result.retrieval);
   renderEvidence(result.citations, result.conflicts);
+  const trailDocuments = [...new Map((result.citations || []).filter(item => item.document_id && documents.some(doc => doc.id === item.document_id))
+    .map(item => [item.document_id, documents.find(doc => doc.id === item.document_id)])).values()];
+  $('#save-to-trail').hidden = !trailDocuments.length;
+  $('#save-to-trail').onclick = () => openTrailComposer(trailDocuments);
   $('#continue-record').disabled = result.research_depth >= 4 || result.evidence_status === 'stale';
   $('#recommendations').replaceChildren();
   if (result.entries?.length && result.evidence_status !== 'stale') {
@@ -334,12 +339,189 @@ $('#end-continuation').onclick = () => { continuationParentId = null; $('#contin
 $('#search-form').onsubmit = search; $('#add-doc').onclick = () => openEditor(); $('#close-dialog').onclick = () => $('#document-dialog').close();
 $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); }; $('#select-none').onclick = () => { selectedDocs.clear(); renderLibrary(); };
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
+
+function setScreen(name) {
+  const reading = name === 'trails';
+  const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
+  if (reading && !searchScreenState) {
+    searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
+  }
+  if (reading) {
+    for (const selector of searchElements) $(selector).hidden = true;
+  } else if (searchScreenState) {
+    for (const [selector, hidden] of searchScreenState) $(selector).hidden = hidden;
+    searchScreenState = null;
+  }
+  $('#trails-screen').hidden = !reading;
+  $('#evidence-pane').hidden = reading;
+  if (reading) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
+  if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
+}
+
+function renderTrailList() {
+  const list = $('#trail-list');
+  list.replaceChildren();
+  if (!trails.length) {
+    list.append(node('p', '还没有阅读路径。检索到资料后，可以从结果中保存一条路径。', 'muted compact'));
+    return;
+  }
+  for (const trail of trails) {
+    const button = node('button', '', 'trail-list-item');
+    const steps = trail.steps || [];
+    const done = steps.filter(step => step.completed).length;
+    button.append(node('strong', trail.title), node('small', `${done}/${steps.length} 步已完成`));
+    button.onclick = () => openTrail(trail.id);
+    list.append(button);
+  }
+}
+
+async function loadTrails() {
+  const revision = ++trailRevision;
+  const result = await api('/api/trails');
+  if (revision !== trailRevision) return;
+  trails = result;
+  renderTrailList();
+}
+
+function renderTrailDetail(trail) {
+  const detail = $('#trail-detail'), steps = trail.steps || [];
+  const next = steps.find(step => !step.completed);
+  detail.replaceChildren();
+  detail.hidden = false;
+  const heading = node('div', '', 'trail-detail-heading');
+  const title = node('div');
+  title.append(node('h2', trail.title), node('p', `${steps.filter(step => step.completed).length} / ${steps.length} 步已完成`, 'muted compact'));
+  heading.append(title);
+  const actions = node('div', '', 'trail-actions');
+  const continueButton = node('button', '继续阅读', 'primary');
+  continueButton.disabled = !next;
+  continueButton.onclick = () => { if (next) location.href = `/?document_id=${encodeURIComponent(next.document_id)}`; };
+  const editButton = node('button', '编辑路径', 'entry-button');
+  editButton.onclick = () => openTrailComposer(null, trail);
+  const exportLink = node('a', '导出 Markdown', 'entry-button');
+  exportLink.href = `/api/trails/${encodeURIComponent(trail.id)}/export.md`;
+  exportLink.download = `${trail.title}.md`;
+  actions.append(continueButton, editButton, exportLink);
+  heading.append(actions);
+  detail.append(heading);
+  if (!steps.length) detail.append(node('p', '这条路径还没有步骤。', 'muted compact'));
+  const ordered = node('ol', '', 'trail-steps');
+  steps.forEach((step, index) => {
+    const article = node('li', '', `trail-step${step.completed ? ' completed' : ''}`);
+    const top = node('div', '', 'trail-step-top');
+    const check = document.createElement('input');
+    check.type = 'checkbox'; check.checked = Boolean(step.completed);
+    check.setAttribute('aria-label', `完成 ${step.document_title}`);
+    check.onchange = async () => {
+      check.disabled = true;
+      try {
+        await api(`/api/trails/${encodeURIComponent(trail.id)}/steps/${encodeURIComponent(step.id)}`, {
+          method: 'PATCH', body: JSON.stringify({ completed: check.checked }),
+        });
+        await openTrail(trail.id);
+      } catch (error) { showError(error, '#trail-error'); check.disabled = false; check.checked = Boolean(step.completed); }
+    };
+    const label = node('label', '', 'trail-step-check');
+    label.append(check, node('span', `第 ${index + 1} 步`));
+    const source = node('a', step.document_title, 'trail-source');
+    source.href = `/?document_id=${encodeURIComponent(step.document_id)}`;
+    top.append(label, source);
+    article.append(top, node('p', step.question || '尚未添加阅读问题。', 'trail-question'));
+    ordered.append(article);
+  });
+  detail.append(ordered);
+}
+
+async function openTrail(id) {
+  const revision = ++trailRevision;
+  $('#trail-error').hidden = true;
+  try {
+    const trail = await api(`/api/trails/${encodeURIComponent(id)}`);
+    if (revision === trailRevision) renderTrailDetail(trail);
+  } catch (error) { if (revision === trailRevision) showError(error, '#trail-error'); }
+}
+
+function renderTrailDraft() {
+  const list = $('#trail-draft-list');
+  list.replaceChildren();
+  if (!trailDraft.length) {
+    list.append(node('p', '没有可加入的文档。先从检索结果保存，或导入资料。', 'muted compact'));
+    return;
+  }
+  trailDraft.forEach((step, index) => {
+    const row = node('article', '', 'trail-draft-row');
+    const top = node('div', '', 'trail-draft-top');
+    const select = document.createElement('input');
+    select.type = 'checkbox'; select.checked = step.selected;
+    select.setAttribute('aria-label', `选择 ${step.title}`);
+    select.onchange = () => {
+      step.selected = select.checked; question.disabled = !select.checked;
+      if (select.checked) row.classList.remove('muted-step'); else row.classList.add('muted-step');
+    };
+    const label = node('label', '', 'trail-draft-source');
+    label.append(select, node('span', step.title));
+    const controls = node('span', '', 'trail-order');
+    const up = node('button', '↑', 'edit-doc'); up.type = 'button'; up.disabled = index === 0;
+    const down = node('button', '↓', 'edit-doc'); down.type = 'button'; down.disabled = index === trailDraft.length - 1;
+    up.setAttribute('aria-label', `上移 ${step.title}`); down.setAttribute('aria-label', `下移 ${step.title}`);
+    up.onclick = () => { [trailDraft[index - 1], trailDraft[index]] = [trailDraft[index], trailDraft[index - 1]]; renderTrailDraft(); };
+    down.onclick = () => { [trailDraft[index + 1], trailDraft[index]] = [trailDraft[index], trailDraft[index + 1]]; renderTrailDraft(); };
+    controls.append(up, down); top.append(label, controls);
+    const questionLabel = node('label', '这一步要回答的问题', 'trail-question-label');
+    const question = document.createElement('textarea');
+    question.rows = 2; question.maxLength = 400; question.required = step.selected;
+    question.placeholder = '例如：哪些做法可以在本周开始？'; question.value = step.question || '';
+    question.disabled = !step.selected;
+    question.oninput = () => { step.question = question.value; };
+    questionLabel.append(question); row.append(top, questionLabel); list.append(row);
+  });
+}
+
+function openTrailComposer(sourceDocuments = null, trail = null, selectAll = true) {
+  editingTrailId = trail?.id || null;
+  $('#trail-dialog-title').textContent = trail ? '编辑阅读路径' : '新建阅读路径';
+  $('#trail-title-input').value = trail?.title || '';
+  $('#trail-form-error').hidden = true;
+  trailDraft = trail
+    ? trail.steps.map(step => ({ ...step, title: step.document_title, selected: true }))
+    : (sourceDocuments || documents).map(doc => ({ id: null, document_id: doc.id, title: doc.title, question: '', completed: false, selected: selectAll }));
+  renderTrailDraft();
+  $('#trail-dialog').showModal();
+  $('#trail-title-input').focus();
+}
+
+$('#trail-form').onsubmit = async event => {
+  event.preventDefault();
+  const selected = trailDraft.filter(step => step.selected);
+  if (!selected.length) { $('#trail-form-error').textContent = '请至少选择一份文档。'; $('#trail-form-error').hidden = false; return; }
+  if (selected.some(step => !step.question?.trim())) { $('#trail-form-error').textContent = '请为每个阅读步骤写下一个问题。'; $('#trail-form-error').hidden = false; return; }
+  const payload = { title: $('#trail-title-input').value.trim(), steps: selected.map(step => ({ id: step.id, document_id: step.document_id, question: step.question.trim() })) };
+  if (!payload.title) { $('#trail-form-error').textContent = '请填写路径名称。'; $('#trail-form-error').hidden = false; return; }
+  const button = $('#save-trail'); button.disabled = true; $('#trail-form-error').hidden = true;
+  try {
+    const path = editingTrailId ? `/api/trails/${encodeURIComponent(editingTrailId)}` : '/api/trails';
+    const saved = await api(path, { method: editingTrailId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+    $('#trail-dialog').close(); setScreen('trails'); await loadTrails(); renderTrailDetail(saved);
+  } catch (error) { showError(error, '#trail-form-error'); }
+  finally { button.disabled = false; }
+};
+
+$('#search-nav').onclick = () => setScreen('search');
+$('#trails-nav').onclick = () => { setScreen('trails'); loadTrails().catch(error => showError(error, '#trail-error')); };
+$('#new-trail').onclick = () => openTrailComposer(documents, null, false);
+$('#close-trail-dialog').onclick = $('#cancel-trail').onclick = () => $('#trail-dialog').close();
+
 async function initialize() {
   try {
     const health = await api('/api/health'); $('#health').textContent = '本地索引已就绪';
     if (!health.model_configured) $('#mode option[value=model]').textContent = 'Agent 检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
-    await Promise.all([loadLibrary(true), loadHistory()]);
+    await Promise.all([loadLibrary(true), loadHistory(), loadTrails()]);
+    const documentMatch = (location.search || '').match(/[?&]document_id=([^&]+)/);
+    if (documentMatch) {
+      const source = documents.find(doc => doc.id === decodeURIComponent(documentMatch[1]));
+      if (source) openEditor(source);
+    }
     if (location.pathname.startsWith('/workspace/')) {
       const revision = viewRevision, id = location.pathname.split('/').pop(), data = await api(`/api/workspace/${encodeURIComponent(id)}`);
       if (revision !== viewRevision) return;
