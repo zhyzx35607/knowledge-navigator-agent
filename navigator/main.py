@@ -325,7 +325,8 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
                 raise HTTPException(404, f"阅读路径来源资料不存在：{step['document_id']}")
             passage = _best_passage(document["body"], step["question"])
             prompt = step["question"].strip()[:500] or f"{document['title']} 的核心内容是什么？"
-            generated.append({"prompt": prompt, "answer": passage, "passage": passage,
+            answer = step.get("notes", "").strip() or passage
+            generated.append({"prompt": prompt, "answer": answer, "passage": passage,
                               "source_document_id": document["id"], "trail_id": trail_id,
                               "trail_step_id": step["id"]})
         if not generated:

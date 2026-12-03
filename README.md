@@ -44,10 +44,10 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 用隔离数据库演练这条流程（Linux/macOS，依赖安装完成后）：
 
 ```bash
-KNOWLEDGE_DB=/tmp/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
 
-打开 http://127.0.0.1:8792，按第 7–8 步创建并部分完成一条路径；停止并用同一命令重启后，从“阅读路径”打开它，继续到下一份资料，再下载 Markdown。该库会自动播种上述四份合成示例文档。
+打开 http://127.0.0.1:8792，按第 7–8 步用合成示例资料创建一条路径并记录问题、笔记。打开“闪卡复习”，从路径生成卡片并编辑答案；停止服务后用同一命令重启，确认卡片和来源链接仍在，复习到期卡片并评分，再下载 Markdown 或 CSV。重新启动后，评分、复习次数和下次到期时间仍保存在该数据库中。该库会自动播种上述四份合成示例文档。
 
 ![研究续问与引用过期提示](docs/screenshots/v02-research.jpg)
 
@@ -132,7 +132,7 @@ node --test tests/ui_races.cjs
 
 DOM 测试需要 Node.js 18+，CI 使用 Node.js 22。
 
-当前验证 **181 项 Python 测试通过，25 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史与闪卡进度持久化、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。闪卡工作流通过重启 Uvicorn 验证了阅读路径生成、回答评分持久化与 Markdown/CSV 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+当前验证 **181 项 Python 测试通过，25 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史与闪卡进度持久化、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。闪卡工作流通过真实 Uvicorn 入口和进程重启验证了示例资料、阅读路径生成、评分持久化与 Markdown/CSV 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
 
 CI 已配置 Windows/Linux × Python 3.11/3.12，并运行 JS 检查与离线 golden 评测。远程状态以 Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
 

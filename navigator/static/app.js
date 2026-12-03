@@ -717,6 +717,7 @@ $('#use-trail-note').onclick = () => {
   const step = trail?.steps?.find(item => item.id === $('#flashcard-step').value);
   if (!step) { showError(new Error('先选择一条路径和其中的问题。'), '#flashcard-error'); return; }
   $('#flashcard-prompt').value = step.question || `阅读《${step.document_title}》后，记下一个值得回忆的问题。`;
+  if (step.notes?.trim()) $('#flashcard-answer').value = step.notes.trim();
   const doc = documents.find(item => item.id === step.document_id);
   if (doc) $('#flashcard-passage').value = flashcardExcerpt(doc);
   $('#flashcard-error').hidden = true;
