@@ -53,7 +53,7 @@ def test_due_review_schedule_and_progress_survive_restart(tmp_path):
 def test_card_edit_and_exports_keep_source_and_trail_item_links(tmp_path):
     _, trails, cards = app_services(tmp_path / "cards.db")
     trail = trails.create("Review route", [SimpleNamespace(
-        id=None, document_id="learning-notes", question="What makes a card useful?",
+        id=None, document_id="learning-notes", question="What makes a card useful?", notes="",
     )])
     step = trail["steps"][0]
     card = cards.create({
@@ -84,7 +84,7 @@ def test_card_edit_and_exports_keep_source_and_trail_item_links(tmp_path):
 def test_card_rejects_trail_item_from_a_different_source(tmp_path):
     _, trails, cards = app_services(tmp_path / "cards.db")
     trail = trails.create("Review route", [SimpleNamespace(
-        id=None, document_id="weekly-review", question="What is a weekly review?",
+        id=None, document_id="weekly-review", question="What is a weekly review?", notes="",
     )])
     with pytest.raises(ValueError, match="must belong"):
         cards.create({
