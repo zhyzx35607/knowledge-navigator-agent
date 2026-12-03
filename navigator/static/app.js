@@ -793,4 +793,12 @@ async function initialize() {
     }
   } catch (error) { $('#health').textContent = '连接失败'; showError(error); }
 }
+globalThis.conceptMapWorkspace = {
+  api,
+  getSelectedDocuments: () => visibleDocuments().filter(doc => selectedDocs.has(doc.id)),
+  openDocument: id => {
+    const source = documents.find(doc => doc.id === id);
+    if (source) openEditor(source);
+  },
+};
 if (!globalThis.__NAVIGATOR_TEST__) initialize();

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"></head>
 <body>
   <aside class="sidebar">
     <a class="brand" href="/"><span class="brand-mark">知</span><span>知径<small>KNOWLEDGE NAVIGATOR</small></span></a>
@@ -13,12 +13,13 @@
     <p class="muted compact">选择本次检索的文档</p>
     <div class="scope-actions"><button id="select-all">全选</button><span>·</span><button id="select-none">清空</button></div>
     <div id="documents" class="document-list" aria-label="文档范围"></div>
+    <div class="concept-source-actions"><button id="concept-map-create" class="entry-button" type="button">从已选资料生成概念图 ↗</button></div>
     <div class="sidebar-title entry-heading"><h2>可用入口</h2></div>
     <div id="entries" class="entry-list" aria-label="入口白名单"></div>
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="concept-maps-nav" class="nav-button" type="button">概念图</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">YOUR PERSONAL RESEARCH DESK</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
@@ -77,5 +78,18 @@
   <dialog id="collections-dialog"><div class="dialog-heading"><h2>知识集合</h2><button type="button" id="close-collections" class="icon-button" aria-label="关闭集合管理">×</button></div><p class="muted compact">用集合归纳资料；删除集合后，文档会回到“未归档”。</p><form id="collection-form" class="collection-form"><input id="collection-name" maxlength="80" required aria-label="新集合名称" placeholder="例如：学习笔记"><button class="primary">创建集合</button></form><div id="collection-list"></div><p id="collection-error" class="error" role="alert" hidden></p></dialog>
   <dialog id="trail-dialog"><form id="trail-form"><div class="dialog-heading"><h2 id="trail-dialog-title">新建阅读路径</h2><button type="button" id="close-trail-dialog" class="icon-button" aria-label="关闭阅读路径">×</button></div><label for="trail-title-input">路径名称</label><input id="trail-title-input" maxlength="120" required placeholder="例如：建立每周复盘习惯"><p class="muted compact">选择资料、调整顺序，为每一步写下问题，并可记录阅读笔记。</p><div id="trail-draft-list" class="trail-draft-list"></div><p id="trail-form-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-trail" class="entry-button">取消</button><button class="primary" id="save-trail">保存路径</button></div></form></dialog>
   <dialog id="confirm-dialog"><form method="dialog"><h2>确认操作</h2><p id="confirm-message"></p><div class="dialog-actions"><button value="cancel" class="entry-button">取消</button><button value="confirmed" class="primary" id="confirm-action">确认打开</button></div></form></dialog>
+  <dialog id="concept-map-dialog" aria-labelledby="concept-map-dialog-title">
+    <div class="dialog-heading"><div><div class="eyebrow">SOURCE-LINKED CONCEPT MAP</div><h2 id="concept-map-dialog-title">阅读概念图</h2></div><button id="close-concept-map" class="icon-button" type="button" aria-label="关闭概念图">×</button></div>
+    <div class="concept-map-top"><form id="concept-map-generate-form"><label for="concept-map-title-input">概念图名称<input id="concept-map-title-input" maxlength="120" required placeholder="例如：学习如何发生"></label><button id="concept-map-generate" class="primary" type="submit">生成概念图</button></form><label class="concept-saved-picker" for="concept-map-saved">我的概念图<select id="concept-map-saved"><option value="">正在载入…</option></select></label></div>
+    <p id="concept-map-selection" class="muted"></p><p id="concept-map-error" class="error" role="alert" hidden></p><p id="concept-map-status" role="status" aria-live="polite"></p>
+    <div id="concept-map-empty"><h3>把资料里的想法连起来</h3><p>在知识库勾选资料，使用已配置模型生成概念与关系，再逐条核对支持原文。</p></div>
+    <section id="concept-map-content" hidden aria-labelledby="concept-map-name">
+      <div class="concept-map-heading"><div><h3 id="concept-map-name"></h3><p id="concept-map-meta" class="muted"></p></div><div class="concept-export-actions"><button id="concept-map-reload" type="button" class="entry-button">重新载入</button><a id="concept-map-export-svg" class="entry-button" download>导出 SVG</a><a id="concept-map-export-md" class="entry-button" download>导出 Markdown</a></div></div>
+      <div class="concept-map-controls"><input id="concept-map-search" type="search" placeholder="搜索概念…" aria-label="搜索概念"><span id="concept-map-match-count"></span><div class="concept-map-legend" aria-label="关系状态图例"><span><i aria-hidden="true"></i>模型建议 · 待核对</span><span class="confirmed"><i aria-hidden="true"></i>已确认</span></div></div>
+      <div id="concept-map-matches" aria-label="概念列表"></div>
+      <div class="concept-map-layout"><div class="concept-canvas-wrap"><div class="concept-canvas-tools"><span>拖动空白平移 · 点击概念查看编辑选项</span><button id="concept-map-zoom-out" type="button" aria-label="缩小概念图">−</button><button id="concept-map-zoom-in" type="button" aria-label="放大概念图">＋</button><button id="concept-map-fit" type="button">适应画布</button></div><svg id="concept-map-svg" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="概念关系图" viewBox="0 0 1200 840"></svg><details class="concept-relationship-details"><summary>浏览全部关系</summary><div id="concept-map-relationships"></div></details></div><section id="concept-map-inspector" aria-label="概念图编辑与原文"></section></div>
+    </section>
+  </dialog>
   <script src="/static/app.js" defer></script>
+  <script src="/static/concept-map.js" defer></script>
 </body></html>

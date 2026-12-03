@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
 
 from .agent import AgentFailure, run_agent
 from .exporting import tree_export
@@ -131,6 +132,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     store = Store(Path(db_path or os.getenv("KNOWLEDGE_DB", "data/knowledge.sqlite3")))
     trails = ReadingTrails(store)
     flashcards = Flashcards(store)
+    concept_maps = ConceptMaps(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     retriever = Retriever(store, embedding_client)
 
@@ -139,11 +141,14 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         store.initialize()
         trails.initialize()
         flashcards.initialize()
+        concept_maps.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
     app.state.store, app.state.model, app.state.retriever, app.state.trails = store, model, retriever, trails
     app.state.flashcards = flashcards
+    app.state.concept_maps = concept_maps
+    app.include_router(create_router(store, model, concept_maps))
 
     @app.get("/api/health")
     def health():

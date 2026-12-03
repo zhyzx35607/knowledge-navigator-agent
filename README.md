@@ -40,6 +40,7 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 7. 首次启动自带四份合成示例文档（周复盘、学习卡片、周末项目、知识检索），无需先导入资料。选择“本地检索”和“关键词 BM25”，搜索“每周复盘 学习 知识卡片 RAG 检索 验收”，在结果中点“保存到阅读路径”，给路径命名、调整资料顺序，为每一步写下问题和可选阅读笔记。
 8. 打开“阅读路径”，完成第一步后重启应用。再次打开该路径，点“继续阅读”会打开下一份未完成文档。点“导出 Markdown”可下载包含步骤、完成状态、问题、笔记和原文链接的阅读包。
 9. 打开一条阅读路径并点“生成复习卡”，路径中的问题会生成可编辑的问题、答案和原文卡片。打开“闪卡复习”，翻面核对支持段落，再选“再来一次 / 有点难 / 记得 / 很容易”；进度和下次复习时间会保存在本地数据库。可导出 Markdown 或 CSV，卡片会链接回资料与阅读步骤。
+10. 在左侧勾选 1–8 份资料，点“从已选资料生成概念图”。生成使用已配置的模型服务；可搜索概念、展开关系核对原文、编辑或合并节点、确认关系，并导出含来源引用的 SVG 或 Markdown。
 
 用隔离数据库演练这条流程（Linux/macOS，依赖安装完成后）：
 
@@ -59,7 +60,7 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 - 搜索命中、未命中、模型/向量服务失败都保存服务器实际结果；客户端不能直接伪造研究快照。历史保存 query、实际 scope、引用、回答及公开动作摘要，不保存模型隐藏思维、API Key 或原始上游错误。
 - 读取和导出历史时，在当前数据库快照中比对版本、哈希与原文。历史回答不会自动更新；任何旧引用都逐项标记过期。文档删除不删除研究记录。
 
-主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/concept-maps` 与 `/api/concept-maps/{id}/export.md|.svg`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
 
 ## 检索路径与真实向量服务
 
