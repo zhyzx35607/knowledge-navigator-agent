@@ -7,6 +7,9 @@ let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, sear
 let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRevision = 0;
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
+let queueItems = [], queueReaderData = null, queueReaderId = null, queuePosition = '', queueProgressTimer = null;
+let queueProgressPromise = Promise.resolve();
+const queueSavedPositions = new Map();
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -14,7 +17,7 @@ async function api(path, options = {}) {
   const body = await response.json();
   if (!response.ok) {
     const error = new Error(typeof body.detail === 'string' ? body.detail : body.detail?.message || body.detail?.answer || '请求数据无效，请检查输入。');
-    error.record = body.detail?.research_id ? body.detail : null; throw error;
+    error.status = response.status; error.record = body.detail?.research_id ? body.detail : null; throw error;
   }
   return body;
 }
@@ -70,7 +73,10 @@ function renderLibrary() {
     const bilingual = node('button', '双语阅读', 'edit-doc');
     bilingual.setAttribute('aria-label', `双语阅读 ${doc.title}`);
     bilingual.onclick = () => openBilingualReader(doc.id);
-    row.append(edit, versions, bilingual);
+    const enqueue = node('button', '加入队列', 'edit-doc');
+    enqueue.setAttribute('aria-label', `将 ${doc.title} 加入阅读队列`);
+    enqueue.onclick = () => openQueueEnqueue(doc);
+    row.append(edit, versions, bilingual, enqueue);
     (parents.get(doc.collection_id || 'unfiled') || $('#documents')).append(row);
   }
   if (!visible.length) $('#documents').append(node('p', '集合中还没有资料，可导入文件或点击 ＋ 添加。', 'muted compact'));
@@ -87,6 +93,223 @@ async function loadLibrary(initial = false) {
   if (initial) { documents.forEach(doc => selectedDocs.add(doc.id)); entries.forEach(entry => selectedEntries.add(entry.id)); }
   const existing = new Set(documents.map(doc => doc.id)); for (const id of selectedDocs) if (!existing.has(id)) selectedDocs.delete(id);
   renderLibrary();
+}
+
+const queueStatusLabels = { queued: '待阅读', in_progress: '阅读中', snoozed: '稍后阅读', completed: '已读' };
+function queueTitle(item) { return item.document_title || item.title || item.document_id; }
+function queueField(labelText, name, tag, value, options = {}) {
+  const label = node('label', labelText, 'queue-field');
+  const input = document.createElement(tag);
+  input.dataset.field = name;
+  if (tag === 'select') {
+    for (const [key, text] of options.choices || []) {
+      const option = node('option', text); option.value = key; input.append(option);
+    }
+  }
+  if (tag === 'textarea') input.rows = 3;
+  if (options.type) input.type = options.type;
+  if (options.min !== undefined) input.min = options.min;
+  if (options.max !== undefined) input.max = options.max;
+  if (options.maxLength) input.maxLength = options.maxLength;
+  input.value = value ?? '';
+  label.append(input);
+  return label;
+}
+function renderQueueItems(items = queueItems) {
+  const list = $('#queue-list');
+  list.replaceChildren();
+  if (!items.length) {
+    list.append(node('p', '队列中还没有资料。可从左侧已保存资料点击“加入队列”。', 'muted compact'));
+    return;
+  }
+  for (const item of items) {
+    const card = node('article', '', 'queue-item');
+    card.dataset.documentId = item.document_id;
+    const heading = node('div', '', 'queue-item-heading');
+    const title = node('button', queueTitle(item), 'queue-open-title');
+    title.type = 'button'; title.onclick = () => openQueueReader(item.document_id);
+    const status = node('span', queueStatusLabels[item.status] || item.status, `queue-status ${item.status || ''}`);
+    heading.append(title, status);
+    const meta = node('p', `优先级 ${item.priority} · ${item.estimated_minutes} 分钟${item.topic ? ` · ${item.topic}` : ''}${item.due_date ? ` · 截止 ${item.due_date}` : ''}`, 'queue-item-meta');
+    const open = node('button', item.paragraph_id ? `从 ${item.paragraph_id} 继续阅读` : '开始阅读', 'entry-button');
+    open.type = 'button'; open.onclick = () => openQueueReader(item.document_id);
+    const sourceLink = node('a', '查看原资料', 'queue-source-link');
+    sourceLink.href = `/?document_id=${encodeURIComponent(item.document_id)}`;
+    card.append(heading, meta, open, sourceLink);
+
+    const form = node('form', '', 'queue-edit-form');
+    form.append(
+      queueField('优先级', 'priority', 'select', String(item.priority ?? 3), { choices: [['1', '1 · 最高'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5 · 最低']] }),
+      queueField('状态', 'status', 'select', item.status || 'queued', { choices: [['queued', '待阅读'], ['in_progress', '阅读中'], ['snoozed', '稍后阅读'], ['completed', '已读']] }),
+      queueField('主题', 'topic', 'input', item.topic || '', { maxLength: 120 }),
+      queueField('截止日期', 'due_date', 'input', item.due_date || '', { type: 'date' }),
+      queueField('预计阅读分钟', 'estimated_minutes', 'input', String(item.estimated_minutes ?? 20), { type: 'number', min: 1, max: 480 }),
+      queueField('个人笔记', 'notes', 'textarea', item.notes || '', { maxLength: 4000 }),
+    );
+    const save = node('button', '保存安排', 'entry-button'); save.type = 'submit'; form.append(save);
+    form.onsubmit = async event => {
+      event.preventDefault(); save.disabled = true;
+      const payload = Object.fromEntries([...form.querySelectorAll('[data-field]')].map(input => [input.dataset.field, input.value]));
+      payload.priority = Number(payload.priority); payload.estimated_minutes = Number(payload.estimated_minutes);
+      try { await api(`/api/reading-queue/${encodeURIComponent(item.document_id)}`, { method: 'PATCH', body: JSON.stringify(payload) }); await loadReadingQueue(); }
+      catch (error) { showError(error, '#queue-error'); save.disabled = false; }
+    };
+    card.append(form);
+    list.append(card);
+  }
+}
+async function loadReadingQueue() {
+  const params = new URLSearchParams();
+  if ($('#queue-status-filter').value) params.set('status', $('#queue-status-filter').value);
+  if ($('#queue-topic-filter').value.trim()) params.set('topic', $('#queue-topic-filter').value.trim());
+  params.set('sort', $('#queue-sort').value);
+  const data = await api(`/api/reading-queue?${params}`);
+  queueItems = Array.isArray(data) ? data : (data.items || []);
+  $('#queue-error').hidden = true;
+  renderQueueItems();
+}
+function openQueueEnqueue(doc) {
+  $('#queue-enqueue-title').textContent = doc.title;
+  $('#queue-enqueue-form').reset();
+  $('#queue-enqueue-id').value = doc.id;
+  $('#queue-enqueue-priority').value = '3';
+  $('#queue-enqueue-status').value = 'queued';
+  $('#queue-enqueue-estimate').value = '20';
+  $('#queue-enqueue-error').hidden = true;
+  $('#queue-enqueue-dialog').showModal();
+}
+async function openQueueReader(documentId) {
+  try {
+    await flushQueuePosition();
+    clearTimeout(queueProgressTimer);
+    setScreen('reading-queue');
+    $('#queue-error').hidden = true;
+    $('#queue-reader').replaceChildren(node('p', '正在打开已保存资料…', 'muted compact'));
+    const data = await api(`/api/reading-queue/${encodeURIComponent(documentId)}/reader`);
+    queueReaderId = documentId; queueReaderData = data; queuePosition = data.queue?.paragraph_id || data.paragraphs?.[0]?.id || '';
+    queueSavedPositions.set(documentId, data.queue?.paragraph_id || '');
+    if (data.queue?.status !== 'completed') {
+      const updated = await api(`/api/reading-queue/${encodeURIComponent(documentId)}`, { method: 'PATCH', body: JSON.stringify({ status: 'in_progress' }) });
+      queueReaderData.queue = updated;
+    }
+    if (queuePosition && !data.queue?.paragraph_id) await persistQueuePosition(documentId, queuePosition);
+    renderQueueReader();
+    await loadReadingQueue();
+  } catch (error) { showError(error, '#queue-error'); $('#queue-reader').replaceChildren(); }
+}
+function renderQueueReader() {
+  const data = queueReaderData;
+  if (!data) return;
+  const reader = $('#queue-reader');
+  reader.replaceChildren();
+  const heading = node('div', '', 'queue-reader-heading');
+  const title = node('h2', data.title || queueTitle(data.queue));
+  const sourceLink = node('a', '原资料 ↗', 'queue-source-link');
+  sourceLink.href = data.source_url || `/?document_id=${encodeURIComponent(data.document_id)}`;
+  heading.append(title, sourceLink);
+  const toolbar = node('div', '', 'queue-reader-actions');
+  const status = node('p', '', 'queue-reader-position');
+  const markRead = node('button', '标记已读', 'primary'); markRead.type = 'button';
+  markRead.onclick = async () => {
+    try { await flushQueuePosition(); queueReaderData.queue = await api(`/api/reading-queue/${encodeURIComponent(queueReaderId)}`, { method: 'PATCH', body: JSON.stringify({ status: 'completed' }) }); await loadReadingQueue(); status.textContent = '已标记为已读。笔记和资料链接已保留。'; }
+    catch (error) { showError(error, '#queue-error'); }
+  };
+  const snooze = node('button', '明天再读', 'entry-button'); snooze.type = 'button';
+  snooze.onclick = async () => {
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    const dueDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+    try { await flushQueuePosition(); queueReaderData.queue = await api(`/api/reading-queue/${encodeURIComponent(queueReaderId)}`, { method: 'PATCH', body: JSON.stringify({ status: 'snoozed', due_date: dueDate }) }); await loadReadingQueue(); status.textContent = `已加入稍后阅读，${dueDate} 再提醒。`; }
+    catch (error) { showError(error, '#queue-error'); }
+  };
+  const next = node('button', '下一份资料 →', 'entry-button'); next.type = 'button';
+  next.onclick = () => openNextQueueSource();
+  toolbar.append(markRead, snooze, next);
+  const paragraphs = node('div', '', 'queue-reader-paragraphs');
+  paragraphs.id = 'queue-reader-paragraphs';
+  const content = data.paragraphs || [];
+  if (!content.length) paragraphs.append(node('p', data.body || '这份资料没有正文段落。', 'muted compact'));
+  for (const paragraph of content) {
+    const article = node('article', '', 'queue-reader-paragraph');
+    article.id = `queue-paragraph-${paragraph.id}`; article.dataset.paragraphId = paragraph.id; article.tabIndex = 0;
+    article.append(node('small', paragraph.id, 'queue-paragraph-id'), node('p', paragraph.original));
+    article.onclick = () => selectQueueParagraph(paragraph.id);
+    article.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectQueueParagraph(paragraph.id); } };
+    paragraphs.append(article);
+  }
+  const sourceMeta = node('p', `段落进度将自动保存 · ${content.length} 段`, 'muted compact');
+  const details = node('details', '', 'queue-notes');
+  details.append(node('summary', '我的队列笔记'));
+  const notes = node('p', data.queue?.notes || '还没有个人笔记。可在队列条目中添加。');
+  details.append(notes);
+  reader.append(heading, toolbar, status, sourceMeta, paragraphs, details);
+  const positionIndex = content.findIndex(item => item.id === queuePosition);
+  status.textContent = positionIndex >= 0 ? `当前进度：第 ${positionIndex + 1} / ${content.length} 段（${queuePosition}）` : '已从第一段开始。';
+  if (queuePosition) {
+    requestAnimationFrame(() => {
+      const active = document.getElementById(`queue-paragraph-${CSS.escape(queuePosition)}`);
+      active?.scrollIntoView({ block: 'center' });
+      active?.classList.add('active');
+    });
+  }
+  if ('IntersectionObserver' in globalThis && content.length) {
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) selectQueueParagraph(visible.target.dataset.paragraphId, false);
+    }, { root: paragraphs, threshold: [0.25, 0.55, 0.8] });
+    paragraphs.querySelectorAll('.queue-reader-paragraph').forEach(article => observer.observe(article));
+    paragraphs._queueObserver = observer;
+  }
+}
+function persistQueuePosition(documentId, paragraphId) {
+  if (queueSavedPositions.get(documentId) === paragraphId) return queueProgressPromise;
+  queueProgressPromise = queueProgressPromise.catch(() => {}).then(async () => {
+    if (queueSavedPositions.get(documentId) === paragraphId) return;
+    const saved = await api(`/api/reading-queue/${encodeURIComponent(documentId)}`, { method: 'PATCH', body: JSON.stringify({ paragraph_id: paragraphId }) });
+    queueSavedPositions.set(documentId, paragraphId);
+    if (queueReaderId === documentId && queueReaderData) queueReaderData.queue = saved;
+    const item = queueItems.find(row => row.document_id === documentId);
+    if (item) {
+      item.paragraph_id = paragraphId;
+      const card = [...$('#queue-list').children].find(row => row.dataset.documentId === documentId);
+      const open = card?.querySelector('.entry-button');
+      if (open) open.textContent = `从 ${paragraphId} 继续阅读`;
+    }
+    if (queueReaderId === documentId && queuePosition === paragraphId) {
+      const label = $('#queue-reader .queue-reader-position');
+      const number = queueReaderData.paragraphs.findIndex(item => item.id === paragraphId) + 1;
+      if (label) label.textContent = `当前进度：第 ${number} / ${queueReaderData.paragraphs.length} 段（${paragraphId}） · 已保存`;
+    }
+    return saved;
+  });
+  return queueProgressPromise;
+}
+async function flushQueuePosition() {
+  clearTimeout(queueProgressTimer);
+  const documentId = queueReaderId, paragraphId = queuePosition;
+  if (documentId && paragraphId && queueSavedPositions.get(documentId) !== paragraphId) {
+    await persistQueuePosition(documentId, paragraphId);
+  } else await queueProgressPromise.catch(() => {});
+}
+function selectQueueParagraph(paragraphId, scroll = true) {
+  if (!queueReaderData || paragraphId === queuePosition) return;
+  queuePosition = paragraphId;
+  document.querySelectorAll('.queue-reader-paragraph.active').forEach(item => item.classList.remove('active'));
+  const target = document.getElementById(`queue-paragraph-${CSS.escape(paragraphId)}`);
+  target?.classList.add('active');
+  if (scroll) target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const number = queueReaderData.paragraphs.findIndex(item => item.id === paragraphId) + 1;
+  const label = $('#queue-reader .queue-reader-position');
+  if (label) label.textContent = `当前进度：第 ${number} / ${queueReaderData.paragraphs.length} 段（${paragraphId}） · 正在保存`;
+  const documentId = queueReaderId;
+  clearTimeout(queueProgressTimer);
+  queueProgressTimer = setTimeout(() => persistQueuePosition(documentId, paragraphId).catch(error => showError(error, '#queue-error')), 180);
+}
+function openNextQueueSource() {
+  const current = queueItems.findIndex(item => item.document_id === queueReaderId);
+  const ordered = [...queueItems.slice(current + 1), ...queueItems.slice(0, Math.max(current, 0))];
+  const next = ordered.find(item => !['completed', 'snoozed'].includes(item.status)) || ordered[0];
+  if (next) openQueueReader(next.document_id);
+  else $('#queue-reader .queue-reader-position').textContent = '目前没有其他待读资料。';
 }
 async function openVersions(id) {
   const revision = ++versionRevision;
@@ -694,8 +917,8 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards';
-  const secondary = reading || cards || boards;
+  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards', queue = name === 'reading-queue';
+  const secondary = reading || cards || boards || queue;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -709,11 +932,13 @@ function setScreen(name) {
   $('#trails-screen').hidden = !reading;
   $('#flashcards-screen').hidden = !cards;
   $('#quote-boards-screen').hidden = !boards;
+  $('#reading-queue-screen').hidden = !queue;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
   if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
+  if (queue) $('#reading-queue-nav').classList.add('active'); else $('#reading-queue-nav').classList.remove('active');
 }
 
 function renderTrailList() {
@@ -1108,6 +1333,54 @@ $('#review-all').onclick = () => beginReview(flashcards);
 
 $('#search-nav').onclick = () => setScreen('search');
 $('#trails-nav').onclick = () => { setScreen('trails'); loadTrails().catch(error => showError(error, '#trail-error')); };
+$('#reading-queue-nav').onclick = () => {
+  setScreen('reading-queue');
+  loadReadingQueue().catch(error => showError(error, '#queue-error'));
+};
+$('#queue-status-filter').onchange = () => loadReadingQueue().catch(error => showError(error, '#queue-error'));
+$('#queue-sort').onchange = () => loadReadingQueue().catch(error => showError(error, '#queue-error'));
+let queueTopicFilterTimer = null;
+$('#queue-topic-filter').oninput = () => {
+  clearTimeout(queueTopicFilterTimer);
+  queueTopicFilterTimer = setTimeout(() => loadReadingQueue().catch(error => showError(error, '#queue-error')), 180);
+};
+$('#queue-daily').onclick = async () => {
+  const button = $('#queue-daily'); button.disabled = true;
+  try {
+    const data = await api('/api/reading-queue/daily', { method: 'POST', body: JSON.stringify({ limit: 5 }) });
+    queueItems = Array.isArray(data) ? data : (data.items || []);
+    renderQueueItems();
+    $('#queue-error').hidden = !queueItems.length;
+    if (!queueItems.length) showError(new Error('今日没有到期或待读资料，队列已为你保持清爽。'), '#queue-error');
+  } catch (error) { showError(error, '#queue-error'); }
+  finally { button.disabled = false; }
+};
+$('#queue-enqueue-close').onclick = $('#queue-enqueue-cancel').onclick = () => $('#queue-enqueue-dialog').close();
+$('#queue-enqueue-form').onsubmit = async event => {
+  event.preventDefault();
+  const payload = {
+    document_id: $('#queue-enqueue-id').value,
+    priority: Number($('#queue-enqueue-priority').value),
+    topic: $('#queue-enqueue-topic').value.trim(),
+    due_date: $('#queue-enqueue-due').value,
+    status: $('#queue-enqueue-status').value,
+    estimated_minutes: Number($('#queue-enqueue-estimate').value),
+    notes: $('#queue-enqueue-notes').value.trim(),
+  };
+  try {
+    await api('/api/reading-queue', { method: 'POST', body: JSON.stringify(payload) });
+    $('#queue-enqueue-dialog').close(); setScreen('reading-queue'); await loadReadingQueue();
+  } catch (error) {
+    if (error.status === 409) {
+      try {
+        const existing = await api('/api/reading-queue');
+        const match = existing.find(item => item.document_id === payload.document_id);
+        if (match) { $('#queue-enqueue-dialog').close(); setScreen('reading-queue'); await loadReadingQueue(); await openQueueReader(match.document_id); return; }
+      } catch (lookupError) { showError(lookupError, '#queue-enqueue-error'); return; }
+    }
+    showError(error, '#queue-enqueue-error');
+  }
+};
 $('#new-trail').onclick = () => openTrailComposer(documents, null, false);
 $('#close-trail-dialog').onclick = $('#cancel-trail').onclick = () => $('#trail-dialog').close();
 $('#quote-boards-nav').onclick = async () => {

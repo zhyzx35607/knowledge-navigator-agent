@@ -12,8 +12,16 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
-from knowledge_navigator_agent.source_mindmap import SourceMindmaps, create_router as create_source_mindmap_router
+from knowledge_navigator_agent.reading_queue import ReadingQueue
+from knowledge_navigator_agent.reading_queue import (
+    create_router as create_reading_queue_router,
+)
+from knowledge_navigator_agent.source_mindmap import SourceMindmaps
+from knowledge_navigator_agent.source_mindmap import (
+    create_router as create_source_mindmap_router,
+)
 
 from .agent import AgentFailure, run_agent
 from .bilingual_reader import BilingualReader, TranslationFailure
@@ -22,8 +30,8 @@ from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig, ModelFailure
 from .protocol import InvalidResult, Proposal, validate_result
-from .quote_board import QuoteBoards
 from .query_planner import EntityConstraint, QueryIntent
+from .quote_board import QuoteBoards
 from .reading_trails import ReadingTrails
 from .retrieval import RetrievalFailure, Retriever
 from .store import UNCHANGED, Store
@@ -168,6 +176,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     trails = ReadingTrails(store)
     flashcards = Flashcards(store)
     quote_boards = QuoteBoards(store)
+    reading_queue = ReadingQueue(store)
     concept_maps = ConceptMaps(store)
     source_mindmaps = SourceMindmaps(store)
     model = model_client or ModelClient(ModelConfig.from_env())
@@ -181,6 +190,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         trails.initialize()
         flashcards.initialize()
         quote_boards.initialize()
+        reading_queue.initialize()
         concept_maps.initialize()
         source_mindmaps.initialize()
         yield
@@ -189,9 +199,11 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.store, app.state.model, app.state.retriever, app.state.trails = store, model, retriever, trails
     app.state.flashcards = flashcards
     app.state.quote_boards = quote_boards
+    app.state.reading_queue = reading_queue
     app.state.concept_maps = concept_maps
     app.state.source_mindmaps = source_mindmaps
     app.include_router(create_router(store, model, concept_maps))
+    app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
 
     @app.get("/api/quote-boards")
