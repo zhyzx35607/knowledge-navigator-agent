@@ -117,6 +117,18 @@ class TrailFlashcardGenerationInput(BaseModel):
     step_ids: list[str] | None = Field(default=None, max_length=50)
 
 
+class BilingualTranslationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_language: str = Field(min_length=1, max_length=64)
+    paragraph_ids: list[str] | None = Field(default=None, max_length=100)
+
+
+class BilingualCorrectionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_language: str = Field(min_length=1, max_length=64)
+    translation: str = Field(min_length=1, max_length=4000)
+
+
 class QuoteBoardInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=120)
@@ -155,6 +167,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     trails = ReadingTrails(store)
     flashcards = Flashcards(store)
     quote_boards = QuoteBoards(store)
+    concept_maps = ConceptMaps(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
@@ -165,12 +178,16 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         trails.initialize()
         flashcards.initialize()
         quote_boards.initialize()
+        bilingual.initialize()
+        concept_maps.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
     app.state.store, app.state.model, app.state.retriever, app.state.trails = store, model, retriever, trails
     app.state.flashcards = flashcards
     app.state.quote_boards = quote_boards
+    app.state.concept_maps = concept_maps
+    app.include_router(create_router(store, model, concept_maps))
 
     @app.get("/api/quote-boards")
     def quote_board_list():

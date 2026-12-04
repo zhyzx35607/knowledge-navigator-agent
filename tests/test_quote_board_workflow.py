@@ -1,10 +1,13 @@
+import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 import re
 
+import httpx
 from fastapi.testclient import TestClient
 
 from navigator.main import create_app
+from navigator.model import ModelClient, ModelConfig
 
 
 FIXTURES = Path(__file__).parents[1] / "examples" / "quote-board"
@@ -81,3 +84,46 @@ def test_quote_board_search_persistence_organization_and_study_pack(tmp_path):
         assert "Source index" in markdown or "Sources" in markdown
         links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", markdown)
         assert any(parse_qs(urlsplit(link).query).get("document_id") for link in links)
+
+
+def test_quote_from_model_answer_can_be_saved_with_its_source(tmp_path):
+    actions = []
+
+    def respond(request):
+        messages = json.loads(request.content)["messages"]
+        if not actions:
+            action = {"action": "search", "query": "source linked observation"}
+        else:
+            tool = json.loads(messages[-1]["content"])
+            citation_id = tool["result"][0]["citation_id"]
+            action = ({"action": "read", "chunk_ids": [citation_id]} if tool["tool"] == "search"
+                      else {"action": "final", "answer": "The observation supports the study.",
+                            "citation_ids": [citation_id], "entry_ids": []})
+        actions.append(action)
+        return httpx.Response(200, json={"choices": [{"message": {
+            "content": json.dumps(action),
+        }}]})
+
+    model = ModelClient(ModelConfig("http://model.test/v1", "quote-test"),
+                        transport=httpx.MockTransport(respond))
+    with TestClient(create_app(tmp_path / "answer-quotes.db", model_client=model)) as client:
+        document = client.post("/api/documents", json={
+            "title": "Observation", "body": "Source linked observation supports careful study.",
+        }).json()
+        answer = client.post("/api/search", json={
+            "query": "observation", "document_ids": [document["id"]], "mode": "model",
+        })
+        assert answer.status_code == 200
+        result = answer.json()
+        assert result["answer"] == "The observation supports the study."
+        citation = result["citations"][0]
+
+        board = client.post("/api/quote-boards", json={"title": "Answer sources"}).json()
+        saved = client.post(f"/api/quote-boards/{board['id']}/quotes", json={
+            "citation_id": citation["citation_id"], "document_id": citation["document_id"],
+        })
+        assert saved.status_code == 201
+        quote = saved.json()["quote"]
+        assert quote["citation_id"] == citation["citation_id"]
+        assert quote["document_id"] == document["id"]
+        assert quote["quote"] == citation["quote"]
