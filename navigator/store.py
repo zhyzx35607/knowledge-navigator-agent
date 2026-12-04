@@ -187,6 +187,13 @@ class Store:
             return [dict(row) for row in conn.execute("""SELECT version,title,digest,updated_at
                 FROM document_versions WHERE document_id=? ORDER BY version DESC""", (document_id,))]
 
+    def get_version(self, document_id, version):
+        with self.connection() as conn:
+            row = conn.execute("""SELECT document_id,title,body,digest,version,updated_at
+                FROM document_versions WHERE document_id=? AND version=?""",
+                (document_id, version)).fetchone()
+            return dict(row) if row else None
+
     def version_diff(self, document_id, before, after):
         from difflib import unified_diff
 

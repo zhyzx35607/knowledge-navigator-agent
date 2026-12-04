@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
+from knowledge_navigator_agent.source_mindmap import SourceMindmaps, create_router as create_source_mindmap_router
 
 from .agent import AgentFailure, run_agent
 from .bilingual_reader import BilingualReader, TranslationFailure
@@ -117,6 +118,18 @@ class TrailFlashcardGenerationInput(BaseModel):
     step_ids: list[str] | None = Field(default=None, max_length=50)
 
 
+class BilingualTranslationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_language: str = Field(min_length=1, max_length=64)
+    paragraph_ids: list[str] | None = None
+
+
+class BilingualCorrectionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_language: str = Field(min_length=1, max_length=64)
+    translation: str = Field(min_length=1)
+
+
 class QuoteBoardInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=120)
@@ -155,6 +168,8 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     trails = ReadingTrails(store)
     flashcards = Flashcards(store)
     quote_boards = QuoteBoards(store)
+    concept_maps = ConceptMaps(store)
+    source_mindmaps = SourceMindmaps(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
@@ -162,15 +177,22 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @asynccontextmanager
     async def lifespan(app):
         store.initialize()
+        bilingual.initialize()
         trails.initialize()
         flashcards.initialize()
         quote_boards.initialize()
+        concept_maps.initialize()
+        source_mindmaps.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
     app.state.store, app.state.model, app.state.retriever, app.state.trails = store, model, retriever, trails
     app.state.flashcards = flashcards
     app.state.quote_boards = quote_boards
+    app.state.concept_maps = concept_maps
+    app.state.source_mindmaps = source_mindmaps
+    app.include_router(create_router(store, model, concept_maps))
+    app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
 
     @app.get("/api/quote-boards")
     def quote_board_list():
@@ -313,6 +335,13 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         if not versions:
             raise HTTPException(404, "文档不存在")
         return versions
+
+    @app.get("/api/documents/{document_id}/versions/{version}")
+    def document_version(document_id: str, version: int):
+        result = store.get_version(document_id, version)
+        if result is None:
+            raise HTTPException(404, "文档版本不存在")
+        return result
 
     @app.get("/api/documents/{document_id}/diff")
     def document_diff(document_id: str, before: int, after: int):

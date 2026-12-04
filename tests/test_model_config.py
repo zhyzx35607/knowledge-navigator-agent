@@ -6,6 +6,19 @@ from navigator.main import create_app
 from navigator.model import ModelClient, ModelConfig
 
 
+def test_provider_environment_aliases_configure_the_existing_adapter(monkeypatch):
+    for key in ("MODEL_BASE_URL", "MODEL_NAME", "MODEL_API_KEY", "OPENAI_BASE_URL",
+                "OPENAI_MODEL", "OPENAI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://provider.test/v1")
+    monkeypatch.setenv("OPENAI_MODEL", "provider-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "provider-key")
+    config = ModelConfig.from_env()
+    assert config.configured
+    assert (config.base_url, config.model, config.api_key) == (
+        "https://provider.test/v1", "provider-model", "provider-key")
+
+
 @pytest.mark.parametrize("base_url", [
     "http://[bad",
     "http://model.test:bad/v1",

@@ -41,6 +41,15 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 8. 打开“阅读路径”，完成第一步后重启应用。再次打开该路径，点“继续阅读”会打开下一份未完成文档。点“导出 Markdown”可下载包含步骤、完成状态、问题、笔记和原文链接的阅读包。
 9. 打开一条阅读路径并点“生成复习卡”，路径中的问题会生成可编辑的问题、答案和原文卡片。打开“闪卡复习”，翻面核对支持段落，再选“再来一次 / 有点难 / 记得 / 很容易”；进度和下次复习时间会保存在本地数据库。可导出 Markdown 或 CSV，卡片会链接回资料与阅读步骤。
 10. 在检索结果的“原文证据”里点“保存到引文板”，选择或新建主题，并添加注释和标签。引文板支持调整顺序、识别重复引文，并导出带原文位置、上下文、来源链接和来源索引的 Markdown 学习包；该 Markdown 可直接打印为 PDF。
+11. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
+
+使用配置的真实模型服务完整演练主题脑图，包括核对来源链接、保存后重开和检查 SVG / Markdown 导出：
+
+```bash
+python3 scripts/smoke-source-mindmap.py --no-browser
+```
+
+冒烟脚本会在隔离数据库中导入两个 CC0 来源，调用已配置的 OpenAI 兼容服务生成脑图，重启应用验证编辑持久化，并将两个导出文件写入 `artifacts/source-mindmap/`。需要模型地址和模型名称；支持 `MODEL_BASE_URL` / `MODEL_NAME` / `MODEL_API_KEY`，也支持 `OPENAI_BASE_URL` / `OPENAI_MODEL` / `OPENAI_API_KEY`。
 
 用隔离数据库演练这条流程（Linux/macOS，依赖安装完成后）：
 
@@ -60,7 +69,7 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 - 搜索命中、未命中、模型/向量服务失败都保存服务器实际结果；客户端不能直接伪造研究快照。历史保存 query、实际 scope、引用、回答及公开动作摘要，不保存模型隐藏思维、API Key 或原始上游错误。
 - 读取和导出历史时，在当前数据库快照中比对版本、哈希与原文。历史回答不会自动更新；任何旧引用都逐项标记过期。文档删除不删除研究记录。
 
-主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
 
 可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `/tmp/study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。
 

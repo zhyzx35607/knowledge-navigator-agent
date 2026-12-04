@@ -1137,7 +1137,16 @@ async function initialize() {
       }
     }
     const documentId = parameters.get('document_id');
-    if (documentId && !trailId) {
+    const passageLink = documentId && parameters.has('version') && parameters.has('start') && parameters.has('end');
+    if (passageLink) {
+      await openSourcePassage(documentId, {
+        version: Number(parameters.get('version')),
+        start: Number(parameters.get('start')),
+        end: Number(parameters.get('end')),
+        citation_id: parameters.get('citation_id') || '',
+      });
+    }
+    if (documentId && !trailId && !passageLink) {
       const source = documents.find(doc => doc.id === documentId);
       if (source && parameters.get('bilingual') === '1') {
         const targetLanguage = parameters.get('target_language') || 'Chinese';
@@ -1162,4 +1171,39 @@ globalThis.conceptMapWorkspace = {
     if (source) openEditor(source);
   },
 };
+async function openSourcePassage(documentId, evidence) {
+  const reader = $('#source-reader-dialog');
+  $('#source-reader-error').hidden = true;
+  $('#source-reader-body').value = '';
+  $('#source-reader-meta').textContent = '正在载入已保存版本…';
+  if (!reader.open) reader.showModal();
+  try {
+    const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(evidence.version)}`);
+    const start = evidence.start, end = evidence.end;
+    const codepoints = Array.from(source.body);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end > codepoints.length) {
+      throw new Error('原文位置超出已保存版本的范围。');
+    }
+    $('#source-reader-title').textContent = source.title;
+    $('#source-reader-meta').textContent = `版本 ${source.version} · 字符 ${start}–${end}${evidence.citation_id ? ` · ${evidence.citation_id}` : ''}`;
+    const body = $('#source-reader-body');
+    body.value = source.body;
+    body.focus();
+    const utf16Start = codepoints.slice(0, start).join('').length;
+    const utf16End = codepoints.slice(0, end).join('').length;
+    body.setSelectionRange(utf16Start, utf16End);
+    const line = codepoints.slice(0, start).filter(character => character === '\n').length;
+    const lineHeight = parseFloat(getComputedStyle(body).lineHeight) || 20;
+    body.scrollTop = Math.max(0, line - 3) * lineHeight;
+  } catch (error) {
+    $('#source-reader-meta').textContent = '';
+    showError(error, '#source-reader-error');
+  }
+}
+globalThis.sourceMindmapWorkspace = {
+  api,
+  getSelectedDocuments: () => visibleDocuments().filter(doc => selectedDocs.has(doc.id)),
+  openSource: openSourcePassage,
+};
+$('#source-reader-close').onclick = () => $('#source-reader-dialog').close();
 if (!globalThis.__NAVIGATOR_TEST__) initialize();

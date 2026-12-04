@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"><link rel="stylesheet" href="/static/source-mindmap.css"></head>
 <body>
   <aside class="sidebar">
     <a class="brand" href="/"><span class="brand-mark">知</span><span>知径<small>KNOWLEDGE NAVIGATOR</small></span></a>
@@ -14,6 +14,7 @@
     <div class="scope-actions"><button id="select-all">全选</button><span>·</span><button id="select-none">清空</button></div>
     <div id="documents" class="document-list" aria-label="文档范围"></div>
     <div class="concept-source-actions"><button id="concept-map-create" class="entry-button" type="button">从已选资料生成概念图 ↗</button></div>
+    <div class="concept-source-actions"><button id="open-source-mindmaps" class="entry-button" type="button">从已选资料绘制主题脑图 ↗</button></div>
     <div class="sidebar-title entry-heading"><h2>可用入口</h2></div>
     <div id="entries" class="entry-list" aria-label="入口白名单"></div>
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
@@ -85,6 +86,11 @@
   <dialog id="trail-dialog"><form id="trail-form"><div class="dialog-heading"><h2 id="trail-dialog-title">新建阅读路径</h2><button type="button" id="close-trail-dialog" class="icon-button" aria-label="关闭阅读路径">×</button></div><label for="trail-title-input">路径名称</label><input id="trail-title-input" maxlength="120" required placeholder="例如：建立每周复盘习惯"><p class="muted compact">选择资料、调整顺序，为每一步写下问题，并可记录阅读笔记。</p><div id="trail-draft-list" class="trail-draft-list"></div><p id="trail-form-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-trail" class="entry-button">取消</button><button class="primary" id="save-trail">保存路径</button></div></form></dialog>
   <dialog id="quote-board-dialog"><form id="quote-board-form"><div class="dialog-heading"><h2>新建引文板</h2><button type="button" id="close-quote-board-dialog" class="icon-button" aria-label="关闭引文板表单">×</button></div><label for="quote-board-title-input">主题名称</label><input id="quote-board-title-input" maxlength="120" required placeholder="例如：检索系统设计"><p id="quote-board-form-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-quote-board" class="entry-button">取消</button><button type="submit" class="primary">创建引文板</button></div></form></dialog>
   <dialog id="save-quote-dialog"><form id="save-quote-form"><div class="dialog-heading"><h2>保存原文引句</h2><button type="button" id="close-save-quote" class="icon-button" aria-label="关闭保存引文">×</button></div><blockquote id="save-quote-preview"></blockquote><p id="save-quote-source" class="muted compact"></p><label for="save-quote-board">保存到引文板</label><select id="save-quote-board" required></select><input id="save-quote-new-board" maxlength="120" placeholder="输入新引文板主题" hidden><label for="save-quote-annotation">个人注释</label><textarea id="save-quote-annotation" rows="3" maxlength="1000" placeholder="这段引文为什么重要？"></textarea><label for="save-quote-tags">标签</label><input id="save-quote-tags" maxlength="300" placeholder="用逗号分隔，例如：检索, 设计"><p id="save-quote-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-save-quote" class="entry-button">取消</button><button type="submit" class="primary">保存引文</button></div></form></dialog>
+  <dialog id="source-reader-dialog" class="source-reader-dialog" aria-labelledby="source-reader-title">
+    <div class="dialog-heading"><div><div class="eyebrow">SAVED SOURCE PASSAGE</div><h2 id="source-reader-title">原文片段</h2></div><button id="source-reader-close" class="icon-button" type="button" aria-label="关闭原文阅读器">×</button></div>
+    <p id="source-reader-meta" class="muted compact"></p><p id="source-reader-error" class="error" role="alert" hidden></p>
+    <label for="source-reader-body">已保存版本的原文</label><textarea id="source-reader-body" rows="18" readonly></textarea>
+  </dialog>
   <dialog id="confirm-dialog"><form method="dialog"><h2>确认操作</h2><p id="confirm-message"></p><div class="dialog-actions"><button value="cancel" class="entry-button">取消</button><button value="confirmed" class="primary" id="confirm-action">确认打开</button></div></form></dialog>
   <dialog id="concept-map-dialog" aria-labelledby="concept-map-dialog-title">
     <div class="dialog-heading"><div><div class="eyebrow">SOURCE-LINKED CONCEPT MAP</div><h2 id="concept-map-dialog-title">阅读概念图</h2></div><button id="close-concept-map" class="icon-button" type="button" aria-label="关闭概念图">×</button></div>
@@ -98,6 +104,16 @@
       <div class="concept-map-layout"><div class="concept-canvas-wrap"><div class="concept-canvas-tools"><span>拖动空白平移 · 点击概念查看编辑选项</span><button id="concept-map-zoom-out" type="button" aria-label="缩小概念图">−</button><button id="concept-map-zoom-in" type="button" aria-label="放大概念图">＋</button><button id="concept-map-fit" type="button">适应画布</button></div><svg id="concept-map-svg" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="概念关系图" viewBox="0 0 1200 840"></svg><details class="concept-relationship-details"><summary>浏览全部关系</summary><div id="concept-map-relationships"></div></details></div><section id="concept-map-inspector" aria-label="概念图编辑与原文"></section></div>
     </section>
   </dialog>
+  <dialog id="source-mindmap-dialog" aria-labelledby="source-mindmap-title-heading">
+    <div class="dialog-heading"><div><div class="eyebrow">SOURCE-LINKED TOPIC MAP</div><h2 id="source-mindmap-title-heading">来源主题脑图</h2></div><button id="source-mindmap-close" class="icon-button" type="button" aria-label="关闭主题脑图">×</button></div>
+    <div class="source-mindmap-top"><form id="source-mindmap-generate-form"><label for="source-mindmap-title">脑图名称<input id="source-mindmap-title" maxlength="120" required placeholder="例如：理解土壤湿度"></label><button id="source-mindmap-generate" class="primary" type="submit">从已选资料生成</button></form><label for="source-mindmap-saved">已保存的脑图<select id="source-mindmap-saved"><option value="">正在载入…</option></select></label></div>
+    <p id="source-mindmap-selection" class="muted compact"></p><p id="source-mindmap-error" class="error" role="alert" hidden></p><p id="source-mindmap-status" role="status" aria-live="polite"></p>
+    <section id="source-mindmap-content" hidden>
+      <div class="source-mindmap-tools"><span>拖动画布可平移 · 单击主题查看引文</span><span>主题连线表示模型建议的归类</span><button id="source-mindmap-zoom-out" type="button" aria-label="缩小">−</button><button id="source-mindmap-zoom-in" type="button" aria-label="放大">＋</button><button id="source-mindmap-fit" type="button">适应画布</button><a id="source-mindmap-export-svg" class="entry-button" download>导出 SVG</a><a id="source-mindmap-export-md" class="entry-button" download>导出 Markdown</a></div>
+      <div class="source-mindmap-layout"><svg id="source-mindmap-canvas" class="source-mindmap-stage" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="来源主题脑图" viewBox="0 0 1200 840"></svg><aside id="source-mindmap-evidence" aria-label="主题引文"></aside></div>
+    </section>
+  </dialog>
   <script src="/static/app.js" defer></script>
   <script src="/static/concept-map.js" defer></script>
+  <script src="/static/source-mindmap.js" defer></script>
 </body></html>

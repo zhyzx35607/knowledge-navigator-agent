@@ -15,6 +15,7 @@ function harness() {
     showModal() { this.open = true; }
     close() { this.open = false; }
     focus() { this.focused = true; }
+    setSelectionRange(start, end) { this.selection = [start, end]; }
     scrollIntoView() { this.scrolledIntoView = true; }
   }
   const elements = new Map(), pending = new Map();
@@ -22,6 +23,7 @@ function harness() {
   const context = vm.createContext({
     document: { querySelector: element, querySelectorAll: () => [], createElement: tag => new Element(tag) },
     location: { pathname: '/' }, __NAVIGATOR_TEST__: true, console,
+    getComputedStyle: () => ({ lineHeight: '20px' }),
     fetch: (url) => {
       if (url === '/api/research') return Promise.resolve({ ok: true, status: 200, json: async () => [] });
       return new Promise(resolve => pending.set(url, data => resolve({ ok: true, status: 200, json: async () => data })));
@@ -66,6 +68,20 @@ test('historical content is rendered as text and stale records cannot navigate f
   assert.equal(element('#answer').textContent, context.result.answer);
   assert.equal(element('#recommendations').children.length, 0);
   assert.match(element('#freshness').textContent, /过期/);
+});
+
+test('source passage reader selects the exact Unicode code-point span', async () => {
+  const { context, element, pending } = harness();
+  const opening = context.sourceMindmapWorkspace.openSource('source', {
+    version: 1, start: 2, end: 4, citation_id: 'source:v1:1',
+  });
+  pending.get('/api/documents/source/versions/1')({
+    title: 'Unicode source', version: 1, body: 'a😀BC\nnext',
+  });
+  await opening;
+  assert.equal(element('#source-reader-body').value.slice(...element('#source-reader-body').selection), 'BC');
+  assert.equal(element('#source-reader-meta').textContent, '版本 1 · 字符 2–4 · source:v1:1');
+  assert.equal(element('#source-reader-dialog').open, true);
 });
 
 test('dropping files opens the import review with every filename', () => {

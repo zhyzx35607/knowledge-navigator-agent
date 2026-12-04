@@ -29,8 +29,10 @@ class ModelConfig:
 
     @classmethod
     def from_env(cls):
-        return cls(os.getenv("MODEL_BASE_URL", ""), os.getenv("MODEL_NAME", ""),
-                   os.getenv("MODEL_API_KEY", ""), float(os.getenv("MODEL_TIMEOUT", "30")),
+        return cls(os.getenv("MODEL_BASE_URL", "") or os.getenv("OPENAI_BASE_URL", ""),
+                   os.getenv("MODEL_NAME", "") or os.getenv("OPENAI_MODEL", ""),
+                   os.getenv("MODEL_API_KEY", "") or os.getenv("OPENAI_API_KEY", ""),
+                   float(os.getenv("MODEL_TIMEOUT", "30")),
                    int(os.getenv("MODEL_MAX_STEPS", "6")))
 
     @property
