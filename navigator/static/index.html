@@ -72,6 +72,25 @@
       <p id="quote-board-error" class="error" role="alert" hidden></p>
       <div class="quote-board-layout"><section class="quote-board-library" aria-labelledby="quote-board-list-title"><h2 id="quote-board-list-title">我的引文板</h2><div id="quote-board-list"></div></section><section id="quote-board-detail" class="quote-board-detail" aria-live="polite" hidden></section></div>
     </section>
+    <section id="bilingual-screen" hidden aria-labelledby="bilingual-title">
+      <div class="bilingual-heading">
+        <div><div class="eyebrow">SOURCE-ALIGNED READING</div><h1 id="bilingual-title">双语阅读</h1><p id="bilingual-source-meta" class="muted compact"></p></div>
+        <div class="bilingual-heading-actions"><a id="bilingual-source-link" class="entry-button" target="_blank" rel="noopener">打开原始资料 ↗</a><a id="bilingual-export" class="entry-button" download>导出双语 Markdown</a><button id="close-bilingual" class="entry-button" type="button">返回知识导航</button></div>
+      </div>
+      <div class="bilingual-toolbar">
+        <label for="bilingual-language">目标语言</label>
+        <select id="bilingual-language" aria-label="选择目标语言">
+          <option value="Chinese">中文</option><option value="English">English</option><option value="French">Français</option>
+          <option value="Spanish">Español</option><option value="Japanese">日本語</option><option value="German">Deutsch</option>
+          <option value="Korean">한국어</option><option value="Portuguese">Português</option><option value="Italian">Italiano</option>
+        </select>
+        <button id="translate-selected" class="primary" type="button">翻译选中段落</button>
+        <button id="translate-all" class="entry-button" type="button">翻译全文</button>
+      </div>
+      <p id="bilingual-status" class="bilingual-status" role="status" aria-live="polite"></p>
+      <div class="bilingual-column-headings" aria-hidden="true"><span>原文 · 只读</span><span id="bilingual-target-heading">译文</span></div>
+      <div id="bilingual-paragraphs" class="bilingual-paragraphs" aria-label="按段落对齐的原文和译文"></div>
+    </section>
     <section id="workspace" hidden><div class="result-heading"><h2 id="workspace-title"></h2><span class="tag">入口工作台</span></div><p id="workspace-description"></p><div id="workspace-docs" class="citations"></div></section>
     <section id="welcome" class="welcome"><span class="line-icon">⌁</span><div><h2>答案从你的文档开始</h2><p>检索结果会显示原文片段、文档版本和可用入口。<br>默认使用真实本地检索，不生成模拟 AI 回答。</p></div></section>
     <section class="history-section"><div class="result-heading"><h2>研究记录</h2><span id="history-count" class="muted compact"></span></div><p class="muted compact">自动保存在本机。打开记录会复核引用是否过期。</p><div id="history-list" class="history-list"></div></section>
@@ -97,6 +116,7 @@
     <div class="dialog-heading"><div><div class="eyebrow">SAVED SOURCE PASSAGE</div><h2 id="source-reader-title">原文片段</h2></div><button id="source-reader-close" class="icon-button" type="button" aria-label="关闭原文阅读器">×</button></div>
     <p id="source-reader-meta" class="muted compact"></p><p id="source-reader-error" class="error" role="alert" hidden></p>
     <label for="source-reader-body">已保存版本的原文</label><textarea id="source-reader-body" rows="18" readonly></textarea>
+    <div class="dialog-actions"><button id="source-reader-bilingual" class="entry-button" type="button">双语阅读此资料</button></div>
   </dialog>
   <dialog id="queue-enqueue-dialog"><form id="queue-enqueue-form"><div class="dialog-heading"><div><div class="eyebrow">ADD TO READING QUEUE</div><h2>安排阅读</h2></div><button id="queue-enqueue-close" class="icon-button" type="button" aria-label="关闭队列表单">×</button></div><p id="queue-enqueue-title" class="muted compact"></p><input id="queue-enqueue-id" type="hidden"><label for="queue-enqueue-priority">优先级</label><select id="queue-enqueue-priority"><option value="1">1 · 最高</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · 最低</option></select><label for="queue-enqueue-topic">主题</label><input id="queue-enqueue-topic" maxlength="120" placeholder="例如：注意力研究"><label for="queue-enqueue-due">截止日期</label><input id="queue-enqueue-due" type="date"><label for="queue-enqueue-status">状态</label><select id="queue-enqueue-status"><option value="queued">待阅读</option><option value="in_progress">阅读中</option><option value="snoozed">稍后阅读</option><option value="completed">已读</option></select><label for="queue-enqueue-estimate">预计阅读时间（分钟）</label><input id="queue-enqueue-estimate" type="number" min="1" max="480" value="20"><label for="queue-enqueue-notes">个人笔记</label><textarea id="queue-enqueue-notes" rows="3" maxlength="4000" placeholder="读这份资料时想关注什么？"></textarea><p id="queue-enqueue-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button id="queue-enqueue-cancel" type="button" class="entry-button">取消</button><button type="submit" class="primary">加入队列</button></div></form></dialog>
   <dialog id="confirm-dialog"><form method="dialog"><h2>确认操作</h2><p id="confirm-message"></p><div class="dialog-actions"><button value="cancel" class="entry-button">取消</button><button value="confirmed" class="primary" id="confirm-action">确认打开</button></div></form></dialog>

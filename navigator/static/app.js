@@ -10,6 +10,7 @@ let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteTo
 let queueItems = [], queueReaderData = null, queueReaderId = null, queuePosition = '', queueProgressTimer = null;
 let queueProgressPromise = Promise.resolve();
 const queueSavedPositions = new Map();
+const bilingualState = { documentId: '', targetLanguage: 'Chinese', data: null, revision: 0, selected: new Set(), drafts: new Map() };
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -359,14 +360,19 @@ function renderBilingualParagraphs() {
   container.replaceChildren(...paragraphs.map(paragraph => {
     const article = node('article', '', 'bilingual-paragraph');
     article.dataset.paragraphId = paragraph.id;
+    article.tabIndex = 0;
     const original = node('div', '', 'bilingual-original');
     const selection = node('label', '', 'bilingual-selection');
     const checkboxInput = document.createElement('input');
     checkboxInput.type = 'checkbox';
     checkboxInput.checked = bilingualState.selected.has(paragraph.id);
     checkboxInput.setAttribute('aria-label', `选择段落 ${paragraph.id}`);
-    checkboxInput.onchange = () => checkboxInput.checked
-      ? bilingualState.selected.add(paragraph.id) : bilingualState.selected.delete(paragraph.id);
+    checkboxInput.onchange = () => {
+      if (checkboxInput.checked) bilingualState.selected.add(paragraph.id);
+      else bilingualState.selected.delete(paragraph.id);
+      article.classList.toggle('selected', checkboxInput.checked);
+    };
+    article.classList.toggle('selected', checkboxInput.checked);
     selection.append(checkboxInput, node('span', paragraph.id));
     original.append(selection, node('p', paragraph.original, 'bilingual-original-text'));
 
@@ -388,6 +394,10 @@ function renderBilingualParagraphs() {
     save.onclick = () => saveBilingualCorrection(paragraph.id, textarea, save);
     translated.append(textarea, save);
     article.append(original, translated);
+    article.addEventListener('focusin', () => {
+      container.querySelectorAll('.bilingual-paragraph.current').forEach(item => item.classList.remove('current'));
+      article.classList.add('current');
+    });
     return article;
   }));
 }
@@ -415,6 +425,7 @@ async function loadBilingualReader(documentId, targetLanguage) {
     $('#bilingual-title').textContent = data.title;
     $('#bilingual-source-meta').textContent = `版本 ${data.source_version} · ${data.paragraphs.length} 段 · ${targetLanguage}`;
     $('#bilingual-source-link').href = data.source_url || `/?document_id=${encodeURIComponent(documentId)}`;
+    $('#bilingual-target-heading').textContent = `译文 · ${targetLanguage}`;
     $('#bilingual-status').textContent = data.paragraphs.some(item => item.translation)
       ? '已载入已保存的译文。原文保持只读。' : '选择段落后可翻译选中内容，也可翻译全文。';
     renderBilingualParagraphs();
@@ -917,8 +928,9 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards', queue = name === 'reading-queue';
-  const secondary = reading || cards || boards || queue;
+  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards';
+  const queue = name === 'reading-queue', bilingual = name === 'bilingual';
+  const secondary = reading || cards || boards || queue || bilingual;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -933,6 +945,7 @@ function setScreen(name) {
   $('#flashcards-screen').hidden = !cards;
   $('#quote-boards-screen').hidden = !boards;
   $('#reading-queue-screen').hidden = !queue;
+  $('#bilingual-screen').hidden = !bilingual;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
@@ -1446,12 +1459,20 @@ globalThis.conceptMapWorkspace = {
 };
 async function openSourcePassage(documentId, evidence) {
   const reader = $('#source-reader-dialog');
+  const bilingualButton = $('#source-reader-bilingual');
+  bilingualButton.hidden = true;
+  bilingualButton.onclick = () => {
+    reader.close();
+    openBilingualReader(documentId);
+  };
   $('#source-reader-error').hidden = true;
   $('#source-reader-body').value = '';
   $('#source-reader-meta').textContent = '正在载入已保存版本…';
   if (!reader.open) reader.showModal();
   try {
     const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(evidence.version)}`);
+    const latest = documents.find(item => item.id === documentId);
+    bilingualButton.hidden = !latest || Number(latest.version) !== Number(source.version);
     const start = evidence.start, end = evidence.end;
     const codepoints = Array.from(source.body);
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end > codepoints.length) {

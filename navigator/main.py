@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-
+from knowledge_navigator_agent.bilingual_reader import BilingualReader, TranslationFailure
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
 from knowledge_navigator_agent.reading_queue import ReadingQueue
 from knowledge_navigator_agent.reading_queue import (
@@ -24,7 +24,6 @@ from knowledge_navigator_agent.source_mindmap import (
 )
 
 from .agent import AgentFailure, run_agent
-from .bilingual_reader import BilingualReader, TranslationFailure
 from .exporting import tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files

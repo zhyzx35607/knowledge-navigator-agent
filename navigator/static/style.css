@@ -191,6 +191,8 @@ main { justify-self: center; margin: 0; }
 .bilingual-column-headings { padding: 0 14px 8px; color: var(--muted); font-size: 11px; }
 .bilingual-paragraphs { display: grid; gap: 10px; }
 .bilingual-paragraph { scroll-margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.bilingual-paragraph:focus-visible, .bilingual-paragraph.current { outline: 2px solid #a2cbb7; outline-offset: 2px; }
+.bilingual-paragraph.selected { border-color: #83a991; background: #f6faf5; }
 .bilingual-original, .bilingual-translation { min-width: 0; }
 .bilingual-selection { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font: 11px "IBM Plex Mono", monospace; }
 .bilingual-selection input { accent-color: var(--green); }
