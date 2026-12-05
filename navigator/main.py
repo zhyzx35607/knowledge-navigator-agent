@@ -22,6 +22,10 @@ from knowledge_navigator_agent.source_mindmap import SourceMindmaps
 from knowledge_navigator_agent.source_mindmap import (
     create_router as create_source_mindmap_router,
 )
+from knowledge_navigator_agent.source_glossary import Glossaries
+from knowledge_navigator_agent.source_glossary import (
+    create_router as create_source_glossary_router,
+)
 
 from .agent import AgentFailure, run_agent
 from .exporting import tree_export
@@ -178,6 +182,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     reading_queue = ReadingQueue(store)
     concept_maps = ConceptMaps(store)
     source_mindmaps = SourceMindmaps(store)
+    source_glossaries = Glossaries(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
@@ -192,6 +197,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         reading_queue.initialize()
         concept_maps.initialize()
         source_mindmaps.initialize()
+        source_glossaries.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
@@ -201,9 +207,11 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.reading_queue = reading_queue
     app.state.concept_maps = concept_maps
     app.state.source_mindmaps = source_mindmaps
+    app.state.source_glossaries = source_glossaries
     app.include_router(create_router(store, model, concept_maps))
     app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
+    app.include_router(create_source_glossary_router(store, model, source_glossaries))
 
     @app.get("/api/quote-boards")
     def quote_board_list():

@@ -928,9 +928,9 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards';
+  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards', glossaries = name === 'source-glossaries';
   const queue = name === 'reading-queue', bilingual = name === 'bilingual';
-  const secondary = reading || cards || boards || queue || bilingual;
+  const secondary = reading || cards || boards || queue || bilingual || glossaries;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -946,12 +946,14 @@ function setScreen(name) {
   $('#quote-boards-screen').hidden = !boards;
   $('#reading-queue-screen').hidden = !queue;
   $('#bilingual-screen').hidden = !bilingual;
+  $('#source-glossaries-screen').hidden = !glossaries;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
   if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
   if (queue) $('#reading-queue-nav').classList.add('active'); else $('#reading-queue-nav').classList.remove('active');
+  if (glossaries) $('#source-glossaries-nav').classList.add('active'); else $('#source-glossaries-nav').classList.remove('active');
 }
 
 function renderTrailList() {
@@ -1498,6 +1500,7 @@ globalThis.sourceMindmapWorkspace = {
   api,
   getSelectedDocuments: () => visibleDocuments().filter(doc => selectedDocs.has(doc.id)),
   openSource: openSourcePassage,
+  setScreen,
 };
 $('#source-reader-close').onclick = () => $('#source-reader-dialog').close();
 if (!globalThis.__NAVIGATOR_TEST__) initialize();
