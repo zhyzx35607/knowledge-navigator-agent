@@ -1,0 +1,62 @@
+#source-glossaries-screen { margin-top: 34px; }
+#source-glossaries-screen .result-heading { margin-top: 0; }
+#source-glossaries-screen h1 { margin: 8px 0; font-size: 34px; letter-spacing: -1px; }
+.source-glossary-toolbar, .source-glossary-detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.source-glossary-toolbar .entry-button { margin: 0; }
+.source-glossary-intro { margin: 10px 0 20px; font-size: 13px; }
+.source-glossary-status { min-height: 20px; margin: 7px 0 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.source-glossary-layout { display: grid; grid-template-columns: minmax(190px, 245px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.source-glossary-library, .source-glossary-detail, .source-glossary-welcome { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: white; padding: 16px; }
+.source-glossary-section-heading, .source-glossary-detail-heading, .source-glossary-entry-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.source-glossary-section-heading { align-items: center; }
+.source-glossary-section-heading h2 { margin: 0; font-size: 15px; font-weight: 500; }
+.source-glossary-section-heading .entry-button, .source-glossary-detail-heading .primary { margin: 0; }
+.source-glossary-picker-label, .source-glossary-search-label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 11px; }
+#source-glossary-picker, #source-glossary-search { display: block; width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; color: var(--ink); font-size: 12px; }
+.source-glossary-list { display: grid; gap: 7px; margin-top: 12px; }
+.source-glossary-list-item { display: grid; width: 100%; gap: 5px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); text-align: left; }
+.source-glossary-list-item.active, .source-glossary-list-item:hover { border-color: #a9c5b0; background: #f3f7f1; }
+.source-glossary-list-item strong { font-size: 12px; overflow-wrap: anywhere; }
+.source-glossary-list-item small { color: var(--muted); font-size: 10px; }
+.source-glossary-detail-heading { padding-bottom: 12px; border-bottom: 1px solid var(--line); align-items: center; }
+.source-glossary-detail-heading h2 { margin: 0; font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.source-glossary-entries { display: grid; gap: 10px; margin-top: 13px; }
+.source-glossary-entry { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 9px; }
+.source-glossary-entry h3 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.source-glossary-sense { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+.source-glossary-definition { margin: 9px 0; font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.source-glossary-labels { display: grid; gap: 5px; margin: 8px 0; }
+.source-glossary-label-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; }
+.source-glossary-label-name { color: var(--muted); }
+.source-glossary-chip { padding: 3px 8px; border-radius: 20px; background: #edf3eb; color: #526a5a; }
+.source-glossary-evidence { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf0e9; }
+.source-glossary-evidence h4 { margin: 0 0 7px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.source-glossary-evidence-link { display: grid; width: 100%; gap: 4px; margin-top: 5px; padding: 9px 10px; border: 1px solid #e1e8df; border-radius: 8px; background: #f8faf6; text-align: left; color: var(--ink); }
+.source-glossary-evidence-link:hover { border-color: #a9c5b0; background: #f0f6ee; }
+.source-glossary-evidence-link strong { color: var(--green); font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
+.source-glossary-evidence-link span { display: -webkit-box; overflow: hidden; color: #66766b; font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.source-glossary-welcome { grid-column: 1 / -1; padding: 22px; }
+.source-glossary-welcome h2 { margin: 0 0 7px; font-size: 16px; font-weight: 500; }
+.source-glossary-welcome p { max-width: 620px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.source-glossary-create-sources { display: grid; gap: 6px; max-height: 240px; overflow: auto; padding: 10px; border: 1px solid #e1e8df; border-radius: 8px; background: #fcfdf9; }
+#source-glossary-create-dialog fieldset { border: 0; padding: 0; margin-top: 14px; }
+#source-glossary-create-dialog legend { font-size: 12px; }
+.source-glossary-create-sources label { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 12px; line-height: 1.6; }
+.source-glossary-create-sources input { width: auto; margin-top: 3px; accent-color: var(--green); }
+#source-glossary-dialog { width: min(720px, 94vw); }
+#source-glossary-dialog input, #source-glossary-dialog textarea, #source-glossary-dialog select { width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; color: var(--ink); font-size: 12px; line-height: 1.6; }
+#source-glossary-dialog select[multiple] { height: auto; min-height: 110px; }
+#source-glossary-dialog .dialog-actions { align-items: center; }
+.source-glossary-form-actions { display: flex; gap: 8px; margin-left: auto; }
+@media (max-width: 730px) {
+  main > header { flex-wrap: wrap; }
+  .main-nav { flex-wrap: wrap; }
+  .source-glossary-layout { grid-template-columns: 1fr; }
+  .source-glossary-library { order: 1; }
+  .source-glossary-detail { order: 2; }
+  .source-glossary-welcome { order: 2; }
+  .source-glossary-list { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+  .source-glossary-detail-heading { align-items: flex-start; flex-direction: column; }
+  #source-glossaries-screen .result-heading { align-items: flex-start; }
+  #source-glossary-dialog, #source-glossary-create-dialog { padding: 19px; }
+}

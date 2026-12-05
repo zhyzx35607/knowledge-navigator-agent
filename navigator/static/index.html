@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"><link rel="stylesheet" href="/static/source-mindmap.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"><link rel="stylesheet" href="/static/source-mindmap.css"><link rel="stylesheet" href="/static/source-glossary.css"></head>
 <body>
   <aside class="sidebar">
     <a class="brand" href="/"><span class="brand-mark">知</span><span>知径<small>KNOWLEDGE NAVIGATOR</small></span></a>
@@ -15,12 +15,13 @@
     <div id="documents" class="document-list" aria-label="文档范围"></div>
     <div class="concept-source-actions"><button id="concept-map-create" class="entry-button" type="button">从已选资料生成概念图 ↗</button></div>
     <div class="concept-source-actions"><button id="open-source-mindmaps" class="entry-button" type="button">从已选资料绘制主题脑图 ↗</button></div>
+    <div class="concept-source-actions"><button id="build-source-glossary" class="entry-button" type="button">从已选资料构建术语表 ↗</button></div>
     <div class="sidebar-title entry-heading"><h2>可用入口</h2></div>
     <div id="entries" class="entry-list" aria-label="入口白名单"></div>
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">YOUR PERSONAL RESEARCH DESK</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
@@ -91,6 +92,25 @@
       <div class="bilingual-column-headings" aria-hidden="true"><span>原文 · 只读</span><span id="bilingual-target-heading">译文</span></div>
       <div id="bilingual-paragraphs" class="bilingual-paragraphs" aria-label="按段落对齐的原文和译文"></div>
     </section>
+    <section id="source-glossaries-screen" hidden aria-labelledby="source-glossaries-title">
+      <div class="result-heading"><div><div class="eyebrow">SOURCE-LINKED GLOSSARIES</div><h1 id="source-glossaries-title">阅读术语表</h1></div><div class="source-glossary-toolbar"><a id="source-glossary-export-md" class="entry-button" download hidden>导出 Markdown</a><a id="source-glossary-export-csv" class="entry-button" download hidden>导出 CSV</a></div></div>
+      <p class="muted source-glossary-intro">按字母浏览并搜索术语、缩写和别名。每个释义都可以修改，原文证据保留其来源。</p>
+      <p id="source-glossary-error" class="error" role="alert" hidden></p><p id="source-glossary-status" class="source-glossary-status" role="status" aria-live="polite"></p>
+      <div class="source-glossary-layout">
+        <section class="source-glossary-library" aria-labelledby="source-glossary-library-title">
+          <div class="source-glossary-section-heading"><h2 id="source-glossary-library-title">我的术语表</h2><button id="new-source-glossary" class="entry-button" type="button">手工新建</button></div>
+          <label class="source-glossary-picker-label" for="source-glossary-picker">打开已保存术语表</label><select id="source-glossary-picker"><option value="">正在载入…</option></select>
+          <div id="source-glossary-list" class="source-glossary-list"></div>
+        </section>
+        <section id="source-glossary-detail" class="source-glossary-detail" aria-live="polite" hidden>
+          <div class="source-glossary-detail-heading"><div><h2 id="source-glossary-name"></h2><p id="source-glossary-meta" class="muted compact"></p></div><button id="add-glossary-entry" class="primary" type="button">＋ 新增术语</button></div>
+          <label for="source-glossary-search" class="source-glossary-search-label">搜索术语、缩写、别名和释义</label><input id="source-glossary-search" type="search" placeholder="输入术语或别名…">
+          <div id="source-glossary-entries" class="source-glossary-entries"></div>
+          <p id="source-glossary-empty" class="muted compact" hidden>术语表还是空的。可手动新增术语，或从左侧已选资料生成。</p>
+        </section>
+        <section id="source-glossary-welcome" class="source-glossary-welcome"><h2>把陌生词语放回来源中理解</h2><p>选中左侧资料后点“从已选资料构建术语表”，按当前配置的模型生成带原文证据的释义；也可以手工新建，不需要模型服务。</p></section>
+      </div>
+    </section>
     <section id="workspace" hidden><div class="result-heading"><h2 id="workspace-title"></h2><span class="tag">入口工作台</span></div><p id="workspace-description"></p><div id="workspace-docs" class="citations"></div></section>
     <section id="welcome" class="welcome"><span class="line-icon">⌁</span><div><h2>答案从你的文档开始</h2><p>检索结果会显示原文片段、文档版本和可用入口。<br>默认使用真实本地检索，不生成模拟 AI 回答。</p></div></section>
     <section class="history-section"><div class="result-heading"><h2>研究记录</h2><span id="history-count" class="muted compact"></span></div><p class="muted compact">自动保存在本机。打开记录会复核引用是否过期。</p><div id="history-list" class="history-list"></div></section>
@@ -141,7 +161,31 @@
       <div class="source-mindmap-layout"><svg id="source-mindmap-canvas" class="source-mindmap-stage" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="来源主题脑图" viewBox="0 0 1200 840"></svg><aside id="source-mindmap-evidence" aria-label="主题引文"></aside></div>
     </section>
   </dialog>
+  <dialog id="source-glossary-dialog" aria-labelledby="source-glossary-dialog-title">
+    <form id="source-glossary-form">
+      <div class="dialog-heading"><div><div class="eyebrow">EDIT GLOSSARY ENTRY</div><h2 id="source-glossary-dialog-title">新增术语</h2></div><button id="close-source-glossary-dialog" class="icon-button" type="button" aria-label="关闭术语编辑器">×</button></div>
+      <label for="glossary-term">术语</label><input id="glossary-term" maxlength="160" required placeholder="例如：RAG">
+      <label for="glossary-definition">释义</label><textarea id="glossary-definition" rows="4" maxlength="4000" required placeholder="用来源中的含义解释这个词"></textarea>
+      <label for="glossary-abbreviations">缩写（用逗号或换行分隔）</label><input id="glossary-abbreviations" maxlength="500" placeholder="例如：检索增强生成">
+      <label for="glossary-aliases">别名（用逗号或换行分隔）</label><input id="glossary-aliases" maxlength="500" placeholder="同义表达、其他拼写">
+      <label for="glossary-evidence-source">释义所属来源</label><select id="glossary-evidence-source" required><option value="">选择来源…</option></select>
+      <label for="glossary-evidence-passage">支持释义的原文片段（至少选择一段）</label><select id="glossary-evidence-passage" multiple size="5" aria-describedby="glossary-evidence-help" required></select><p id="glossary-evidence-help" class="muted compact">可选一段或多段；Ctrl / ⌘ 可多选。点击已保存术语表中的证据可回到原文位置。</p>
+      <p id="source-glossary-form-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="delete-source-glossary-entry" type="button" class="danger" hidden>删除术语</button><span></span><div class="source-glossary-form-actions"><button id="cancel-source-glossary-entry" type="button" class="entry-button">取消</button><button id="save-source-glossary-entry" type="submit" class="primary">保存术语</button></div></div>
+    </form>
+  </dialog>
+  <dialog id="source-glossary-create-dialog" aria-labelledby="source-glossary-create-title">
+    <form id="source-glossary-create-form">
+      <div class="dialog-heading"><div><div class="eyebrow">MANUAL GLOSSARY</div><h2 id="source-glossary-create-title">手工新建术语表</h2></div><button id="close-source-glossary-create" class="icon-button" type="button" aria-label="关闭">×</button></div>
+      <label for="source-glossary-title-input">术语表名称</label><input id="source-glossary-title-input" maxlength="120" required placeholder="例如：团队内部缩写">
+      <p class="muted compact">手工术语表无需模型服务。至少关联一份来源；每个释义可添加可点击的原文证据。</p>
+      <fieldset><legend>关联来源（至少选择一份）</legend><div id="source-glossary-create-sources" class="source-glossary-create-sources"></div></fieldset>
+      <p id="source-glossary-create-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel-source-glossary-create" type="button" class="entry-button">取消</button><button id="save-source-glossary-create" type="submit" class="primary">创建空术语表</button></div>
+    </form>
+  </dialog>
   <script src="/static/app.js" defer></script>
   <script src="/static/concept-map.js" defer></script>
   <script src="/static/source-mindmap.js" defer></script>
+  <script src="/static/source-glossary.js" defer></script>
 </body></html>
