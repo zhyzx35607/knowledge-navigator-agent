@@ -12,19 +12,19 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from knowledge_navigator_agent.bilingual_reader import BilingualReader, TranslationFailure
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
 from knowledge_navigator_agent.evidence_collections import EvidenceCollections, create_router as create_evidence_collection_router
 from knowledge_navigator_agent.source_mindmap import SourceMindmaps, create_router as create_source_mindmap_router
 
 from .agent import AgentFailure, run_agent
-from .bilingual_reader import BilingualReader, TranslationFailure
 from .exporting import tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig, ModelFailure
 from .protocol import InvalidResult, Proposal, validate_result
-from .quote_board import QuoteBoards
 from .query_planner import EntityConstraint, QueryIntent
+from .quote_board import QuoteBoards
 from .reading_trails import ReadingTrails
 from .retrieval import RetrievalFailure, Retriever
 from .store import UNCHANGED, Store
@@ -172,6 +172,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     evidence_collections = EvidenceCollections(store)
     concept_maps = ConceptMaps(store)
     source_mindmaps = SourceMindmaps(store)
+    source_glossaries = Glossaries(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
@@ -186,6 +187,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         evidence_collections.initialize()
         concept_maps.initialize()
         source_mindmaps.initialize()
+        source_glossaries.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
@@ -195,7 +197,9 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.evidence_collections = evidence_collections
     app.state.concept_maps = concept_maps
     app.state.source_mindmaps = source_mindmaps
+    app.state.source_glossaries = source_glossaries
     app.include_router(create_router(store, model, concept_maps))
+    app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
     app.include_router(create_evidence_collection_router(store, evidence_collections))
 

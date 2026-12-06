@@ -50,6 +50,22 @@ python3 scripts/smoke-source-mindmap.py --no-browser
 
 冒烟脚本会在隔离数据库中导入两个 CC0 来源，调用已配置的 OpenAI 兼容服务生成脑图，重启应用验证编辑持久化，并将两个导出文件写入 `artifacts/source-mindmap/`。需要模型地址和模型名称；支持 `MODEL_BASE_URL` / `MODEL_NAME` / `MODEL_API_KEY`，也支持 `OPENAI_BASE_URL` / `OPENAI_MODEL` / `OPENAI_API_KEY`。
 
+## 双语阅读快速开始
+
+双语阅读会保留已保存资料的原文，并按段落并排显示译文。先按上面的说明配置真实模型服务，再启动应用：
+
+```bash
+python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+```
+
+在侧栏导入 `examples/bilingual_reader/attention-and-the-shape-of-a-day.md`，打开这份资料并选择“双语阅读”。选择目标语言后可翻译全部段落，也可只勾选一段翻译；直接编辑译文并保存不会修改原文。用“导出 Markdown”下载带原文链接和段落编号的双语副本。若想实际检查模型调用、单段翻译、改译持久化和重启恢复，可运行：
+
+```bash
+python scripts/smoke-bilingual-reader.py
+```
+
+冒烟脚本在临时数据库启动真实应用，打开示例阅读页，调用已配置的 OpenAI 兼容模型，修改一段译文后重启并核对原文、来源链接和已保存译文。它会打开浏览器；无图形桌面的环境可加 `--no-browser`。支持 `MODEL_BASE_URL` / `MODEL_NAME` / `MODEL_API_KEY`，也支持 `OPENAI_BASE_URL` / `OPENAI_MODEL` / `OPENAI_API_KEY`。脚本需要可用的模型服务，不会使用模拟响应。
+
 用隔离数据库演练这条流程（Linux/macOS，依赖安装完成后）：
 
 ```bash
