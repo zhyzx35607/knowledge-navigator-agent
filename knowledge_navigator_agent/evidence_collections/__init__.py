@@ -6,7 +6,7 @@ import json
 import sqlite3
 import unicodedata
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query
@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 def _now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 class ExcerptInput(BaseModel):
@@ -258,7 +258,7 @@ def create_router(store, collections):
         return collections.list()
 
     @router.post("/api/evidence-collections", status_code=201)
-    def create_evidence_collection(value: "CollectionInput"):
+    def create_evidence_collection(value: CollectionInput):
         try:
             return collections.create(value.name)
         except ValueError as exc:

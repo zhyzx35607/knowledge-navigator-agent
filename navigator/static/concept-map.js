@@ -246,7 +246,6 @@
   }
 
   $('#concept-map-create').onclick = show;
-  $('#concept-maps-nav').onclick = show;
   $('#close-concept-map').onclick = () => dialog.close();
   $('#concept-map-saved').onchange = event => { if (event.target.value) openMap(event.target.value); };
   $('#concept-map-generate-form').onsubmit = async event => {

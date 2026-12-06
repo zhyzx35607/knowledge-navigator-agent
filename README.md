@@ -90,14 +90,16 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 
 摘录资料夹面向阅读中的选文整理：选中文字后保存原文、文档版本、字符位置和上下文，再添加自己的理解。资料夹可以收纳不同来源的摘录，按来源筛选、改写笔记和调整摘录顺序；每条摘录都带可返回已保存原文位置的链接。Markdown 导出分别标记“原文摘录”和“个人笔记”，保留来源链接，便于写作时回查证据。
 
-使用两份原创资料实际演练阅读、收藏、重排、修改笔记、刷新后重开及导出：先在一个终端启动隔离数据库，再在另一个终端运行烟测。导出文件保存在 `.tmp/evidence-collection-pack.md`。
+真实界面验收时，先用“导入文件”导入 `examples/evidence_collections/` 中的两份原创资料。分别打开“阅读”，选中原文并点“收藏选中文字”；第一份资料选择“＋ 新建资料夹…”并填写个人理解，第二份资料选择刚创建的资料夹。进入“主题资料夹”后按来源筛选，编辑并保存笔记，调整摘录顺序，再点“回到原文”检查高亮位置。最后下载 Markdown 资料包，核对其中的“原文摘录”“个人笔记”和来源链接。
+
+也可在隔离数据库上运行 HTTP 冒烟检查，复核两份来源、跨来源整理、排序筛选、笔记持久化、原文定位和 Markdown 导出。导出文件保存在 `.tmp/evidence-collection-pack.md`。
 
 ```bash
 KNOWLEDGE_DB=.tmp/evidence-collections-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 python3 scripts/smoke_evidence_collections.py
 ```
 
-烟测会从 `examples/evidence_collections/` 的两份资料分别选取一段原文，保存到同一资料夹，修改笔记并重排；重新读取资料夹后核对保存结果，再打开摘录链接验证版本和字符位置，最后检查 Markdown 中的原文、笔记与来源链接。脚本通过运行中的本地应用 HTTP API 执行，不调用外部模型。
+烟测会从 `examples/evidence_collections/` 的两份资料分别选取一段原文，保存到同一资料夹，修改笔记并重排；重新读取资料夹后核对保存结果，再打开摘录链接验证版本和字符位置，最后检查 Markdown 中区分的原文、笔记与来源链接。脚本通过运行中的本地应用 HTTP API 执行。
 
 可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `/tmp/study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。
 

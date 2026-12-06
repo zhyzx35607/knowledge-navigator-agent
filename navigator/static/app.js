@@ -1628,7 +1628,15 @@ $('#save-excerpt-form').onsubmit = async event => {
       collectionId = created.id;
     }
     const result = await api(`/api/evidence-collections/${encodeURIComponent(collectionId)}/excerpts`, {
-      method: 'POST', body: JSON.stringify({ ...excerptToSave, note: $('#save-excerpt-note').value.trim() })
+      method: 'POST', body: JSON.stringify({
+        document_id: excerptToSave.document_id,
+        version: excerptToSave.version,
+        start: excerptToSave.start,
+        end: excerptToSave.end,
+        quote: excerptToSave.quote,
+        citation_id: excerptToSave.citation_id,
+        note: $('#save-excerpt-note').value.trim(),
+      })
     });
     await loadEvidenceCollections();
     activeEvidenceCollectionId = collectionId;
