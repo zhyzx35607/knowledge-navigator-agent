@@ -7,6 +7,8 @@ let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, sear
 let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRevision = 0;
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
+let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
+let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
@@ -70,7 +72,10 @@ function renderLibrary() {
     const bilingual = node('button', '双语阅读', 'edit-doc');
     bilingual.setAttribute('aria-label', `双语阅读 ${doc.title}`);
     bilingual.onclick = () => openBilingualReader(doc.id);
-    row.append(edit, versions, bilingual);
+    const read = node('button', '阅读', 'edit-doc');
+    read.setAttribute('aria-label', `阅读 ${doc.title}`);
+    read.onclick = () => openDocumentReader(doc.id);
+    row.append(edit, versions, bilingual, read);
     (parents.get(doc.collection_id || 'unfiled') || $('#documents')).append(row);
   }
   if (!visible.length) $('#documents').append(node('p', '集合中还没有资料，可导入文件或点击 ＋ 添加。', 'muted compact'));
@@ -145,7 +150,13 @@ function renderBilingualParagraphs() {
     checkboxInput.onchange = () => checkboxInput.checked
       ? bilingualState.selected.add(paragraph.id) : bilingualState.selected.delete(paragraph.id);
     selection.append(checkboxInput, node('span', paragraph.id));
-    original.append(selection, node('p', paragraph.original, 'bilingual-original-text'));
+    const originalText = node('p', paragraph.original, 'bilingual-original-text');
+    originalText.dataset.paragraphId = paragraph.id;
+    const saveExcerpt = node('button', '收藏选中文字', 'entry-button');
+    saveExcerpt.type = 'button';
+    saveExcerpt.onmousedown = event => event.preventDefault();
+    saveExcerpt.onclick = () => saveBilingualSelection(originalText);
+    original.append(selection, originalText, saveExcerpt);
 
     const translated = node('div', '', 'bilingual-translation');
     const draftKey = bilingualDraftKey(paragraph.id);
@@ -188,6 +199,16 @@ async function loadBilingualReader(documentId, targetLanguage) {
   try {
     const data = await api(`/api/bilingual/${encodeURIComponent(documentId)}?target_language=${encodeURIComponent(targetLanguage)}`);
     if (revision !== bilingualState.revision) return;
+    const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(data.source_version)}`);
+    if (revision !== bilingualState.revision) return;
+    let sourceCursor = 0;
+    for (const paragraph of data.paragraphs) {
+      const start = source.body.indexOf(paragraph.original, sourceCursor);
+      if (start >= 0) {
+        paragraph.start = Array.from(source.body.slice(0, start)).length;
+        sourceCursor = start + paragraph.original.length;
+      }
+    }
     bilingualState.data = data;
     $('#bilingual-title').textContent = data.title;
     $('#bilingual-source-meta').textContent = `版本 ${data.source_version} · ${data.paragraphs.length} 段 · ${targetLanguage}`;
@@ -462,6 +483,186 @@ async function moveQuote(boardId, item, position) {
   } catch (error) { showError(error, '#quote-board-error'); }
 }
 
+let evidenceSourceFilter = 'all';
+
+async function loadEvidenceCollections() {
+  const revision = ++evidenceCollectionRevision;
+  const result = await api('/api/evidence-collections');
+  if (revision !== evidenceCollectionRevision) return evidenceCollections;
+  evidenceCollections = result;
+  if (!evidenceCollections.some(item => item.id === activeEvidenceCollectionId)) {
+    activeEvidenceCollectionId = evidenceCollections[0]?.id || null;
+  }
+  renderEvidenceCollectionList();
+  return evidenceCollections;
+}
+
+function renderEvidenceCollectionList() {
+  const list = $('#evidence-collection-list');
+  if (!list) return;
+  list.replaceChildren();
+  if (!evidenceCollections.length) {
+    list.append(node('p', '还没有主题资料夹。阅读资料时选中文字即可创建。', 'muted compact'));
+    return;
+  }
+  for (const collection of evidenceCollections) {
+    const button = node('button', '', `quote-board-list-item${collection.id === activeEvidenceCollectionId ? ' active' : ''}`);
+    button.append(node('strong', collection.name), node('small', `${collection.excerpt_count} 条摘录`));
+    button.onclick = () => openEvidenceCollection(collection.id);
+    list.append(button);
+  }
+}
+
+async function openEvidenceCollection(id) {
+  const revision = ++evidenceCollectionRevision;
+  const changedCollection = activeEvidenceCollectionId !== id;
+  activeEvidenceCollectionId = id;
+  if (changedCollection) evidenceSourceFilter = 'all';
+  try {
+    const result = await api(`/api/evidence-collections/${encodeURIComponent(id)}`);
+    if (revision !== evidenceCollectionRevision) return;
+    renderEvidenceCollectionList();
+    renderEvidenceCollection(result);
+    $('#evidence-collection-error').hidden = true;
+  } catch (error) { showError(error, '#evidence-collection-error'); }
+}
+
+function evidenceReaderLink(item) {
+  const params = new URLSearchParams({ document_id: item.document_id || item.source_document_id, read: '1' });
+  for (const key of ['version', 'start', 'end', 'citation_id']) {
+    if (item[key] !== undefined && item[key] !== null && item[key] !== '') params.set(key, item[key]);
+  }
+  return `/?${params.toString()}`;
+}
+
+function renderEvidenceCollection(collection) {
+  const detail = $('#evidence-collection-detail');
+  detail.hidden = false;
+  const heading = node('div', '', 'quote-board-detail-heading');
+  const title = node('h2', collection.name);
+  const actions = node('div', '', 'quote-board-actions');
+  const exportLink = node('a', '导出 Markdown 资料包', 'entry-button');
+  exportLink.id = 'evidence-collection-export';
+  exportLink.href = `/api/evidence-collections/${encodeURIComponent(collection.id)}/export.md`;
+  exportLink.download = '';
+  actions.append(exportLink);
+  heading.append(title, actions);
+
+  const sourceSelect = $('#evidence-collection-filter');
+  const excerpts = collection.excerpts || [];
+  const sources = [...new Map(excerpts.map(item => [item.document_id || item.source_document_id,
+    { id: item.document_id || item.source_document_id, title: item.title || item.source_title || '来源资料' }])).values()];
+  const selectedFilter = evidenceSourceFilter;
+  sourceSelect.replaceChildren(node('option', '全部来源'));
+  sourceSelect.options[0].value = 'all';
+  for (const source of sources) {
+    const option = node('option', source.title); option.value = source.id; sourceSelect.append(option);
+  }
+  sourceSelect.value = selectedFilter;
+  sourceSelect.onchange = () => { evidenceSourceFilter = sourceSelect.value; renderEvidenceCollection(collection); };
+
+  const visible = selectedFilter === 'all' ? excerpts : excerpts.filter(item =>
+    (item.document_id || item.source_document_id) === selectedFilter);
+  const cards = visible.map(item => {
+    const card = node('article', '', 'quote-board-quote');
+    const top = node('div', '', 'quote-board-quote-top');
+    const source = node('a', item.title || item.source_title || item.document_id || '来源资料', 'quote-board-source');
+    source.href = evidenceReaderLink(item);
+    const locator = node('small', `字符 ${item.start}–${item.end}${item.version ? ` · v${item.version}` : ''}`, 'source-meta');
+    top.append(source, locator);
+    card.append(top, node('blockquote', item.quote));
+    if (item.context) {
+      const context = node('details', '', 'quote-board-context');
+      context.append(node('summary', '查看摘录上下文'), node('blockquote', item.context));
+      card.append(context);
+    }
+    const edit = node('div', '', 'quote-board-edit');
+    const noteLabel = node('label', '个人理解');
+    const note = node('textarea'); note.rows = 2; note.maxLength = 4000; note.value = item.note || item.annotation || '';
+    const controls = node('div', '', 'quote-board-quote-actions');
+    const save = node('button', '保存备注', 'entry-button'); save.type = 'button';
+    save.onclick = async () => {
+      save.disabled = true;
+      try {
+        await api(`/api/evidence-collections/${encodeURIComponent(collection.id)}/excerpts/${encodeURIComponent(item.excerpt_id || item.id)}`, {
+          method: 'PATCH', body: JSON.stringify({ note: note.value })
+        });
+        await openEvidenceCollection(collection.id);
+      } catch (error) { showError(error, '#evidence-collection-error'); save.disabled = false; }
+    };
+    const position = Number.isInteger(item.position) ? item.position : excerpts.findIndex(value => (value.excerpt_id || value.id) === (item.excerpt_id || item.id));
+    const up = node('button', '↑ 上移', 'entry-button'); up.type = 'button'; up.disabled = position <= 0;
+    up.onclick = () => moveEvidenceExcerpt(collection.id, item, position - 1);
+    const down = node('button', '↓ 下移', 'entry-button'); down.type = 'button'; down.disabled = position >= excerpts.length - 1;
+    down.onclick = () => moveEvidenceExcerpt(collection.id, item, position + 1);
+    const locate = node('button', '回到原文', 'entry-button'); locate.type = 'button';
+    locate.onclick = () => openDocumentReader(item.document_id || item.source_document_id, item);
+    controls.append(save, up, down, locate);
+    edit.append(noteLabel, note, controls); card.append(edit);
+    return card;
+  });
+  detail.replaceChildren(heading, ...(visible.length ? cards : [node('p',
+    selectedFilter !== 'all' ? '这个来源下没有摘录。' : '这个资料夹还没有摘录。阅读原文并选中文字即可加入。',
+    'muted compact')]));
+}
+
+async function moveEvidenceExcerpt(collectionId, item, position) {
+  try {
+    await api(`/api/evidence-collections/${encodeURIComponent(collectionId)}/excerpts/${encodeURIComponent(item.excerpt_id || item.id)}`, {
+      method: 'PATCH', body: JSON.stringify({ position })
+    });
+    await openEvidenceCollection(collectionId);
+  } catch (error) { showError(error, '#evidence-collection-error'); }
+}
+
+function rangeOffsets(root, range) {
+  if (!root || !root.contains(range.startContainer) || !root.contains(range.endContainer)) return null;
+  const prefix = document.createRange();
+  prefix.selectNodeContents(root);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  const quote = range.toString();
+  if (!quote.trim()) return null;
+  const start = Array.from(prefix.toString()).length;
+  return { start, end: start + Array.from(quote).length, quote };
+}
+
+function selectionIn(root) {
+  const selection = document.getSelection();
+  if (!selection || !selection.rangeCount || selection.isCollapsed) return null;
+  return rangeOffsets(root, selection.getRangeAt(0));
+}
+
+function openSaveExcerptDialog(payload) {
+  excerptToSave = payload;
+  loadEvidenceCollections().then(() => {
+    const select = $('#save-excerpt-collection');
+    const options = evidenceCollections.map(item => { const option = node('option', item.name); option.value = item.id; return option; });
+    const create = node('option', '＋ 新建资料夹…'); create.value = '__new__'; options.push(create);
+    select.replaceChildren(...options);
+    select.value = evidenceCollections.some(item => item.id === activeEvidenceCollectionId) ? activeEvidenceCollectionId : '__new__';
+    $('#save-excerpt-new-collection').hidden = select.value !== '__new__';
+    $('#save-excerpt-new-collection').required = select.value === '__new__';
+    $('#save-excerpt-new-collection').value = '';
+    $('#save-excerpt-preview').textContent = payload.quote;
+    $('#save-excerpt-source').textContent = `${payload.title || '来源资料'} · 字符 ${payload.start}–${payload.end} · v${payload.version}`;
+    $('#save-excerpt-note').value = '';
+    $('#save-excerpt-error').hidden = true;
+    $('#save-excerpt-dialog').showModal();
+  }).catch(error => showError(error, '#save-excerpt-error'));
+}
+
+function saveBilingualSelection(originalText) {
+  const selected = selectionIn(originalText);
+  if (!selected) { $('#bilingual-status').textContent = '先在原文段落中选中文字。'; return; }
+  const paragraph = bilingualState.data?.paragraphs.find(item => item.id === originalText.dataset.paragraphId);
+  if (!paragraph || !Number.isInteger(paragraph.start)) { $('#bilingual-status').textContent = '无法确定这段原文的位置，请重新载入双语阅读。'; return; }
+  openSaveExcerptDialog({
+    document_id: bilingualState.documentId, version: bilingualState.data.source_version,
+    start: paragraph.start + selected.start, end: paragraph.start + selected.end,
+    quote: selected.quote, title: bilingualState.data.title,
+  });
+}
+
 function openNewQuoteBoard() {
   $('#quote-board-title-input').value = '';
   $('#quote-board-form-error').hidden = true;
@@ -694,8 +895,8 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards';
-  const secondary = reading || cards || boards;
+  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards', evidence = name === 'evidence-collections';
+  const secondary = reading || cards || boards || evidence;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -709,11 +910,13 @@ function setScreen(name) {
   $('#trails-screen').hidden = !reading;
   $('#flashcards-screen').hidden = !cards;
   $('#quote-boards-screen').hidden = !boards;
+  $('#evidence-collections-screen').hidden = !evidence;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
   if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
+  if (evidence) $('#evidence-collections-nav').classList.add('active'); else $('#evidence-collections-nav').classList.remove('active');
 }
 
 function renderTrailList() {
@@ -1115,16 +1318,60 @@ $('#quote-boards-nav').onclick = async () => {
   try { await loadQuoteBoards(); if (activeQuoteBoardId) await openQuoteBoard(activeQuoteBoardId); else $('#quote-board-detail').hidden = true; }
   catch (error) { showError(error, '#quote-board-error'); }
 };
+$('#evidence-collections-nav').onclick = async () => {
+  setScreen('evidence-collections');
+  try { await loadEvidenceCollections(); if (activeEvidenceCollectionId) await openEvidenceCollection(activeEvidenceCollectionId); else $('#evidence-collection-detail').hidden = true; }
+  catch (error) { showError(error, '#evidence-collection-error'); }
+};
 $('#new-quote-board').onclick = openNewQuoteBoard;
 $('#close-quote-board-dialog').onclick = $('#cancel-quote-board').onclick = () => $('#quote-board-dialog').close();
 $('#close-save-quote').onclick = $('#cancel-save-quote').onclick = () => $('#save-quote-dialog').close();
+$('#new-evidence-collection').onclick = () => { $('#evidence-collection-name-input').value = ''; $('#evidence-collection-form-error').hidden = true; $('#evidence-collection-dialog').showModal(); };
+$('#close-evidence-collection-dialog').onclick = $('#cancel-evidence-collection').onclick = () => $('#evidence-collection-dialog').close();
+$('#evidence-collection-form').onsubmit = async event => {
+  event.preventDefault();
+  const submit = $('#evidence-collection-form button[type="submit"]'); submit.disabled = true;
+  try {
+    const created = await api('/api/evidence-collections', { method: 'POST', body: JSON.stringify({ name: $('#evidence-collection-name-input').value.trim() }) });
+    $('#evidence-collection-dialog').close();
+    await loadEvidenceCollections(); setScreen('evidence-collections'); await openEvidenceCollection(created.id);
+  } catch (error) { showError(error, '#evidence-collection-form-error'); }
+  finally { submit.disabled = false; }
+};
+$('#save-excerpt-collection').onchange = () => {
+  const create = $('#save-excerpt-collection').value === '__new__';
+  $('#save-excerpt-new-collection').hidden = !create;
+  $('#save-excerpt-new-collection').required = create;
+};
+$('#save-excerpt-form').onsubmit = async event => {
+  event.preventDefault();
+  const submit = $('#save-excerpt-form button[type="submit"]'); submit.disabled = true;
+  try {
+    let collectionId = $('#save-excerpt-collection').value;
+    if (collectionId === '__new__') {
+      const created = await api('/api/evidence-collections', { method: 'POST', body: JSON.stringify({ name: $('#save-excerpt-new-collection').value.trim() }) });
+      collectionId = created.id;
+    }
+    const result = await api(`/api/evidence-collections/${encodeURIComponent(collectionId)}/excerpts`, {
+      method: 'POST', body: JSON.stringify({ ...excerptToSave, note: $('#save-excerpt-note').value.trim() })
+    });
+    await loadEvidenceCollections();
+    activeEvidenceCollectionId = collectionId;
+    $('#save-excerpt-dialog').close();
+    if (result.duplicate) $('#reading-status').textContent = '这段原文已在资料夹中。';
+    else $('#reading-status').textContent = '已收藏到主题资料夹。';
+    if (!$('#evidence-collections-screen').hidden) await openEvidenceCollection(collectionId);
+  } catch (error) { showError(error, '#save-excerpt-error'); }
+  finally { submit.disabled = false; }
+};
+$('#close-save-excerpt').onclick = $('#cancel-save-excerpt').onclick = () => $('#save-excerpt-dialog').close();
 
 async function initialize() {
   try {
     const health = await api('/api/health'); $('#health').textContent = '本地索引已就绪';
     if (!health.model_configured) $('#mode option[value=model]').textContent = 'Agent 检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
-    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards()]);
+    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections()]);
     await loadFlashcards();
     const parameters = new URLSearchParams(location.search || '');
     const trailId = parameters.get('trail_id'), stepId = parameters.get('step_id');
@@ -1137,8 +1384,16 @@ async function initialize() {
       }
     }
     const documentId = parameters.get('document_id');
+    const readingLink = documentId && parameters.get('read') === '1';
     const passageLink = documentId && parameters.has('version') && parameters.has('start') && parameters.has('end');
-    if (passageLink) {
+    if (readingLink) {
+      await openDocumentReader(documentId, passageLink ? {
+        version: Number(parameters.get('version')),
+        start: Number(parameters.get('start')),
+        end: Number(parameters.get('end')),
+        citation_id: parameters.get('citation_id') || '',
+      } : null);
+    } else if (passageLink) {
       await openSourcePassage(documentId, {
         version: Number(parameters.get('version')),
         start: Number(parameters.get('start')),
@@ -1146,7 +1401,7 @@ async function initialize() {
         citation_id: parameters.get('citation_id') || '',
       });
     }
-    if (documentId && !trailId && !passageLink) {
+    if (documentId && !trailId && !passageLink && !readingLink) {
       const source = documents.find(doc => doc.id === documentId);
       if (source && parameters.get('bilingual') === '1') {
         const targetLanguage = parameters.get('target_language') || 'Chinese';
@@ -1200,6 +1455,52 @@ async function openSourcePassage(documentId, evidence) {
     showError(error, '#source-reader-error');
   }
 }
+
+async function openDocumentReader(documentId, evidence = null) {
+  const reader = $('#reading-dialog'), body = $('#reading-body');
+  const revision = (Number(reader.dataset.revision) || 0) + 1;
+  reader.dataset.revision = String(revision);
+  reader.dataset.documentId = documentId;
+  $('#reading-status').textContent = '正在载入原文…';
+  $('#reading-error').hidden = true;
+  body.replaceChildren();
+  if (!reader.open) reader.showModal();
+  try {
+    const versions = await api(`/api/documents/${encodeURIComponent(documentId)}/versions`);
+    const version = Number.isInteger(evidence?.version) ? evidence.version : versions[0]?.version;
+    if (!Number.isInteger(version)) throw new Error('没有可阅读的原文版本。');
+    const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(version)}`);
+    if (String(reader.dataset.revision) !== String(revision)) return;
+    reader.dataset.version = String(source.version);
+    $('#reading-title').textContent = source.title;
+    $('#reading-meta').textContent = `版本 ${source.version} · ${Array.from(source.body).length} 字`;
+    const characters = Array.from(source.body);
+    const start = evidence?.start, end = evidence?.end;
+    if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= characters.length) {
+      body.append(document.createTextNode(characters.slice(0, start).join('')));
+      const mark = node('mark', characters.slice(start, end).join(''), 'reading-highlight');
+      body.append(mark, document.createTextNode(characters.slice(end).join('')));
+      $('#reading-status').textContent = '已定位到摘录原文。';
+      mark.scrollIntoView({ block: 'center' });
+    } else {
+      body.textContent = source.body;
+      $('#reading-status').textContent = '选中原文中的文字，再点击“收藏选中文字”。';
+    }
+  } catch (error) { if (String(reader.dataset.revision) === String(revision)) showError(error, '#reading-error'); }
+}
+
+$('#save-selected-excerpt').onmousedown = event => event.preventDefault();
+$('#save-selected-excerpt').onclick = () => {
+  const selected = selectionIn($('#reading-body'));
+  if (!selected) { $('#reading-status').textContent = '先在原文中选中文字，再收藏。'; return; }
+  const reader = $('#reading-dialog');
+  openSaveExcerptDialog({
+    document_id: reader.dataset.documentId, version: Number(reader.dataset.version),
+    start: selected.start, end: selected.end, quote: selected.quote,
+    title: $('#reading-title').textContent,
+  });
+};
+$('#reading-close').onclick = () => $('#reading-dialog').close();
 globalThis.sourceMindmapWorkspace = {
   api,
   getSelectedDocuments: () => visibleDocuments().filter(doc => selectedDocs.has(doc.id)),
