@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import json
 import os
 import shutil
 import socket
@@ -31,8 +32,6 @@ def request(url: str, method: str = "GET", payload: dict | None = None) -> tuple
     data = None
     headers = {}
     if payload is not None:
-        import json
-
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
     call = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -40,12 +39,15 @@ def request(url: str, method: str = "GET", payload: dict | None = None) -> tuple
         with urllib.request.urlopen(call, timeout=90) as response:
             return response.read(), response.headers.get_content_type()
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f"{method} {urllib.parse.urlsplit(url).path} returned HTTP {error.code}") from None
+        try:
+            detail = json.loads(error.read()).get("detail", "")
+        except (ValueError, AttributeError):
+            detail = ""
+        suffix = f": {detail}" if isinstance(detail, str) and detail else ""
+        raise RuntimeError(f"{method} {urllib.parse.urlsplit(url).path} returned HTTP {error.code}{suffix}") from None
 
 
 def json_request(base_url: str, path: str, method: str = "GET", payload: dict | None = None):
-    import json
-
     body, _ = request(base_url + path, method, payload)
     return json.loads(body)
 
@@ -103,7 +105,7 @@ def open_reader(url: str, enabled: bool) -> None:
 
 def run(open_browser: bool) -> None:
     if not ModelConfig.from_env().configured:
-        raise RuntimeError("Set MODEL_BASE_URL and MODEL_NAME for a configured OpenAI-compatible provider first")
+        raise RuntimeError("Set MODEL_BASE_URL and MODEL_NAME (or OPENAI_BASE_URL and OPENAI_MODEL) for a configured OpenAI-compatible provider first")
     article_text = ARTICLE.read_text(encoding="utf-8").strip()
     port = available_port()
     base_url = f"http://127.0.0.1:{port}"
@@ -141,7 +143,21 @@ def run(open_browser: bool) -> None:
         if not source_url:
             raise RuntimeError("The bilingual reader did not retain a source link")
 
-        json_request(base_url, route + "/translate", "POST", {"target_language": TARGET_LANGUAGE})
+        selected = paragraphs[1]
+        selected_view = json_request(base_url, route + "/translate", "POST", {
+            "target_language": TARGET_LANGUAGE,
+            "paragraph_ids": [selected["id"]],
+        })
+        selected_paragraphs = selected_view.get("paragraphs", [])
+        if [item["translation"].strip() != "" for item in selected_paragraphs] != [
+                item["id"] == selected["id"] for item in paragraphs]:
+            raise RuntimeError("Selected-paragraph translation changed paragraphs outside the selection")
+
+        remaining_ids = [item["id"] for item in paragraphs if item["id"] != selected["id"]]
+        json_request(base_url, route + "/translate", "POST", {
+            "target_language": TARGET_LANGUAGE,
+            "paragraph_ids": remaining_ids,
+        })
         translated = json_request(base_url, route + "?" + language_query)
         translated_paragraphs = translated.get("paragraphs", [])
         if [item["id"] for item in translated_paragraphs] != [item["id"] for item in paragraphs]:
@@ -149,30 +165,30 @@ def run(open_browser: bool) -> None:
         if any(not item.get("translation", "").strip() for item in translated_paragraphs):
             raise RuntimeError("The provider did not return a translation for every paragraph")
 
-        selected = translated_paragraphs[-1]
-        correction = selected["translation"].rstrip() + " [checked against the original]"
-        json_request(base_url, f"{route}/paragraphs/{urllib.parse.quote(selected['id'])}", "PUT", {
+        corrected_paragraph = translated_paragraphs[-1]
+        correction = corrected_paragraph["translation"].rstrip() + " [checked against the original]"
+        json_request(base_url, f"{route}/paragraphs/{urllib.parse.quote(corrected_paragraph['id'])}", "PUT", {
             "target_language": TARGET_LANGUAGE,
             "translation": correction,
         })
         corrected = json_request(base_url, route + "?" + language_query)
-        corrected_selected = next(item for item in corrected["paragraphs"] if item["id"] == selected["id"])
+        corrected_selected = next(item for item in corrected["paragraphs"] if item["id"] == corrected_paragraph["id"])
         if corrected_selected["translation"] != correction:
             raise RuntimeError("The corrected wording was not saved")
-        if corrected_selected["original"] != selected["original"]:
+        if corrected_selected["original"] != corrected_paragraph["original"]:
             raise RuntimeError("Saving a correction changed the original paragraph")
         if corrected.get("source_url") != source_url:
             raise RuntimeError("The original source link changed during translation")
 
         export, _ = request(base_url + route + "/export.md?" + language_query)
         exported = export.decode("utf-8")
-        if selected["id"] not in exported or source_url not in exported:
+        if corrected_paragraph["id"] not in exported or source_url not in exported:
             raise RuntimeError("The bilingual Markdown export is missing paragraph identifiers or its source link")
 
         stop_app(process)
         process = start_app(database, port, environment)
         reopened = json_request(base_url, route + "?" + language_query)
-        reopened_selected = next(item for item in reopened["paragraphs"] if item["id"] == selected["id"])
+        reopened_selected = next(item for item in reopened["paragraphs"] if item["id"] == corrected_paragraph["id"])
         saved_document = next(item for item in json_request(base_url, "/api/documents")
                               if item["id"] == document_id)
         if reopened_selected["translation"] != correction:
@@ -183,7 +199,7 @@ def run(open_browser: bool) -> None:
             raise RuntimeError("The source link changed after reopening")
 
         open_reader(reader_url, open_browser)
-        page, _ = request(base_url + reader_url)
+        page, _ = request(reader_url)
         if b"/static/app.js" not in page or b"/static/style.css" not in page:
             raise RuntimeError("The bilingual reader app page did not load its frontend")
         print(f"Bilingual provider smoke passed for {len(reopened['paragraphs'])} aligned paragraphs.")

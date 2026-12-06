@@ -215,6 +215,8 @@ main { justify-self: center; margin: 0; }
 .bilingual-column-headings { padding: 0 14px 8px; color: var(--muted); font-size: 11px; }
 .bilingual-paragraphs { display: grid; gap: 10px; }
 .bilingual-paragraph { scroll-margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.bilingual-paragraph:focus-visible, .bilingual-paragraph.current { outline: 2px solid #a2cbb7; outline-offset: 2px; }
+.bilingual-paragraph.selected { border-color: #83a991; background: #f6faf5; }
 .bilingual-original, .bilingual-translation { min-width: 0; }
 .bilingual-selection { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font: 11px "IBM Plex Mono", monospace; }
 .bilingual-selection input { accent-color: var(--green); }
@@ -228,4 +230,64 @@ main { justify-self: center; margin: 0; }
   .bilingual-column-headings span:nth-child(2) { display: none; }
   .bilingual-toolbar { align-items: stretch; }
   .bilingual-toolbar select { flex: 1; }
+}
+
+#reading-queue-screen { margin-top: 34px; }
+#reading-queue-screen .result-heading { margin-top: 0; }
+#reading-queue-screen h1 { margin: 8px 0; font-size: 34px; letter-spacing: -1px; }
+.queue-intro { margin: 10px 0 18px; font-size: 13px; }
+.queue-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.queue-toolbar .entry-button, .queue-toolbar .primary { margin: 0; }
+.queue-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.queue-filters label, .queue-field { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+.queue-filters input, .queue-filters select, .queue-field input, .queue-field select, .queue-field textarea { min-width: 0; border: 1px solid #cdd8ca; border-radius: 7px; padding: 8px; background: #fcfdf9; color: var(--ink); font-size: 12px; }
+.queue-filters input { width: 190px; }
+.queue-filters select { min-width: 125px; }
+.queue-layout { display: grid; grid-template-columns: minmax(220px, .72fr) minmax(0, 1.45fr); align-items: start; gap: 15px; }
+.queue-list, .queue-reader { min-width: 0; }
+.queue-list { display: grid; gap: 9px; }
+.queue-item, .queue-reader, .queue-reader-empty { border: 1px solid var(--line); border-radius: 11px; background: white; padding: 14px; }
+.queue-item-heading, .queue-reader-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
+.queue-open-title { padding: 0; border: 0; background: none; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.55; text-align: left; overflow-wrap: anywhere; }
+.queue-open-title:hover { color: var(--green); text-decoration: underline; }
+.queue-status { flex: none; padding: 4px 7px; border-radius: 16px; background: #edf4ec; color: var(--green); font-size: 10px; }
+.queue-status.completed { background: #e7f2ed; }
+.queue-status.snoozed { background: #fff2df; color: #956528; }
+.queue-item-meta { margin: 7px 0 9px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.queue-item .entry-button { margin: 0 6px 7px 0; padding: 7px 9px; }
+.queue-source-link { display: inline-block; color: var(--green); font-size: 11px; text-underline-offset: 2px; }
+.queue-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border-top: 1px solid #edf0e9; margin-top: 9px; padding-top: 10px; }
+.queue-field textarea { grid-column: 1 / -1; resize: vertical; line-height: 1.6; }
+.queue-edit-form > .entry-button { justify-self: start; margin: 0; }
+.queue-reader { position: sticky; top: 10px; }
+.queue-reader-empty { border: 0; padding: 20px 4px; }
+.queue-reader-empty h2 { margin: 8px 0; font-size: 19px; font-weight: 500; }
+.queue-reader-heading h2 { min-width: 0; margin: 0; font-size: 20px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.queue-reader-heading .queue-source-link { flex: none; }
+.queue-reader-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 6px; }
+.queue-reader-actions .primary, .queue-reader-actions .entry-button { margin: 0; padding: 8px 11px; }
+.queue-reader-position { min-height: 18px; margin: 6px 0; color: var(--muted); font-size: 11px; }
+.queue-reader-paragraphs { display: grid; gap: 9px; max-height: 68vh; overflow: auto; margin-top: 10px; padding: 2px; scroll-behavior: smooth; }
+.queue-reader-paragraph { padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: #fff; scroll-margin: 18px; cursor: pointer; }
+.queue-reader-paragraph.active { border-color: #93b59b; background: #f5f9f3; box-shadow: inset 3px 0 #71a17e; }
+.queue-reader-paragraph:focus-visible { outline: 2px solid #71a17e; outline-offset: 2px; }
+.queue-paragraph-id { color: #7f8e81; font: 10px "IBM Plex Mono", monospace; }
+.queue-reader-paragraph p { margin: 7px 0 0; font-size: 13px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.queue-notes { margin-top: 11px; padding: 10px; border-radius: 8px; background: #f7faf5; color: var(--muted); font-size: 11px; }
+.queue-notes summary { cursor: pointer; color: var(--green); }
+.queue-notes p { color: var(--ink); line-height: 1.7; white-space: pre-wrap; }
+#queue-enqueue-dialog { width: min(520px, 92vw); }
+#queue-enqueue-dialog h2 { margin: 3px 0; font-size: 19px; font-weight: 500; }
+#queue-enqueue-form > label { display: block; margin: 12px 0 5px; color: var(--muted); font-size: 11px; }
+#queue-enqueue-form > input, #queue-enqueue-form > textarea, #queue-enqueue-form > select { display: block; width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; color: var(--ink); font-size: 12px; }
+#queue-enqueue-form > textarea { resize: vertical; line-height: 1.6; }
+#queue-enqueue-form .dialog-actions { justify-content: flex-end; }
+@media (max-width: 730px) {
+  .queue-layout { grid-template-columns: 1fr; }
+  .queue-reader { position: static; }
+  .queue-reader-paragraphs { max-height: none; }
+  .queue-filters label { flex: 1 1 130px; }
+  .queue-filters input { width: 100%; }
+  .queue-toolbar { justify-content: flex-start; }
+  #reading-queue-screen .result-heading { align-items: flex-start; }
 }

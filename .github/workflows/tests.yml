@@ -22,6 +22,7 @@ jobs:
       - run: node --check navigator/static/app.js
       - run: node --check navigator/static/concept-map.js
       - run: node --check navigator/static/source-mindmap.js
+      - run: node --check navigator/static/source-glossary.js
       - run: node --test tests/ui_races.cjs
       - run: node scripts/check_ui_test_floor.cjs 20
       - run: python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json

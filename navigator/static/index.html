@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"><link rel="stylesheet" href="/static/source-mindmap.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"><link rel="stylesheet" href="/static/source-mindmap.css"><link rel="stylesheet" href="/static/source-glossary.css"></head>
 <body>
   <aside class="sidebar">
     <a class="brand" href="/"><span class="brand-mark">知</span><span>知径<small>KNOWLEDGE NAVIGATOR</small></span></a>
@@ -15,6 +15,7 @@
     <div id="documents" class="document-list" aria-label="文档范围"></div>
     <div class="concept-source-actions"><button id="concept-map-create" class="entry-button" type="button">从已选资料生成概念图 ↗</button></div>
     <div class="concept-source-actions"><button id="open-source-mindmaps" class="entry-button" type="button">从已选资料绘制主题脑图 ↗</button></div>
+    <div class="concept-source-actions"><button id="build-source-glossary" class="entry-button" type="button">从已选资料构建术语表 ↗</button></div>
     <div class="sidebar-title entry-heading"><h2>可用入口</h2></div>
     <div id="entries" class="entry-list" aria-label="入口白名单"></div>
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
@@ -31,6 +32,13 @@
     <div class="suggestions"><span>试一试</span><button data-query="每周复盘">每周复盘</button><button data-query="知识卡片">知识卡片</button><button data-query="RAG 检索来源">RAG 检索来源</button></div>
     <p id="error" class="error" role="alert" hidden></p>
     <section id="result" aria-live="polite" hidden><div class="result-heading"><h2 id="result-title">检索结果</h2><span id="result-mode" class="tag"></span></div><p id="record-meta" class="muted compact"></p><p id="freshness" class="freshness" hidden></p><div id="record-actions" class="record-actions" hidden><a id="export-md" class="entry-button" download>导出 Markdown</a><a id="export-html" class="entry-button" download>打印版 HTML</a><a id="export-json" class="entry-button" download>导出 JSON</a><button id="save-to-trail" class="entry-button" hidden>保存到阅读路径</button><button id="continue-record" class="entry-button">继续这次研究</button><button id="rerun-record" class="entry-button">按原范围重新检索</button><button id="delete-record" class="danger">删除记录</button></div><p id="answer"></p><div id="retrieval-channels" class="retrieval-channels"></div><button id="show-evidence" class="entry-button" aria-controls="evidence-pane" hidden>查看原文证据</button><div id="recommendations"></div><details class="trace"><summary>查看保存的处理过程</summary><ol id="trace"></ol></details></section>
+    <section id="reading-queue-screen" hidden aria-labelledby="reading-queue-title">
+      <div class="result-heading"><div><div class="eyebrow">PERSONAL READING QUEUE</div><h1 id="reading-queue-title">阅读队列</h1></div><div class="queue-toolbar"><button id="queue-daily" class="primary" type="button">生成今日清单</button><a id="queue-export" class="entry-button" href="/api/reading-queue/export.md" download>导出已读笔记</a></div></div>
+      <p class="muted queue-intro">按优先级、主题和日期安排下一份资料，从上次停下的段落继续。</p>
+      <p id="queue-error" class="error" role="alert" hidden></p>
+      <div class="queue-filters"><label>状态<select id="queue-status-filter"><option value="">全部状态</option><option value="queued">待阅读</option><option value="in_progress">阅读中</option><option value="snoozed">稍后阅读</option><option value="completed">已读</option></select></label><label>主题<input id="queue-topic-filter" type="search" placeholder="筛选主题"></label><label>排序<select id="queue-sort"><option value="priority">优先级</option><option value="due_date">截止日期</option><option value="updated_at">最近更新</option><option value="title">标题</option></select></label></div>
+      <div class="queue-layout"><section id="queue-list" class="queue-list" aria-label="队列资料"></section><section id="queue-reader" class="queue-reader" aria-live="polite"><div class="queue-reader-empty"><span class="eyebrow">NEXT USEFUL ACTION</span><h2>选择一份资料开始阅读</h2><p class="muted">阅读进度会按段落保存，稍后可从原位置继续。</p></div></section></div>
+    </section>
     <section id="trails-screen" hidden aria-labelledby="trails-title">
       <div class="result-heading"><div><div class="eyebrow">READING TRAILS</div><h1 id="trails-title">阅读路径</h1></div><button id="new-trail" class="primary" type="button">新建路径</button></div>
       <p class="muted trail-intro">把检索到的资料排成可完成的阅读步骤，随时从上次进度继续。</p>
@@ -105,7 +113,9 @@
     <div class="dialog-heading"><div><div class="eyebrow">SAVED SOURCE PASSAGE</div><h2 id="source-reader-title">原文片段</h2></div><button id="source-reader-close" class="icon-button" type="button" aria-label="关闭原文阅读器">×</button></div>
     <p id="source-reader-meta" class="muted compact"></p><p id="source-reader-error" class="error" role="alert" hidden></p>
     <label for="source-reader-body">已保存版本的原文</label><textarea id="source-reader-body" rows="18" readonly></textarea>
+    <div class="dialog-actions"><button id="source-reader-bilingual" class="entry-button" type="button">双语阅读此资料</button></div>
   </dialog>
+  <dialog id="queue-enqueue-dialog"><form id="queue-enqueue-form"><div class="dialog-heading"><div><div class="eyebrow">ADD TO READING QUEUE</div><h2>安排阅读</h2></div><button id="queue-enqueue-close" class="icon-button" type="button" aria-label="关闭队列表单">×</button></div><p id="queue-enqueue-title" class="muted compact"></p><input id="queue-enqueue-id" type="hidden"><label for="queue-enqueue-priority">优先级</label><select id="queue-enqueue-priority"><option value="1">1 · 最高</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · 最低</option></select><label for="queue-enqueue-topic">主题</label><input id="queue-enqueue-topic" maxlength="120" placeholder="例如：注意力研究"><label for="queue-enqueue-due">截止日期</label><input id="queue-enqueue-due" type="date"><label for="queue-enqueue-status">状态</label><select id="queue-enqueue-status"><option value="queued">待阅读</option><option value="in_progress">阅读中</option><option value="snoozed">稍后阅读</option><option value="completed">已读</option></select><label for="queue-enqueue-estimate">预计阅读时间（分钟）</label><input id="queue-enqueue-estimate" type="number" min="1" max="480" value="20"><label for="queue-enqueue-notes">个人笔记</label><textarea id="queue-enqueue-notes" rows="3" maxlength="4000" placeholder="读这份资料时想关注什么？"></textarea><p id="queue-enqueue-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button id="queue-enqueue-cancel" type="button" class="entry-button">取消</button><button type="submit" class="primary">加入队列</button></div></form></dialog>
   <dialog id="confirm-dialog"><form method="dialog"><h2>确认操作</h2><p id="confirm-message"></p><div class="dialog-actions"><button value="cancel" class="entry-button">取消</button><button value="confirmed" class="primary" id="confirm-action">确认打开</button></div></form></dialog>
   <dialog id="concept-map-dialog" aria-labelledby="concept-map-dialog-title">
     <div class="dialog-heading"><div><div class="eyebrow">SOURCE-LINKED CONCEPT MAP</div><h2 id="concept-map-dialog-title">阅读概念图</h2></div><button id="close-concept-map" class="icon-button" type="button" aria-label="关闭概念图">×</button></div>
@@ -128,7 +138,31 @@
       <div class="source-mindmap-layout"><svg id="source-mindmap-canvas" class="source-mindmap-stage" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="来源主题脑图" viewBox="0 0 1200 840"></svg><aside id="source-mindmap-evidence" aria-label="主题引文"></aside></div>
     </section>
   </dialog>
+  <dialog id="source-glossary-dialog" aria-labelledby="source-glossary-dialog-title">
+    <form id="source-glossary-form">
+      <div class="dialog-heading"><div><div class="eyebrow">EDIT GLOSSARY ENTRY</div><h2 id="source-glossary-dialog-title">新增术语</h2></div><button id="close-source-glossary-dialog" class="icon-button" type="button" aria-label="关闭术语编辑器">×</button></div>
+      <label for="glossary-term">术语</label><input id="glossary-term" maxlength="160" required placeholder="例如：RAG">
+      <label for="glossary-definition">释义</label><textarea id="glossary-definition" rows="4" maxlength="4000" required placeholder="用来源中的含义解释这个词"></textarea>
+      <label for="glossary-abbreviations">缩写（用逗号或换行分隔）</label><input id="glossary-abbreviations" maxlength="500" placeholder="例如：检索增强生成">
+      <label for="glossary-aliases">别名（用逗号或换行分隔）</label><input id="glossary-aliases" maxlength="500" placeholder="同义表达、其他拼写">
+      <label for="glossary-evidence-source">释义所属来源</label><select id="glossary-evidence-source" required><option value="">选择来源…</option></select>
+      <label for="glossary-evidence-passage">支持释义的原文片段（至少选择一段）</label><select id="glossary-evidence-passage" multiple size="5" aria-describedby="glossary-evidence-help" required></select><p id="glossary-evidence-help" class="muted compact">可选一段或多段；Ctrl / ⌘ 可多选。点击已保存术语表中的证据可回到原文位置。</p>
+      <p id="source-glossary-form-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="delete-source-glossary-entry" type="button" class="danger" hidden>删除术语</button><span></span><div class="source-glossary-form-actions"><button id="cancel-source-glossary-entry" type="button" class="entry-button">取消</button><button id="save-source-glossary-entry" type="submit" class="primary">保存术语</button></div></div>
+    </form>
+  </dialog>
+  <dialog id="source-glossary-create-dialog" aria-labelledby="source-glossary-create-title">
+    <form id="source-glossary-create-form">
+      <div class="dialog-heading"><div><div class="eyebrow">MANUAL GLOSSARY</div><h2 id="source-glossary-create-title">手工新建术语表</h2></div><button id="close-source-glossary-create" class="icon-button" type="button" aria-label="关闭">×</button></div>
+      <label for="source-glossary-title-input">术语表名称</label><input id="source-glossary-title-input" maxlength="120" required placeholder="例如：团队内部缩写">
+      <p class="muted compact">手工术语表无需模型服务。至少关联一份来源；每个释义可添加可点击的原文证据。</p>
+      <fieldset><legend>关联来源（至少选择一份）</legend><div id="source-glossary-create-sources" class="source-glossary-create-sources"></div></fieldset>
+      <p id="source-glossary-create-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel-source-glossary-create" type="button" class="entry-button">取消</button><button id="save-source-glossary-create" type="submit" class="primary">创建空术语表</button></div>
+    </form>
+  </dialog>
   <script src="/static/app.js" defer></script>
   <script src="/static/concept-map.js" defer></script>
   <script src="/static/source-mindmap.js" defer></script>
+  <script src="/static/source-glossary.js" defer></script>
 </body></html>
