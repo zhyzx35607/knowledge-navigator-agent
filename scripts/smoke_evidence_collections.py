@@ -16,7 +16,6 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
-
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "examples" / "evidence_collections"
 SOURCES = (

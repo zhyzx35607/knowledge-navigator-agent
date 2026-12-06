@@ -21,7 +21,7 @@
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">YOUR PERSONAL RESEARCH DESK</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
@@ -80,6 +80,44 @@
       <label class="evidence-source-filter" for="evidence-collection-filter">来源筛选<select id="evidence-collection-filter"><option value="all">全部来源</option></select></label>
       <div class="quote-board-layout"><section class="quote-board-library" aria-labelledby="evidence-collection-list-title"><h2 id="evidence-collection-list-title">我的资料夹</h2><div id="evidence-collection-list"></div></section><section id="evidence-collection-detail" class="quote-board-detail" aria-live="polite" hidden></section></div>
     </section>
+    <section id="bilingual-screen" hidden aria-labelledby="bilingual-title">
+      <div class="bilingual-heading">
+        <div><div class="eyebrow">双语对照阅读</div><h1 id="bilingual-title">双语阅读</h1><p id="bilingual-source-meta" class="muted compact"></p></div>
+        <div class="bilingual-heading-actions"><a id="bilingual-source-link" class="entry-button" target="_blank" rel="noopener">打开原始资料 ↗</a><a id="bilingual-export" class="entry-button" download>导出双语 Markdown</a><button id="close-bilingual" class="entry-button" type="button">返回知识导航</button></div>
+      </div>
+      <div class="bilingual-toolbar">
+        <label for="bilingual-language">目标语言</label>
+        <select id="bilingual-language" aria-label="选择目标语言">
+          <option value="Chinese">中文</option><option value="English">English</option><option value="French">Français</option>
+          <option value="Spanish">Español</option><option value="Japanese">日本語</option><option value="German">Deutsch</option>
+          <option value="Korean">한국어</option><option value="Portuguese">Português</option><option value="Italian">Italiano</option>
+        </select>
+        <button id="translate-selected" class="primary" type="button">翻译选中段落</button>
+        <button id="translate-all" class="entry-button" type="button">翻译全文</button>
+      </div>
+      <p id="bilingual-status" class="bilingual-status" role="status" aria-live="polite"></p>
+      <div class="bilingual-column-headings" aria-hidden="true"><span>原文 · 只读</span><span id="bilingual-target-heading">译文</span></div>
+      <div id="bilingual-paragraphs" class="bilingual-paragraphs" aria-label="按段落对齐的原文和译文"></div>
+    </section>
+    <section id="source-glossaries-screen" hidden aria-labelledby="source-glossaries-title">
+      <div class="result-heading"><div><div class="eyebrow">来源术语表</div><h1 id="source-glossaries-title">阅读术语表</h1></div><div class="source-glossary-toolbar"><a id="source-glossary-export-md" class="entry-button" download hidden>导出 Markdown</a><a id="source-glossary-export-csv" class="entry-button" download hidden>导出 CSV</a></div></div>
+      <p class="muted source-glossary-intro">按字母浏览并搜索术语、缩写和别名。每个释义都可以修改，原文证据保留其来源。</p>
+      <p id="source-glossary-error" class="error" role="alert" hidden></p><p id="source-glossary-status" class="source-glossary-status" role="status" aria-live="polite"></p>
+      <div class="source-glossary-layout">
+        <section class="source-glossary-library" aria-labelledby="source-glossary-library-title">
+          <div class="source-glossary-section-heading"><h2 id="source-glossary-library-title">我的术语表</h2><button id="new-source-glossary" class="entry-button" type="button">手工新建</button></div>
+          <label class="source-glossary-picker-label" for="source-glossary-picker">打开已保存术语表</label><select id="source-glossary-picker"><option value="">正在载入…</option></select>
+          <div id="source-glossary-list" class="source-glossary-list"></div>
+        </section>
+        <section id="source-glossary-detail" class="source-glossary-detail" aria-live="polite" hidden>
+          <div class="source-glossary-detail-heading"><div><h2 id="source-glossary-name"></h2><p id="source-glossary-meta" class="muted compact"></p></div><button id="add-glossary-entry" class="primary" type="button">＋ 新增术语</button></div>
+          <label for="source-glossary-search" class="source-glossary-search-label">搜索术语、缩写、别名和释义</label><input id="source-glossary-search" type="search" placeholder="输入术语或别名…">
+          <div id="source-glossary-entries" class="source-glossary-entries"></div>
+          <p id="source-glossary-empty" class="muted compact" hidden>术语表还是空的。可手动新增术语，或从左侧已选资料生成。</p>
+        </section>
+        <section id="source-glossary-welcome" class="source-glossary-welcome"><h2>把陌生词语放回来源中理解</h2><p>选中左侧资料后点“从已选资料构建术语表”，按当前配置的模型生成带原文证据的释义；也可以手工新建，不需要模型服务。</p></section>
+      </div>
+    </section>
     <section id="workspace" hidden><div class="result-heading"><h2 id="workspace-title"></h2><span class="tag">入口工作台</span></div><p id="workspace-description"></p><div id="workspace-docs" class="citations"></div></section>
     <section id="welcome" class="welcome"><span class="line-icon">⌁</span><div><h2>答案从你的文档开始</h2><p>检索结果会显示原文片段、文档版本和可用入口。<br>默认使用真实本地检索，不生成模拟 AI 回答。</p></div></section>
     <section class="history-section"><div class="result-heading"><h2>研究记录</h2><span id="history-count" class="muted compact"></span></div><p class="muted compact">自动保存在本机。打开记录会复核引用是否过期。</p><div id="history-list" class="history-list"></div></section>
@@ -110,7 +148,7 @@
   </dialog>
   <dialog id="save-quote-dialog"><form id="save-quote-form"><div class="dialog-heading"><h2>保存原文引句</h2><button type="button" id="close-save-quote" class="icon-button" aria-label="关闭保存引文">×</button></div><blockquote id="save-quote-preview"></blockquote><p id="save-quote-source" class="muted compact"></p><label for="save-quote-board">保存到引文板</label><select id="save-quote-board" required></select><input id="save-quote-new-board" maxlength="120" placeholder="输入新引文板主题" hidden><label for="save-quote-annotation">个人注释</label><textarea id="save-quote-annotation" rows="3" maxlength="1000" placeholder="这段引文为什么重要？"></textarea><label for="save-quote-tags">标签</label><input id="save-quote-tags" maxlength="300" placeholder="用逗号分隔，例如：检索, 设计"><p id="save-quote-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-save-quote" class="entry-button">取消</button><button type="submit" class="primary">保存引文</button></div></form></dialog>
   <dialog id="source-reader-dialog" class="source-reader-dialog" aria-labelledby="source-reader-title">
-    <div class="dialog-heading"><div><div class="eyebrow">SAVED SOURCE PASSAGE</div><h2 id="source-reader-title">原文片段</h2></div><button id="source-reader-close" class="icon-button" type="button" aria-label="关闭原文阅读器">×</button></div>
+    <div class="dialog-heading"><div><div class="eyebrow">已保存的原文</div><h2 id="source-reader-title">原文片段</h2></div><button id="source-reader-close" class="icon-button" type="button" aria-label="关闭原文阅读器">×</button></div>
     <p id="source-reader-meta" class="muted compact"></p><p id="source-reader-error" class="error" role="alert" hidden></p>
     <label for="source-reader-body">已保存版本的原文</label><textarea id="source-reader-body" rows="18" readonly></textarea>
     <div class="dialog-actions"><button id="source-reader-bilingual" class="entry-button" type="button">双语阅读此资料</button></div>

@@ -12,10 +12,28 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from knowledge_navigator_agent.bilingual_reader import BilingualReader, TranslationFailure
+
+from knowledge_navigator_agent.bilingual_reader import (
+    BilingualReader,
+    TranslationFailure,
+)
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
-from knowledge_navigator_agent.evidence_collections import EvidenceCollections, create_router as create_evidence_collection_router
-from knowledge_navigator_agent.source_mindmap import SourceMindmaps, create_router as create_source_mindmap_router
+from knowledge_navigator_agent.evidence_collections import EvidenceCollections
+from knowledge_navigator_agent.evidence_collections import (
+    create_router as create_evidence_collection_router,
+)
+from knowledge_navigator_agent.reading_queue import ReadingQueue
+from knowledge_navigator_agent.reading_queue import (
+    create_router as create_reading_queue_router,
+)
+from knowledge_navigator_agent.source_glossary import Glossaries
+from knowledge_navigator_agent.source_glossary import (
+    create_router as create_source_glossary_router,
+)
+from knowledge_navigator_agent.source_mindmap import SourceMindmaps
+from knowledge_navigator_agent.source_mindmap import (
+    create_router as create_source_mindmap_router,
+)
 
 from .agent import AgentFailure, run_agent
 from .exporting import tree_export
@@ -170,6 +188,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     flashcards = Flashcards(store)
     quote_boards = QuoteBoards(store)
     evidence_collections = EvidenceCollections(store)
+    reading_queue = ReadingQueue(store)
     concept_maps = ConceptMaps(store)
     source_mindmaps = SourceMindmaps(store)
     source_glossaries = Glossaries(store)
@@ -185,6 +204,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         flashcards.initialize()
         quote_boards.initialize()
         evidence_collections.initialize()
+        reading_queue.initialize()
         concept_maps.initialize()
         source_mindmaps.initialize()
         source_glossaries.initialize()
@@ -195,12 +215,14 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.flashcards = flashcards
     app.state.quote_boards = quote_boards
     app.state.evidence_collections = evidence_collections
+    app.state.reading_queue = reading_queue
     app.state.concept_maps = concept_maps
     app.state.source_mindmaps = source_mindmaps
     app.state.source_glossaries = source_glossaries
     app.include_router(create_router(store, model, concept_maps))
     app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
+    app.include_router(create_source_glossary_router(store, model, source_glossaries))
     app.include_router(create_evidence_collection_router(store, evidence_collections))
 
     @app.get("/api/quote-boards")
