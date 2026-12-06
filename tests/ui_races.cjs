@@ -21,8 +21,10 @@ function harness() {
   const elements = new Map(), pending = new Map();
   const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
   const context = vm.createContext({
-    document: { querySelector: element, querySelectorAll: () => [], createElement: tag => new Element(tag) },
+    document: { querySelector: element, querySelectorAll: () => [], createElement: tag => new Element(tag),
+      createTextNode: text => Object.assign(new Element('#text'), { textContent: text }) },
     location: { pathname: '/' }, __NAVIGATOR_TEST__: true, console,
+    URLSearchParams,
     getComputedStyle: () => ({ lineHeight: '20px' }),
     fetch: (url) => {
       if (url === '/api/research') return Promise.resolve({ ok: true, status: 200, json: async () => [] });
@@ -82,6 +84,25 @@ test('source passage reader selects the exact Unicode code-point span', async ()
   assert.equal(element('#source-reader-body').value.slice(...element('#source-reader-body').selection), 'BC');
   assert.equal(element('#source-reader-meta').textContent, '版本 1 · 字符 2–4 · source:v1:1');
   assert.equal(element('#source-reader-dialog').open, true);
+});
+
+test('opening a saved excerpt returns to the exact highlighted source passage', async () => {
+  const { context, element, pending } = harness();
+  context.collection = { id: 'folder', name: '主题', excerpts: [{ id: 'excerpt', document_id: 'source',
+    title: 'Unicode source', version: 2, start: 3, end: 7, quote: '目标摘录', note: '写作线索' }] };
+  vm.runInContext('renderEvidenceCollection(collection)', context);
+  const card = element('#evidence-collection-detail').children[1];
+  const locate = card.children[2].children[2].children[3];
+  locate.onclick();
+  await tick();
+  pending.get('/api/documents/source/versions')([{ version: 2 }]);
+  await tick();
+  pending.get('/api/documents/source/versions/2')({ title: 'Unicode source', version: 2, body: 'AA🧭目标摘录ZZ' });
+  await tick();
+  const highlighted = element('#reading-body').children.find(child => child.tagName === 'mark');
+  assert.equal(highlighted.textContent, '目标摘录');
+  assert.equal(highlighted.scrolledIntoView, true);
+  assert.match(element('#reading-status').textContent, /已定位/);
 });
 
 test('dropping files opens the import review with every filename', () => {

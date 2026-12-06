@@ -1,8 +1,6 @@
 # 知径 · Knowledge Navigator v2.0
 
-[![Tests](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml)
-
-> **English Summary**: A local-first knowledge research workbench built with FastAPI and SQLite FTS5/BM25, optional real embedding RRF, a scoped entity graph, multi-format import, hierarchical citations, cross-document conflict detection, sentence-level citation verification, and a bounded four-level research tree.
+[![自动化测试](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml)
 
 把 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料导入本机知识库，按集合隔离检索范围，使用 BM25 与确定性实体共现图谱融合召回，保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。可配置真实 embedding 与模型服务，无配置时不生成模拟向量。
 
@@ -41,7 +39,8 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 8. 打开“阅读路径”，完成第一步后重启应用。再次打开该路径，点“继续阅读”会打开下一份未完成文档。点“导出 Markdown”可下载包含步骤、完成状态、问题、笔记和原文链接的阅读包。
 9. 打开一条阅读路径并点“生成复习卡”，路径中的问题会生成可编辑的问题、答案和原文卡片。打开“闪卡复习”，翻面核对支持段落，再选“再来一次 / 有点难 / 记得 / 很容易”；进度和下次复习时间会保存在本地数据库。可导出 Markdown 或 CSV，卡片会链接回资料与阅读步骤。
 10. 在检索结果的“原文证据”里点“保存到引文板”，选择或新建主题，并添加注释和标签。引文板支持调整顺序、识别重复引文，并导出带原文位置、上下文、来源链接和来源索引的 Markdown 学习包；该 Markdown 可直接打印为 PDF。
-11. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
+11. 点资料旁的“阅读”，选中一段文字后点“收藏选中文字”，新建或选择主题资料夹并补充个人理解。打开“主题资料夹”后可按来源筛选、编辑笔记、调整顺序；点“回到原文”会高亮保存版本中的原句。资料夹可跨来源整理，并导出清楚区分原文与个人笔记、附来源链接的 Markdown。`examples/evidence_collections/` 提供两份原创示例资料。
+12. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
 
 使用配置的真实模型服务完整演练主题脑图，包括核对来源链接、保存后重开和检查 SVG / Markdown 导出：
 
@@ -69,7 +68,20 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 - 搜索命中、未命中、模型/向量服务失败都保存服务器实际结果；客户端不能直接伪造研究快照。历史保存 query、实际 scope、引用、回答及公开动作摘要，不保存模型隐藏思维、API Key 或原始上游错误。
 - 读取和导出历史时，在当前数据库快照中比对版本、哈希与原文。历史回答不会自动更新；任何旧引用都逐项标记过期。文档删除不删除研究记录。
 
-主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/evidence-collections`、`/api/evidence-collections/{id}/excerpts`、`/api/evidence-collections/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+
+## 摘录资料夹
+
+摘录资料夹面向阅读中的选文整理：选中文字后保存原文、文档版本、字符位置和上下文，再添加自己的理解。资料夹可以收纳不同来源的摘录，按来源筛选、改写笔记和调整摘录顺序；每条摘录都带可返回已保存原文位置的链接。Markdown 导出分别标记“原文摘录”和“个人笔记”，保留来源链接，便于写作时回查证据。
+
+使用两份原创资料实际演练阅读、收藏、重排、修改笔记、刷新后重开及导出：先在一个终端启动隔离数据库，再在另一个终端运行烟测。导出文件保存在 `.tmp/evidence-collection-pack.md`。
+
+```bash
+KNOWLEDGE_DB=.tmp/evidence-collections-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+python3 scripts/smoke_evidence_collections.py
+```
+
+烟测会从 `examples/evidence_collections/` 的两份资料分别选取一段原文，保存到同一资料夹，修改笔记并重排；重新读取资料夹后核对保存结果，再打开摘录链接验证版本和字符位置，最后检查 Markdown 中的原文、笔记与来源链接。脚本通过运行中的本地应用 HTTP API 执行，不调用外部模型。
 
 可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `/tmp/study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。
 
