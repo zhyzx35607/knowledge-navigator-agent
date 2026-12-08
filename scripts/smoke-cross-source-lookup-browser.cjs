@@ -2,6 +2,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const path = require("node:path");
 
 function fail(message) {
   throw new Error(message);
@@ -59,7 +60,9 @@ async function openResult(page, title) {
 async function run(baseUrl, fixturePath) {
   let playwright;
   try {
-    playwright = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+    const modulePath = process.env.PLAYWRIGHT_MODULE || "playwright-core";
+    const resolvedModule = modulePath.startsWith(".") ? path.resolve(process.cwd(), modulePath) : modulePath;
+    playwright = require(resolvedModule);
   } catch (error) {
     fail(`无法载入 Playwright 模块；请设置 PLAYWRIGHT_MODULE 指向 playwright-core：${error.message}`);
   }

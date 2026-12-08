@@ -72,7 +72,7 @@ def start_app(database: Path, port: int) -> subprocess.Popen:
         stderr=subprocess.DEVNULL,
     )
     base_url = f"http://127.0.0.1:{port}"
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError("Uvicorn 在健康检查通过前退出")
@@ -83,8 +83,12 @@ def start_app(database: Path, port: int) -> subprocess.Popen:
         except (OSError, RuntimeError, ValueError):
             time.sleep(0.2)
     process.terminate()
-    process.wait(timeout=10)
-    raise RuntimeError("等待应用健康检查超时")
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=10)
+    raise RuntimeError("等待应用健康检查超时（60 秒）")
 
 
 def stop_app(process: subprocess.Popen | None) -> None:
