@@ -1520,7 +1520,8 @@ function renderReadingNotes(items = readingNotes) {
     quote.setAttribute('aria-label', `回到《${item.document_title}》中的这段原文`);
     quote.onclick = () => openReadingNote(item).catch(error => showError(error, '#reading-notes-error'));
     heading.append(quote);
-    const paragraph = item.paragraph_id ? ` · ${item.paragraph_id.replace(/^p/, '第 ')} 段` : '';
+    const paragraphNumber = item.paragraph_id ? Number.parseInt(item.paragraph_id.slice(1), 10) : NaN;
+    const paragraph = Number.isInteger(paragraphNumber) ? ` · 第 ${paragraphNumber} 段` : '';
     const position = item.start !== null && item.start !== undefined
       ? ` · 字符 ${item.start}–${item.end}` : '';
     const changed = item.location_updated ? ' · 已在更新后的原文中核对' : '';
@@ -1591,7 +1592,7 @@ async function openReadingNote(item) {
     version = Number(versions[0]?.version);
   }
   const evidence = item.location_valid ? {
-    version, start: item.start, end: item.end, quote: item.quote,
+    version, paragraph_id: item.paragraph_id, start: item.start, end: item.end, quote: item.quote,
   } : {
     version: Number.isInteger(version) && version > 0 ? version : Number(source?.version),
     location_valid: false,
@@ -2134,13 +2135,17 @@ async function initialize() {
     const documentId = parameters.get('document_id');
     const readingLink = documentId && parameters.get('read') === '1';
     const passageLink = documentId && parameters.has('version') && parameters.has('start') && parameters.has('end');
+    const paragraphLink = documentId && parameters.has('paragraph_id');
     if (readingLink) {
       await openDocumentReader(documentId, passageLink ? {
         version: Number(parameters.get('version')),
         start: Number(parameters.get('start')),
         end: Number(parameters.get('end')),
         citation_id: parameters.get('citation_id') || '',
-      } : parameters.get('location_valid') === '0' ? { location_valid: false } : null);
+      } : parameters.get('location_valid') === '0' ? { location_valid: false } : paragraphLink ? {
+        version: parameters.has('version') ? Number(parameters.get('version')) : undefined,
+        paragraph_id: parameters.get('paragraph_id'),
+      } : null);
     } else if (passageLink) {
       await openSourcePassage(documentId, {
         version: Number(parameters.get('version')),
@@ -2212,6 +2217,25 @@ async function openSourcePassage(documentId, evidence) {
   }
 }
 
+function appendReadingParagraphs(body, sourceText, targetParagraphId) {
+  const parts = sourceText.split(/(\r?\n(?:[ \t]*\r?\n)+)/);
+  let paragraphNumber = 0;
+  let target = null;
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index];
+    if (index % 2 === 1 || !part.trim()) {
+      body.append(document.createTextNode(part));
+      continue;
+    }
+    paragraphNumber += 1;
+    const paragraphId = `p${String(paragraphNumber).padStart(4, '0')}`;
+    const paragraph = node('span', part, paragraphId === targetParagraphId ? 'reading-highlight' : '');
+    body.append(paragraph);
+    if (paragraphId === targetParagraphId) target = paragraph;
+  }
+  return target;
+}
+
 async function openDocumentReader(documentId, evidence = null) {
   const reader = $('#reading-dialog'), body = $('#reading-body');
   const revision = (Number(reader.dataset.revision) || 0) + 1;
@@ -2233,18 +2257,28 @@ async function openDocumentReader(documentId, evidence = null) {
     $('#reading-meta').textContent = `版本 ${source.version} · ${Array.from(source.body).length} 字`;
     const characters = Array.from(source.body);
     const start = evidence?.start, end = evidence?.end;
-    const quotedTextMatches = !evidence?.quote || characters.slice(start, end).join('') === evidence.quote;
+    const hasCharacterRange = Number.isInteger(start) && Number.isInteger(end);
+    const quotedTextMatches = !evidence?.quote || (hasCharacterRange && characters.slice(start, end).join('') === evidence.quote);
     const digestMatches = !evidence?.source_digest || evidence.source_digest === source.digest;
-    const locationValid = evidence?.location_valid !== false && digestMatches && quotedTextMatches;
-    if (locationValid && Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= characters.length) {
+    const locationValid = evidence?.location_valid !== false && digestMatches;
+    if (locationValid && hasCharacterRange && quotedTextMatches && start >= 0 && end > start && end <= characters.length) {
       body.append(document.createTextNode(characters.slice(0, start).join('')));
       const mark = node('mark', characters.slice(start, end).join(''), 'reading-highlight');
       body.append(mark, document.createTextNode(characters.slice(end).join('')));
       $('#reading-status').textContent = '已定位到摘录原文。';
       mark.scrollIntoView({ block: 'center' });
+    } else if (locationValid && !hasCharacterRange && evidence?.paragraph_id) {
+      const paragraph = appendReadingParagraphs(body, source.body, evidence.paragraph_id);
+      if (paragraph) {
+        $('#reading-status').textContent = '已回到摘录所在段落。';
+        paragraph.scrollIntoView({ block: 'center' });
+      } else {
+        body.textContent = source.body;
+        $('#reading-status').textContent = '原文段落位置已失效，已保留摘录；请重新查找，不会跳到其他段落。';
+      }
     } else {
       body.textContent = source.body;
-      $('#reading-status').textContent = evidence && (Number.isInteger(start) || evidence.location_valid === false)
+      $('#reading-status').textContent = evidence && (hasCharacterRange || evidence.paragraph_id || evidence.location_valid === false)
         ? '原文位置已失效，已保留摘录；请重新查找，不会跳到其他段落。'
         : '选中原文中的文字，再点击“写读书笔记”或“收藏选中文字”。';
     }

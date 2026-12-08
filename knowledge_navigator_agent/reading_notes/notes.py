@@ -203,7 +203,8 @@ class ReadingNotes:
 
         # The stored offset is only trusted if it still points to the exact excerpt.
         if (row["start"] is not None and row["end"] is not None
-                and body[row["start"]:row["end"]] == row["quote"]):
+                and body[row["start"]:row["end"]] == row["quote"]
+                and cls._context_matches(body, row["start"], row)):
             paragraph_id = cls._paragraph_at(body, row["start"])
             return {"location_valid": True, "location_updated": True,
                     "paragraph_id": paragraph_id, "start": row["start"], "end": row["end"]}

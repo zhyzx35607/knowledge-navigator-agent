@@ -85,3 +85,42 @@ def test_reading_notes_filter_reopen_reanchor_export_and_delete(tmp_path):
         assert "### 我的旁注" in exported.text and restored["note"] in exported.text
         assert "Field journal" in exported.text
         assert "Archive guide" not in exported.text
+
+
+def test_reading_note_reanchors_duplicate_quote_by_saved_context(tmp_path):
+    database = tmp_path / "reading-notes-reanchor.sqlite3"
+    quote = "A sentence worth remembering."
+    before = "A" * 110
+    after = "B" * 110
+    original_body = before + quote + after
+
+    with TestClient(create_app(database)) as client:
+        source = client.post("/api/documents", json={
+            "title": "Field notes", "body": original_body,
+        }).json()
+        start = len(before)
+        saved = client.post("/api/reading-notes", json={
+            "document_id": source["id"],
+            "quote": quote,
+            "note": "Keep the surrounding context with this excerpt.",
+            "source_version": source["version"],
+            "source_digest": source["digest"],
+            "start": start,
+            "end": start + len(quote),
+        })
+        assert saved.status_code == 201, saved.text
+
+        updated_body = "C" * len(before) + quote + "\n\n" + before + quote + after
+        changed = client.put(f"/api/documents/{source['id']}", json={
+            "title": "Field notes", "body": updated_body, "entry_ids": [],
+        })
+        assert changed.status_code == 200
+
+        restored = client.get(f"/api/reading-notes/{saved.json()['id']}").json()
+        moved_start = updated_body.rfind(quote)
+        assert restored["location_valid"] is True
+        assert restored["location_updated"] is True
+        assert restored["start"] == moved_start
+        assert restored["end"] == moved_start + len(quote)
+        location = parse_qs(urlsplit(restored["reader_url"]).query)
+        assert location["start"] == [str(moved_start)]
