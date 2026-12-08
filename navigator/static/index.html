@@ -21,7 +21,7 @@
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">YOUR PERSONAL RESEARCH DESK</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
@@ -79,6 +79,13 @@
       <p id="evidence-collection-error" class="error" role="alert" hidden></p>
       <label class="evidence-source-filter" for="evidence-collection-filter">来源筛选<select id="evidence-collection-filter"><option value="all">全部来源</option></select></label>
       <div class="quote-board-layout"><section class="quote-board-library" aria-labelledby="evidence-collection-list-title"><h2 id="evidence-collection-list-title">我的资料夹</h2><div id="evidence-collection-list"></div></section><section id="evidence-collection-detail" class="quote-board-detail" aria-live="polite" hidden></section></div>
+    </section>
+    <section id="reading-notes-screen" hidden aria-labelledby="reading-notes-title">
+      <div class="result-heading"><div><div class="eyebrow">阅读摘录与个人旁注</div><h1 id="reading-notes-title">读书笔记</h1></div><a id="reading-notes-export" class="entry-button" href="/api/reading-notes/export.md" download>导出 Markdown</a></div>
+      <p class="muted evidence-collection-intro">阅读时保存原文和自己的理解；点开摘录可回到来源位置，来源更新后失效的定位会明确提示。</p>
+      <p id="reading-notes-error" class="error" role="alert" hidden></p>
+      <div class="evidence-source-filter"><label for="reading-notes-source">来源筛选</label><select id="reading-notes-source"><option value="all">全部来源</option></select><label for="reading-notes-search">关键词</label><input id="reading-notes-search" type="search" placeholder="搜索原文、旁注或来源" autocomplete="off"></div>
+      <div id="reading-notes-list" aria-live="polite"></div>
     </section>
     <section id="bilingual-screen" hidden aria-labelledby="bilingual-title">
       <div class="bilingual-heading">
@@ -146,7 +153,7 @@
     <div class="reading-layout">
       <section class="reading-main" aria-label="资料原文">
         <div id="reading-body" class="reading-body" tabindex="0"></div>
-        <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料或添加到主题资料夹。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="primary" type="button">收藏选中文字</button></div></div>
+        <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料、收藏摘录或写读书笔记。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="entry-button" type="button">收藏选中文字</button><button id="save-reading-note" class="primary" type="button">写读书笔记</button></div></div>
       </section>
       <aside id="cross-source-panel" class="cross-source-panel" aria-label="跨资料查找" hidden>
         <div class="cross-source-heading"><h3>在其他资料中查找</h3><button id="cross-source-close" class="edit-doc" type="button">收起</button></div>
@@ -165,6 +172,15 @@
         <div id="cross-source-results" class="cross-source-results" aria-live="polite"></div>
       </aside>
     </div>
+  </dialog>
+  <dialog id="reading-note-dialog" aria-labelledby="reading-note-title">
+    <form id="reading-note-form">
+      <div class="dialog-heading"><h2 id="reading-note-title">写读书笔记</h2><button id="close-reading-note" type="button" class="icon-button" aria-label="关闭读书笔记">×</button></div>
+      <blockquote id="reading-note-preview"></blockquote><p id="reading-note-source" class="muted compact"></p>
+      <label for="reading-note-text">我的想法</label><textarea id="reading-note-text" rows="4" maxlength="4000" required placeholder="写下你对这段原文的理解"></textarea>
+      <p id="reading-note-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel-reading-note" type="button" class="entry-button">取消</button><button id="save-reading-note-submit" type="submit" class="primary">保存笔记</button></div>
+    </form>
   </dialog>
   <dialog id="save-quote-dialog"><form id="save-quote-form"><div class="dialog-heading"><h2>保存原文引句</h2><button type="button" id="close-save-quote" class="icon-button" aria-label="关闭保存引文">×</button></div><blockquote id="save-quote-preview"></blockquote><p id="save-quote-source" class="muted compact"></p><label for="save-quote-board">保存到引文板</label><select id="save-quote-board" required></select><input id="save-quote-new-board" maxlength="120" placeholder="输入新引文板主题" hidden><label for="save-quote-annotation">个人注释</label><textarea id="save-quote-annotation" rows="3" maxlength="1000" placeholder="这段引文为什么重要？"></textarea><label for="save-quote-tags">标签</label><input id="save-quote-tags" maxlength="300" placeholder="用逗号分隔，例如：检索, 设计"><p id="save-quote-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-save-quote" class="entry-button">取消</button><button type="submit" class="primary">保存引文</button></div></form></dialog>
   <dialog id="source-reader-dialog" class="source-reader-dialog" aria-labelledby="source-reader-title">

@@ -2,7 +2,7 @@
 
 [![自动化测试](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml)
 
-把 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料导入本机知识库，按集合隔离检索范围，使用 BM25 与确定性实体共现图谱融合召回，保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。可配置真实 embedding 与模型服务，无配置时不生成模拟向量。
+把 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料导入本机知识库，按集合隔离检索范围，使用 BM25 与确定性实体共现图谱融合召回，保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。阅读时可摘录原文、写下个人想法，在项目的读书笔记页回看并导出带出处的 Markdown。可配置真实向量嵌入与模型服务；未配置时不生成模拟向量。
 
 技术栈：Python 3.11+、FastAPI、SQLite、原生 HTML/CSS/JavaScript。新增代码 MIT，来源协议适配文件保留 Mulan PSL v2。
 
@@ -32,7 +32,7 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 1. 左侧“管理”创建“研究方法”集合，选择该集合。
 2. 点“导入 TXT / MD”，选择 `examples/研究方法.md` 和 `examples/验收清单.txt`；也可以拖到左侧导入区域。确认整批文件与目标集合后导入。
 3. 搜索“研究闭环”。查看真实原文、版本、SHA256、动作耗时；研究记录自动保存。
-4. 点“继续这次研究”，输入“有哪些步骤”。本地模式使用上一轮问题补全关键词；Agent 模式会收到有界公开上下文。后端将文档和入口范围与上一轮取交集。
+4. 点“继续这次研究”，输入“有哪些步骤”。本地模式使用上一轮问题补全关键词；智能体模式会收到有界公开上下文。后端将文档和入口范围与上一轮取交集。
 5. 编辑“研究方法.md”并保存。旧研究仍保留原文，重新打开显示“文档已更新 / 引用已过期”；过期父记录不能继续注入旧证据。
 6. 导出 Markdown 或 JSON；导出会再次复核引用。按原范围重新检索生成新记录，旧记录不会被覆盖。可以单独删除研究记录。
 7. 首次启动自带四份合成示例文档（周复盘、学习卡片、周末项目、知识检索），无需先导入资料。选择“本地检索”和“关键词 BM25”，搜索“每周复盘 学习 知识卡片 RAG 检索 验收”，在结果中点“保存到阅读路径”，给路径命名、调整资料顺序，为每一步写下问题和可选阅读笔记。
@@ -86,7 +86,7 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 
 主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/evidence-collections`、`/api/evidence-collections/{id}/excerpts`、`/api/evidence-collections/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
 
-## 摘录资料夹
+## 主题资料夹
 
 摘录资料夹面向阅读中的选文整理：选中文字后保存原文、文档版本、字符位置和上下文，再添加自己的理解。资料夹可以收纳不同来源的摘录，按来源筛选、改写笔记和调整摘录顺序；每条摘录都带可返回已保存原文位置的链接。Markdown 导出分别标记“原文摘录”和“个人笔记”，保留来源链接，便于写作时回查证据。
 
@@ -101,6 +101,18 @@ python3 scripts/smoke_evidence_collections.py
 
 烟测会从 `examples/evidence_collections/` 的两份资料分别选取一段原文，保存到同一资料夹，修改笔记并重排；重新读取资料夹后核对保存结果，再打开摘录链接验证版本和字符位置，最后检查 Markdown 中区分的原文、笔记与来源链接。脚本通过运行中的本地应用 HTTP API 执行。
 
+## 阅读笔记
+
+阅读笔记适合边读边摘录：在资料的“阅读”视图中选中原文，点“写读书笔记”，在“我的想法”中写下旁注并保存。每条笔记会保留来源、摘录和原文位置；打开“读书笔记”页后可按来源筛选、按关键词搜索，点击摘录回到对应阅读位置，也可以编辑或删除旁注。来源内容更新后若旧位置无法核实，摘录和旁注仍会保留，页面会提示定位失效，不会把笔记带到别的段落。
+
+启动应用后，导入 `examples/reading_notes/` 中的两份原创资料：社区雨量观察和地方档案数字化。分别打开资料并选中一段文字，保存两条不同的旁注；进入“读书笔记”页，按来源筛选，再用旁注中的词搜索。点击摘录回看原文位置，编辑一条旁注并刷新页面确认保存；删除另一条后下载 Markdown，检查引用、个人想法和出处各自清楚标记，且已删除记录不在导出文件中。
+
+自动化工作流测试会验证来源和关键词筛选、笔记编辑与重开、原文位置链接、来源变化后的摘录保留，以及删除记录不进入 Markdown 导出：
+
+```bash
+python3 -m pytest -q tests/test_reading_notes_workflow.py
+```
+
 ## 跨资料查找原文
 
 阅读任一资料时选中术语或短句，点“在其他资料中查找”，即可在侧栏查看其他来源中的精确原文及其前后文；可另外开启关键词检索，结果仍是来源原文片段，不会改写成模型结论。当前来源默认排除。范围可按左侧已勾选的项目入口筛选（只勾选一个入口即可限制到该项目），或限定到指定知识集合。点结果会在对应资料的阅读器中定位并高亮命中位置；点“返回原资料”后会恢复此前阅读位置。
@@ -113,15 +125,15 @@ python3 scripts/smoke_evidence_collections.py
 python3 scripts/smoke-cross-source-lookup.py
 ```
 
-需要验证真实阅读器交互时，先安装 Playwright Core 和 Chromium，再用 `--browser` 运行完整冒烟。脚本会沿用上面实际导入的资料，在 Chromium 中打开当前资料、选中“证据链”、查找其他来源、验证项目入口和集合筛选、点击原文高亮，并检查返回后的阅读位置及无结果时修改查询词重试。
+需要验证真实阅读器交互时，先安装 Playwright Core 和 Chromium，再用 `--browser` 运行完整冒烟。脚本会沿用上面实际导入的资料，在 Chromium 中打开当前资料、选中“证据链”、查找其他来源、验证项目入口和集合筛选、点击原文高亮，并检查返回后的阅读位置及无结果时修改查询词重试。依赖和浏览器文件都保存在仓库的 `.tmp/` 目录。
 
 ```bash
-npm install --prefix /tmp/cross-source-playwright playwright-core
-PLAYWRIGHT_MODULE=/tmp/cross-source-playwright/node_modules/playwright-core node /tmp/cross-source-playwright/node_modules/playwright-core/cli.js install chromium
-PLAYWRIGHT_MODULE=/tmp/cross-source-playwright/node_modules/playwright-core python3 scripts/smoke-cross-source-lookup.py --browser
+npm install --prefix .tmp/cross-source-playwright playwright-core
+PLAYWRIGHT_BROWSERS_PATH=.tmp/cross-source-playwright/browsers PLAYWRIGHT_MODULE=.tmp/cross-source-playwright/node_modules/playwright-core node .tmp/cross-source-playwright/node_modules/playwright-core/cli.js install chromium
+PLAYWRIGHT_BROWSERS_PATH=.tmp/cross-source-playwright/browsers PLAYWRIGHT_MODULE=.tmp/cross-source-playwright/node_modules/playwright-core python3 scripts/smoke-cross-source-lookup.py --browser
 ```
 
-可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `/tmp/study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。
+可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `.tmp/quote-board-study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。也可通过 `--output` 指定其他导出路径。
 
 ```bash
 KNOWLEDGE_DB=.tmp/quote-board-smoke.sqlite3 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
@@ -136,7 +148,7 @@ python scripts/quote_board_smoke.py
 |---|---|
 | 本地 + BM25 | FTS5/中文双字词检索，展示原文；不调用外部服务 |
 | 本地 + 混合 | 在原始范围内取 BM25 与真实向量候选，用 RRF 融合；仍只展示证据 |
-| Agent + 任一种召回 | 模型控制 `search → read → final`；只有本轮实际读取的原文可作为引用 |
+| 智能体模式 + 任一种召回 | 模型控制 `search → read → final`；只有本轮实际读取的原文可作为引用 |
 
 复制 `.env.example` 为 `.env`，按需填写：
 
@@ -157,15 +169,15 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 
 向量请求实际 POST 到 `EMBEDDING_BASE_URL + /embeddings`，输入 `model` 和 `input` 数组，解析带 `index` / `embedding` 的 `data`。范围外的资料不会送往向量服务。每批最多 16 个片段，单次范围最多 2000 个片段；向量缓存键包含端点/模型配置指纹、片段版本 ID 和正文摘要，编辑或删除文档同时清除旧片段缓存。查询向量每次真实请求。
 
-混合模式取两路各最多 30 个候选，RRF 常数 60，最终最多 6 个片段。向量相似度阈值默认 0.5，可配置；这不是经过真实业务调优的阈值，需要用自己的标注集校准。未配置向量服务时明确标记 `path=bm25` 和 fallback 原因；配置后请求失败则明确报错，不静默伪装成混合成功，也不会产生哈希或随机“语义向量”。未加入 reranker。
+混合模式取两路各最多 30 个候选，RRF 常数 60，最终最多 6 个片段。向量相似度阈值默认 0.5，可配置；这不是经过真实业务调优的阈值，需要用自己的标注集校准。未配置向量服务时明确标记 `path=bm25` 和回退原因；配置后请求失败则明确报错，不静默伪装成混合成功，也不会产生哈希或随机“语义向量”。目前未加入重排器。
 
-Agent 模型通过 `/chat/completions` 返回严格 JSON 动作；默认 6 步、最多 12 步，`final` 占一步。动作允许改写搜索词，不能改变范围。无引用答案由服务器替换为固定证据不足提示。工具轨迹保存实际检索路径、缓存命中、调用计数、模型及工具耗时；不保存隐藏思维。
+智能体模型通过 `/chat/completions` 返回严格 JSON 动作；默认 6 步、最多 12 步，`final` 占一步。动作允许改写搜索词，不能改变范围。无引用答案由服务器替换为固定证据不足提示。工具轨迹保存实际检索路径、缓存命中、调用计数、模型及工具耗时；不保存隐藏思维。
 
 ## 研究续问的边界
 
-“继续这次研究”会显式带上 `parent_research_id`。后端重新核对父引用，再注入上一轮最多 400 字的问题、1200 字的回答和 3 个各 180 字的引用摘要。缩小范围时清空旧回答，只保留范围内引用；本轮仍必须重新 search/read 才能生成有效引用。历史仅直接读取一层，不递归塞入所有对话。
+“继续这次研究”会显式带上 `parent_research_id`。后端重新核对父引用，再注入上一轮最多 400 字的问题、1200 字的回答和 3 个各 180 字的引用摘要。缩小范围时清空旧回答，只保留范围内引用；本轮仍必须重新执行 `search` 和 `read` 才能生成有效引用。历史仅直接读取一层，不递归塞入所有对话。
 
-本地续问是确定性的“当前问题 + 上一轮问题前 180 字”关键词查询；Agent 续问会把公开上下文实际发给模型。这里实现的是用户显式选择的持久研究上下文，不宣称自动长期记忆、用户画像或跨任务自主记忆检索。
+本地续问是确定性的“当前问题 + 上一轮问题前 180 字”关键词查询；智能体续问会把公开上下文实际发给模型。这里实现的是用户显式选择的持久研究上下文，不宣称自动长期记忆、用户画像或跨任务自主记忆检索。
 
 ## 可复现评测
 
@@ -179,14 +191,14 @@ Agent 模型通过 `/chat/completions` 返回严格 JSON 动作；默认 6 步�
 
 | 指标 | BM25 基线 |
 |---|---:|
-| Source Hit@6 | 14/15 = 0.9333 |
-| MRR@6 | 0.9333 |
-| Section Recall@6 | 14/15 = 0.9333 |
+| 来源命中率 Hit@6 | 14/15 = 0.9333 |
+| 平均倒数排名 MRR@6 | 0.9333 |
+| 段落召回率 Recall@6 | 14/15 = 0.9333 |
 | 范围泄漏 | 0 |
 | 无答案拒答 | 5/5 = 1.0 |
 | API 错误 | 0 |
 
-语义改写题 q15 未命中，保留在结果中。混合候选模式因未配置真实向量服务标为 **skipped**，没有生成其效果指标。配置真实服务后同一命令会单独计算 hybrid 指标，与 BM25 区分。报告包含逐例结果、K/分母、语料哈希、代码 revision、环境、p50/p95 耗时、实际召回路径；延迟仅代表本机串行小语料实验，不是生产性能声明。
+语义改写题 q15 未命中，保留在结果中。由于未配置真实向量服务，混合候选模式标为“已跳过”，没有生成效果指标。配置真实服务后，同一命令会单独计算混合召回指标，并与 BM25 区分。报告包含逐例结果、K/分母、语料哈希、代码修订版本、环境、p50/p95 耗时和实际召回路径；延迟仅代表本机串行小语料实验，不是生产性能声明。
 
 ## 验证
 
@@ -197,16 +209,16 @@ node --check navigator/static/app.js
 node --test tests/ui_races.cjs
 ```
 
-DOM 测试需要 Node.js 18+，CI 使用 Node.js 22。
+页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。
 
 当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
 
-CI 已配置 Windows/Linux × Python 3.11/3.12，并运行 JS 检查与离线 golden 评测。远程状态以 Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
+持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
 
 ## 代码与边界
 
 - `store.py`：事务、兼容迁移、集合、历史与向量缓存。
-- `retrieval.py`：范围内 BM25、真实 embedding HTTP、稳定余弦、RRF。
+- `retrieval.py`：范围内 BM25、真实向量嵌入 HTTP、稳定余弦、RRF。
 - `agent.py` / `protocol.py`：有界工具循环与引用/入口验证。
 - `importing.py` / `exporting.py`：严格文本导入和带实时过期状态的导出。
 - `evaluate.py` / `evals/golden.json`：可复现评测与逐例结果。
@@ -217,7 +229,7 @@ CI 已配置 Windows/Linux × Python 3.11/3.12，并运行 JS 检查与离线 go
 
 来源、适配边界和许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；新增代码 MIT，`navigator/protocol.py` 保留 Mulan PSL v2。项目未携带原平台数据、认证、私有依赖或 Git 历史。
 
-## 相关个人 Agent 项目（Portfolio）
+## 相关个人项目
 
 - [Warehouse Modeling Agent](https://github.com/zhyzx35607/warehouse-modeling-agent) — LangGraph 数仓分层建模、SQL 编译校验与本地 CSV 实验室
 - [Knowledge Navigator Agent](https://github.com/zhyzx35607/knowledge-navigator-agent) — 有界搜索/阅读工具、SQLite FTS5 + 混合召回与实时过期引用核验

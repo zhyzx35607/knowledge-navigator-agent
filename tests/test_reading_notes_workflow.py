@@ -1,0 +1,87 @@
+from urllib.parse import parse_qs, urlsplit
+
+from fastapi.testclient import TestClient
+
+from navigator.main import create_app
+
+
+def test_reading_notes_filter_reopen_reanchor_export_and_delete(tmp_path):
+    database = tmp_path / "reading-notes.sqlite3"
+    sources = {
+        "Field journal": "# Field journal\n\nRain gauges need weekly checks after storms.\n\nKeep the spare batteries dry.",
+        "Archive guide": "# Archive guide\n\nA clear filename preserves context during handoff.",
+    }
+    notes = {}
+
+    with TestClient(create_app(database)) as client:
+        documents = {}
+        for title, body in sources.items():
+            response = client.post("/api/documents", json={"title": title, "body": body})
+            assert response.status_code == 201
+            documents[title] = response.json()
+
+        first_quote = "Rain gauges need weekly checks after storms."
+        first_start = sources["Field journal"].index(first_quote)
+        for title, quote, annotation in (
+            ("Field journal", first_quote, "Compare this with the Thursday inspection log."),
+            ("Archive guide", "A clear filename preserves context during handoff.",
+             "Use this rule for exported reading notes."),
+        ):
+            source = documents[title]
+            saved = client.post("/api/reading-notes", json={
+                "document_id": source["id"], "quote": quote, "note": annotation,
+                "source_version": source["version"], "source_digest": source["digest"],
+                "start": sources[title].index(quote),
+                "end": sources[title].index(quote) + len(quote),
+            })
+            assert saved.status_code == 201, saved.text
+            notes[title] = saved.json()
+            assert notes[title]["quote"] == quote
+            assert notes[title]["location_valid"] is True
+
+        field_notes = client.get("/api/reading-notes", params={
+            "document_id": documents["Field journal"]["id"],
+        }).json()
+        assert [item["id"] for item in field_notes] == [notes["Field journal"]["id"]]
+        assert client.get("/api/reading-notes", params={"q": "Thursday inspection"}).json()[0]["id"] == notes["Field journal"]["id"]
+        assert client.get("/api/reading-notes", params={"q": "exported reading notes"}).json()[0]["id"] == notes["Archive guide"]["id"]
+
+        location = parse_qs(urlsplit(notes["Field journal"]["reader_url"]).query)
+        assert location["document_id"] == [documents["Field journal"]["id"]]
+        assert location["read"] == ["1"]
+        assert location["version"] == [str(documents["Field journal"]["version"])]
+        assert location["start"] == [str(first_start)]
+        assert location["end"] == [str(first_start + len(first_quote))]
+        assert client.get(notes["Field journal"]["reader_url"]).status_code == 200
+
+        changed = client.put(f"/api/documents/{documents['Field journal']['id']}", json={
+            "title": "Field journal",
+            "body": "# Field journal\n\nRain gauges need monthly checks after storms.\n\nKeep the spare batteries dry.",
+            "entry_ids": [],
+        })
+        assert changed.status_code == 200
+        stale = client.get(f"/api/reading-notes/{notes['Field journal']['id']}").json()
+        assert stale["quote"] == first_quote
+        assert stale["location_valid"] is False
+        stale_location = parse_qs(urlsplit(stale["reader_url"]).query)
+        assert stale_location == {
+            "document_id": [documents["Field journal"]["id"]],
+            "read": ["1"],
+            "location_valid": ["0"],
+        }
+
+        edited = client.patch(f"/api/reading-notes/{notes['Field journal']['id']}", json={
+            "note": "Check weekly during the wet season; compare the Thursday log.",
+        })
+        assert edited.status_code == 200
+        assert client.delete(f"/api/reading-notes/{notes['Archive guide']['id']}").status_code == 204
+
+    with TestClient(create_app(database)) as client:
+        restored = client.get(f"/api/reading-notes/{notes['Field journal']['id']}").json()
+        assert restored["note"].startswith("Check weekly during the wet season")
+        exported = client.get("/api/reading-notes/export.md")
+        assert exported.status_code == 200
+        assert "### 原文摘录" in exported.text and first_quote in exported.text
+        assert "### 我的旁注" in exported.text and restored["note"] in exported.text
+        assert "Field journal" in exported.text
+        assert "Archive guide" not in exported.text

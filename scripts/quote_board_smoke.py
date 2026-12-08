@@ -1,11 +1,11 @@
-"""Exercise quote-board import, search, save, organization, and export over HTTP.
+"""通过 HTTP 验证引文板的导入、搜索、保存、整理和导出流程。
 
-Start an isolated navigator first, for example:
+先启动使用隔离数据库的应用，例如：
     KNOWLEDGE_DB=.tmp/quote-board-smoke.sqlite3 python -m uvicorn navigator.main:app --port 8792
-Then run:
+然后运行：
     python scripts/quote_board_smoke.py
-The script opens the navigator homepage over HTTP, imports both fixtures, saves
-and organizes one quote from each, then writes /tmp/study-pack.md.
+脚本会通过 HTTP 打开应用首页，导入两份示例资料，分别保存并整理一条引文，
+最后将 Markdown 学习包写入仓库的 .tmp/quote-board-study-pack.md。
 """
 from __future__ import annotations
 
@@ -26,10 +26,13 @@ SOURCES = (
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", default=os.getenv("NAVIGATOR_URL", "http://127.0.0.1:8792"),
-                        help="base URL of a running navigator (or NAVIGATOR_URL)")
-    parser.add_argument("--output", default="/tmp/study-pack.md", help="Markdown output path")
+    parser = argparse.ArgumentParser(description=__doc__, add_help=False)
+    options = parser.add_argument_group("选项")
+    options.add_argument("-h", "--help", action="help", help="显示此帮助信息并退出")
+    options.add_argument("--url", default=os.getenv("NAVIGATOR_URL", "http://127.0.0.1:8792"),
+                         metavar="地址", help="正在运行的应用地址（也可通过 NAVIGATOR_URL 设置）")
+    options.add_argument("--output", default=None, metavar="路径",
+                         help="Markdown 学习包的导出路径（默认：仓库目录下 .tmp/quote-board-study-pack.md）")
     args = parser.parse_args()
     base_url = args.url.rstrip("/")
 
@@ -41,7 +44,7 @@ def main():
             '<button type="submit" class="primary">创建引文板</button>',
             '<button type="submit" class="primary">保存引文</button>',
         )):
-            raise RuntimeError("the quote-board navigator UI is not available")
+            raise RuntimeError("当前应用未提供引文板界面，请先启动支持引文板的版本")
 
         files = []
         for filename, _ in SOURCES:
@@ -51,7 +54,7 @@ def main():
         imported.raise_for_status()
         document_ids = {item["title"]: item["id"] for item in imported.json()["imported"]}
 
-        board_response = client.post("/api/quote-boards", json={"title": "Fixture study pack"})
+        board_response = client.post("/api/quote-boards", json={"title": "示例资料学习包"})
         board_response.raise_for_status()
         board_id = board_response.json()["id"]
         saved = []
@@ -63,8 +66,8 @@ def main():
             response = client.post(f"/api/quote-boards/{board_id}/quotes", json={
                 "citation_id": citation["citation_id"],
                 "document_id": citation["document_id"],
-                "annotation": f"Check this evidence against {filename}.",
-                "tags": ["study", "source review"],
+                "annotation": f"请结合《{filename}》的完整上下文核对这条证据。",
+                "tags": ["学习", "来源核对"],
             })
             response.raise_for_status()
             saved.append(response.json()["quote"])
@@ -74,26 +77,31 @@ def main():
         })
         duplicate.raise_for_status()
         if not duplicate.json()["duplicate"]:
-            raise RuntimeError("saving the same source quote did not detect a duplicate")
+            raise RuntimeError("重复保存同一条来源引文时未能识别重复项")
 
         for quote, position in zip(saved, (1, 0)):
             updated = client.patch(f"/api/quote-boards/{board_id}/quotes/{quote['quote_id']}", json={
-                "annotation": f"Read with the complete source: {quote['title']}.",
-                "tags": ["study", quote["title"]], "position": position,
+                "annotation": f"请结合《{quote['title']}》的完整内容阅读。",
+                "tags": ["学习", quote["title"]], "position": position,
             })
             updated.raise_for_status()
 
         board = client.get(f"/api/quote-boards/{board_id}")
         board.raise_for_status()
         if len(board.json()["quotes"]) != 2:
-            raise RuntimeError("expected two distinct quotes on the board")
+            raise RuntimeError("资料夹中应当有两条不同的引文")
         exported = client.get(f"/api/quote-boards/{board_id}/export.md")
         exported.raise_for_status()
 
-    output = Path(args.output)
+    if args.output is None:
+        output = ROOT / ".tmp" / "quote-board-study-pack.md"
+        display_path = ".tmp/quote-board-study-pack.md"
+    else:
+        output = Path(args.output)
+        display_path = str(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(exported.text, encoding="utf-8")
-    print(f"Saved 2 fixture quotes to board {board_id}; study pack: {output}")
+    print(f"已将两条示例引文保存到资料夹 {board_id}；Markdown 学习包已导出至：{display_path}")
 
 
 if __name__ == "__main__":

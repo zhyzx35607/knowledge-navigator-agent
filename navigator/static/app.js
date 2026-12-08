@@ -8,6 +8,8 @@ let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRev
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
 let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
+let readingNotes = [], readingNotesRevision = 0, readingNotesSearchTimer = null;
+const readingNoteSources = new Map();
 let crossSourceLookupState = { origin: null, revision: 0 };
 let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
@@ -1187,6 +1189,16 @@ function selectionIn(root) {
   return rangeOffsets(root, selection.getRangeAt(0));
 }
 
+function openReadingNoteDialog(payload) {
+  const dialog = $('#reading-note-dialog');
+  dialog.payload = payload;
+  $('#reading-note-preview').textContent = payload.quote;
+  $('#reading-note-source').textContent = `${payload.title || '来源资料'} · 字符 ${payload.start}–${payload.end} · v${payload.source_version}`;
+  $('#reading-note-text').value = '';
+  $('#reading-note-error').hidden = true;
+  dialog.showModal();
+}
+
 function openSaveExcerptDialog(payload) {
   excerptToSave = payload;
   loadEvidenceCollections().then(() => {
@@ -1450,8 +1462,9 @@ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDoc
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
-  const reading = name === 'trails', cards = name === 'flashcards', boards = name === 'quote-boards', evidence = name === 'evidence-collections';
-  const secondary = reading || cards || boards || evidence;
+  const queue = name === 'reading-queue', reading = name === 'trails', cards = name === 'flashcards';
+  const boards = name === 'quote-boards', evidence = name === 'evidence-collections', notes = name === 'reading-notes';
+  const secondary = queue || reading || cards || boards || evidence || notes;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -1462,16 +1475,129 @@ function setScreen(name) {
     for (const [selector, hidden] of searchScreenState) $(selector).hidden = hidden;
     searchScreenState = null;
   }
+  $('#reading-queue-screen').hidden = !queue;
   $('#trails-screen').hidden = !reading;
   $('#flashcards-screen').hidden = !cards;
   $('#quote-boards-screen').hidden = !boards;
   $('#evidence-collections-screen').hidden = !evidence;
+  $('#reading-notes-screen').hidden = !notes;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
+  if (queue) $('#reading-queue-nav').classList.add('active'); else $('#reading-queue-nav').classList.remove('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
   if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
   if (evidence) $('#evidence-collections-nav').classList.add('active'); else $('#evidence-collections-nav').classList.remove('active');
+  if (notes) $('#reading-notes-nav').classList.add('active'); else $('#reading-notes-nav').classList.remove('active');
+}
+
+function updateReadingNoteSources(items = []) {
+  for (const source of documents) readingNoteSources.set(source.id, source.title);
+  for (const item of items) readingNoteSources.set(item.document_id, item.document_title || item.title || '来源资料');
+  const select = $('#reading-notes-source'), selected = select.value || 'all';
+  const options = [node('option', '全部来源')];
+  options[0].value = 'all';
+  for (const [id, title] of [...readingNoteSources].sort((left, right) => left[1].localeCompare(right[1], 'zh-CN'))) {
+    const option = node('option', title); option.value = id; options.push(option);
+  }
+  select.replaceChildren(...options);
+  select.value = options.some(option => option.value === selected) ? selected : 'all';
+}
+
+function renderReadingNotes(items = readingNotes) {
+  const list = $('#reading-notes-list');
+  list.replaceChildren();
+  if (!items.length) {
+    list.append(node('p', '没有找到读书笔记。阅读资料时选中原文并写下旁注，笔记会显示在这里。', 'reading-notes-empty'));
+    return;
+  }
+  for (const item of items) {
+    const card = node('article', '', 'reading-note-card');
+    card.dataset.noteId = item.id;
+    const heading = node('div', '', 'reading-note-heading');
+    const quote = node('button', item.quote, 'reading-note-quote-link');
+    quote.type = 'button';
+    quote.setAttribute('aria-label', `回到《${item.document_title}》中的这段原文`);
+    quote.onclick = () => openReadingNote(item).catch(error => showError(error, '#reading-notes-error'));
+    heading.append(quote);
+    const paragraph = item.paragraph_id ? ` · ${item.paragraph_id.replace(/^p/, '第 ')} 段` : '';
+    const position = item.start !== null && item.start !== undefined
+      ? ` · 字符 ${item.start}–${item.end}` : '';
+    const changed = item.location_updated ? ' · 已在更新后的原文中核对' : '';
+    const provenance = node('p', `来源：${item.document_title}${paragraph}${position} · 原文版本 ${item.source_version}${changed}`, 'reading-note-provenance');
+    card.append(heading, provenance);
+
+    const editor = node('div', '', 'reading-note-editor');
+    const label = node('label', '我的旁注');
+    const textarea = document.createElement('textarea');
+    textarea.className = 'reading-note-note'; textarea.rows = 3; textarea.maxLength = 8000; textarea.value = item.note || '';
+    label.htmlFor = `reading-note-${item.id}`; textarea.id = label.htmlFor;
+    editor.append(label, textarea);
+    const actions = node('div', '', 'reading-note-actions');
+    const save = node('button', '保存旁注', 'entry-button'); save.type = 'button'; save.classList.add('reading-note-save');
+    save.onclick = async () => {
+      save.disabled = true; $('#reading-notes-error').hidden = true;
+      try {
+        await api(`/api/reading-notes/${encodeURIComponent(item.id)}`, {
+          method: 'PATCH', body: JSON.stringify({ note: textarea.value }),
+        });
+        item.note = textarea.value.trim();
+        $('#reading-notes-error').hidden = true;
+      } catch (error) { showError(error, '#reading-notes-error'); }
+      finally { save.disabled = false; }
+    };
+    const remove = node('button', '删除笔记', 'danger'); remove.type = 'button'; remove.classList.add('reading-note-delete');
+    remove.onclick = async () => {
+      remove.disabled = true; $('#reading-notes-error').hidden = true;
+      try {
+        await api(`/api/reading-notes/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+        readingNotes = readingNotes.filter(note => note.id !== item.id);
+        renderReadingNotes();
+      } catch (error) { showError(error, '#reading-notes-error'); remove.disabled = false; }
+    };
+    actions.append(save, remove); editor.append(actions); card.append(editor);
+    if (!item.location_valid) card.append(node('p', '原文位置已失效，摘录和旁注仍然保留；打开来源时不会跳到其他段落。', 'reading-note-invalid'));
+    list.append(card);
+  }
+}
+
+async function loadReadingNotes() {
+  const revision = ++readingNotesRevision;
+  const sourceId = $('#reading-notes-source').value;
+  const query = $('#reading-notes-search').value.trim();
+  const params = new URLSearchParams();
+  if (sourceId && sourceId !== 'all') params.set('document_id', sourceId);
+  if (query) params.set('q', query);
+  const queryString = params.toString();
+  $('#reading-notes-export').href = `/api/reading-notes/export.md${queryString ? `?${queryString}` : ''}`;
+  const suffix = queryString ? `?${queryString}` : '';
+  $('#reading-notes-error').hidden = true;
+  try {
+    const items = await api(`/api/reading-notes${suffix}`);
+    if (revision !== readingNotesRevision) return;
+    readingNotes = items;
+    updateReadingNoteSources(items);
+    renderReadingNotes(items);
+  } catch (error) {
+    if (revision === readingNotesRevision) showError(error, '#reading-notes-error');
+  }
+}
+
+async function openReadingNote(item) {
+  const source = documents.find(document => document.id === item.document_id);
+  let version = Number(item.source_version);
+  if (item.location_updated || !item.location_valid) {
+    const versions = await api(`/api/documents/${encodeURIComponent(item.document_id)}/versions`);
+    version = Number(versions[0]?.version);
+  }
+  const evidence = item.location_valid ? {
+    version, start: item.start, end: item.end, quote: item.quote,
+  } : {
+    version: Number.isInteger(version) && version > 0 ? version : Number(source?.version),
+    location_valid: false,
+  };
+  if (!Number.isInteger(evidence.version) || evidence.version < 1) delete evidence.version;
+  await openDocumentReader(item.document_id, evidence);
 }
 
 function renderTrailList() {
@@ -1870,6 +1996,15 @@ $('#reading-queue-nav').onclick = () => {
   setScreen('reading-queue');
   loadReadingQueue().catch(error => showError(error, '#queue-error'));
 };
+$('#reading-notes-nav').onclick = () => {
+  setScreen('reading-notes');
+  loadReadingNotes();
+};
+$('#reading-notes-source').onchange = () => loadReadingNotes();
+$('#reading-notes-search').oninput = () => {
+  clearTimeout(readingNotesSearchTimer);
+  readingNotesSearchTimer = setTimeout(() => loadReadingNotes(), 180);
+};
 $('#queue-status-filter').onchange = () => loadReadingQueue().catch(error => showError(error, '#queue-error'));
 $('#queue-sort').onchange = () => loadReadingQueue().catch(error => showError(error, '#queue-error'));
 let queueTopicFilterTimer = null;
@@ -2005,7 +2140,7 @@ async function initialize() {
         start: Number(parameters.get('start')),
         end: Number(parameters.get('end')),
         citation_id: parameters.get('citation_id') || '',
-      } : null);
+      } : parameters.get('location_valid') === '0' ? { location_valid: false } : null);
     } else if (passageLink) {
       await openSourcePassage(documentId, {
         version: Number(parameters.get('version')),
@@ -2093,11 +2228,15 @@ async function openDocumentReader(documentId, evidence = null) {
     const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(version)}`);
     if (String(reader.dataset.revision) !== String(revision)) return;
     reader.dataset.version = String(source.version);
+    reader.dataset.digest = source.digest;
     $('#reading-title').textContent = source.title;
     $('#reading-meta').textContent = `版本 ${source.version} · ${Array.from(source.body).length} 字`;
     const characters = Array.from(source.body);
     const start = evidence?.start, end = evidence?.end;
-    if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= characters.length) {
+    const quotedTextMatches = !evidence?.quote || characters.slice(start, end).join('') === evidence.quote;
+    const digestMatches = !evidence?.source_digest || evidence.source_digest === source.digest;
+    const locationValid = evidence?.location_valid !== false && digestMatches && quotedTextMatches;
+    if (locationValid && Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= characters.length) {
       body.append(document.createTextNode(characters.slice(0, start).join('')));
       const mark = node('mark', characters.slice(start, end).join(''), 'reading-highlight');
       body.append(mark, document.createTextNode(characters.slice(end).join('')));
@@ -2105,7 +2244,9 @@ async function openDocumentReader(documentId, evidence = null) {
       mark.scrollIntoView({ block: 'center' });
     } else {
       body.textContent = source.body;
-      $('#reading-status').textContent = '选中原文中的文字，再点击“收藏选中文字”。';
+      $('#reading-status').textContent = evidence && (Number.isInteger(start) || evidence.location_valid === false)
+        ? '原文位置已失效，已保留摘录；请重新查找，不会跳到其他段落。'
+        : '选中原文中的文字，再点击“写读书笔记”或“收藏选中文字”。';
     }
   } catch (error) { if (String(reader.dataset.revision) === String(revision)) showError(error, '#reading-error'); }
 }
@@ -2305,6 +2446,39 @@ $('#save-selected-excerpt').onclick = () => {
     title: $('#reading-title').textContent,
   });
 };
+$('#save-reading-note').onmousedown = event => event.preventDefault();
+$('#save-reading-note').onclick = () => {
+  const selected = selectionIn($('#reading-body'));
+  if (!selected) { $('#reading-status').textContent = '先在原文中选中文字，再写读书笔记。'; return; }
+  const reader = $('#reading-dialog');
+  openReadingNoteDialog({
+    document_id: reader.dataset.documentId,
+    source_version: Number(reader.dataset.version),
+    source_digest: reader.dataset.digest,
+    start: selected.start,
+    end: selected.end,
+    quote: selected.quote,
+    title: $('#reading-title').textContent,
+  });
+};
+$('#reading-note-form').onsubmit = async event => {
+  event.preventDefault();
+  const dialog = $('#reading-note-dialog'), submit = $('#save-reading-note-submit');
+  if (!dialog.payload) return;
+  submit.disabled = true; $('#reading-note-error').hidden = true;
+  try {
+    const { document_id, source_version, source_digest, start, end, quote } = dialog.payload;
+    await api('/api/reading-notes', {
+      method: 'POST',
+      body: JSON.stringify({ document_id, source_version, source_digest, start, end, quote,
+        note: $('#reading-note-text').value.trim() }),
+    });
+    dialog.close();
+    $('#reading-status').textContent = '读书笔记已保存，可在项目的“读书笔记”页查看。';
+  } catch (error) { showError(error, '#reading-note-error'); }
+  finally { submit.disabled = false; }
+};
+$('#close-reading-note').onclick = $('#cancel-reading-note').onclick = () => $('#reading-note-dialog').close();
 $('#reading-close').onclick = () => $('#reading-dialog').close();
 globalThis.sourceMindmapWorkspace = {
   api,
