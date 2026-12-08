@@ -17,6 +17,7 @@ from knowledge_navigator_agent.bilingual_reader import (
     BilingualReader,
     TranslationFailure,
 )
+from knowledge_navigator_agent.cross_source_lookup import lookup_sources
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
 from knowledge_navigator_agent.evidence_collections import EvidenceCollections
 from knowledge_navigator_agent.evidence_collections import (
@@ -58,6 +59,17 @@ class Search(BaseModel):
     retrieval_method: Literal["bm25", "hybrid", "fusion", "graph", "dense"] = "bm25"
     parent_research_id: str | None = Field(default=None, max_length=64)
     mode: Literal["local", "model"] = "local"
+
+
+class CrossSourceLookupInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=200)
+    current_document_id: str = Field(min_length=1, max_length=64)
+    scope: Literal["all", "project", "collection"] = "all"
+    entry_ids: list[str] | None = Field(default=None, max_length=20)
+    collection_id: str | None = Field(default=None, max_length=64)
+    include_keyword: bool = False
+    limit: int = Field(default=20, ge=1, le=50)
 
 
 class DocumentInput(BaseModel):
@@ -384,6 +396,34 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/entries")
     def entries():
         return store.entries()
+
+    @app.post("/api/cross-source-lookup")
+    def cross_source_lookup(value: CrossSourceLookupInput):
+        query = value.query.strip()
+        if not query:
+            raise HTTPException(422, "请输入要查找的词句")
+        documents = store.documents()
+        by_id = {item["id"]: item for item in documents}
+        if value.current_document_id not in by_id:
+            raise HTTPException(404, "当前资料不存在")
+        scoped = documents
+        if value.scope == "project":
+            known_entries = {item["id"] for item in store.entries()}
+            entry_ids = known_entries if value.entry_ids is None else set(value.entry_ids)
+            if not entry_ids <= known_entries:
+                raise HTTPException(403, "项目范围包含未知入口")
+            scoped = [item for item in documents if set(item["entry_ids"]) & entry_ids]
+        elif value.scope == "collection":
+            known_collections = {item["id"] for item in store.collections()} | {"unfiled"}
+            if value.collection_id not in known_collections:
+                raise HTTPException(422, "请选择有效的知识集合")
+            scoped = [item for item in documents
+                      if (item["collection_id"] or "unfiled") == value.collection_id]
+        source_ids = [item["id"] for item in scoped if item["id"] != value.current_document_id]
+        matches = lookup_sources(store, query, source_ids, value.current_document_id,
+                                 include_keyword=value.include_keyword, limit=value.limit)
+        return {"query": query, "scope": value.scope, "searched_document_count": len(source_ids),
+                **matches}
 
     def save(document_id, value):
         if not value.title.strip() or not value.body.strip():

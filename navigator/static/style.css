@@ -144,15 +144,45 @@ main { justify-self: center; margin: 0; }
 #save-excerpt-dialog input, #save-excerpt-dialog textarea { border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; color: var(--ink); width: 100%; }
 #save-excerpt-dialog select { display: block; width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; font-size: 12px; }
 .reading-dialog { width: min(900px, 94vw); }
+.reading-dialog.lookup-open { width: min(1180px, 96vw); }
+.reading-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.reading-dialog.lookup-open .reading-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+.reading-main { min-width: 0; }
 .reading-body { max-height: min(62vh, 720px); overflow: auto; margin-top: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcf8; color: var(--ink); font-size: 14px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .reading-body:focus { outline: 2px solid #a2cbb7; outline-offset: 2px; }
 .reading-highlight { background: #fae89c; color: inherit; scroll-margin: 40px; }
 .reading-dialog .dialog-actions { justify-content: space-between; align-items: center; }
 .reading-dialog .dialog-actions .primary { margin-left: auto; }
+.reading-dialog .dialog-actions > div { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.cross-source-panel { max-height: min(69vh, 760px); overflow: auto; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: #fcfdf9; }
+.cross-source-heading, .cross-source-result-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cross-source-heading h3 { margin: 0; font-size: 15px; font-weight: 600; }
+#cross-source-form label { margin: 11px 0 5px; }
+#cross-source-query, #cross-source-collection, #cross-source-scope { display: block; width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 8px 9px; background: white; color: var(--ink); font-size: 12px; }
+#cross-source-project-help { margin-top: 7px; }
+#cross-source-form .cross-source-keyword { display: flex; align-items: center; gap: 7px; }
+#cross-source-keyword { width: auto; margin: 0; accent-color: var(--green); }
+#cross-source-submit { width: 100%; margin-top: 11px; }
+#cross-source-status { min-height: 19px; line-height: 1.6; }
+#cross-source-back { margin: 8px 0; }
+.cross-source-results { display: grid; gap: 12px; margin-top: 12px; }
+.cross-source-group { display: grid; gap: 8px; }
+.cross-source-group h4 { margin: 0; color: var(--muted); font-size: 11px; font-weight: 600; }
+.cross-source-result { padding: 10px; border: 1px solid #e1e8df; border-radius: 8px; background: white; }
+.cross-source-result-heading { align-items: center; }
+.cross-source-result-heading strong { min-width: 0; font-size: 11px; overflow-wrap: anywhere; }
+.cross-source-match-type { flex: none; padding: 3px 6px; border-radius: 12px; background: var(--mint); color: var(--green); font-size: 9px; }
+.cross-source-context { margin: 8px 0; color: #627267; font-size: 11px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cross-source-context mark { background: #fae89c; color: inherit; }
+.cross-source-result .entry-button { margin: 0; padding: 7px 9px; font-size: 10px; }
+.cross-source-empty { margin: 0; padding: 12px; border-radius: 8px; background: white; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .bilingual-original .entry-button { margin: 9px 0 0; padding: 7px 10px; }
 @media (max-width: 730px) {
   .evidence-source-filter { width: 100%; align-items: stretch; flex-direction: column; }
   .evidence-source-filter select { width: 100%; }
+  .reading-dialog.lookup-open .reading-layout { grid-template-columns: 1fr; }
+  .reading-dialog.lookup-open .reading-body { max-height: 38vh; }
+  .cross-source-panel { max-height: 38vh; }
   .reading-dialog .dialog-actions { align-items: flex-start; flex-direction: column; }
   .reading-dialog .dialog-actions .primary { margin-left: 0; }
 }

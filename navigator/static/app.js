@@ -8,6 +8,7 @@ let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRev
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
 let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
+let crossSourceLookupState = { origin: null, revision: 0 };
 let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
 async function api(path, options = {}) {
@@ -1779,6 +1780,160 @@ async function openDocumentReader(documentId, evidence = null) {
     }
   } catch (error) { if (String(reader.dataset.revision) === String(revision)) showError(error, '#reading-error'); }
 }
+
+function updateCrossSourceScope() {
+  const scope = $('#cross-source-scope').value;
+  $('#cross-source-project-help').hidden = scope !== 'project';
+  $('#cross-source-collection-label').hidden = scope !== 'collection';
+  $('#cross-source-collection').hidden = scope !== 'collection';
+  $('#cross-source-collection').required = scope === 'collection';
+}
+
+function renderCrossSourceResults(result) {
+  const root = $('#cross-source-results');
+  root.replaceChildren();
+  const groups = [
+    ['exact_matches', '精确匹配', '原文精确匹配'],
+    ['keyword_matches', '关键词检索', '关键词检索结果'],
+  ];
+  const total = groups.reduce((count, [key]) => count + result[key].length, 0);
+  if (!total) {
+    root.append(node('p', '没有找到其他资料中的原文位置。可以直接修改上方查询词再试。', 'cross-source-empty'));
+    return;
+  }
+  for (const [key, title, label] of groups) {
+    const matches = result[key];
+    if (!matches.length) continue;
+    const section = node('section', '', 'cross-source-group');
+    section.append(node('h4', `${title} · ${matches.length}`));
+    for (const match of matches) {
+      const card = node('article', '', 'cross-source-result');
+      const heading = node('div', '', 'cross-source-result-heading');
+      heading.append(node('strong', match.title), node('span', label, 'cross-source-match-type'));
+      const context = node('p', '', 'cross-source-context');
+      context.append(document.createTextNode(match.before));
+      context.append(node('mark', match.quote));
+      context.append(document.createTextNode(match.after));
+      const open = node('button', '打开匹配原文', 'entry-button');
+      open.type = 'button';
+      open.onclick = async () => {
+        const reader = $('#reading-dialog');
+        if (!crossSourceLookupState.origin) {
+          const selected = selectionIn($('#reading-body'));
+          crossSourceLookupState.origin = {
+            documentId: reader.dataset.documentId,
+            version: Number(reader.dataset.version),
+            scrollTop: $('#reading-body').scrollTop,
+            start: selected?.start,
+            end: selected?.end,
+          };
+        }
+        $('#cross-source-back').hidden = false;
+        await openDocumentReader(match.document_id, {
+          version: match.version, start: match.start, end: match.end,
+        });
+      };
+      card.append(heading, context, open);
+      section.append(card);
+    }
+    root.append(section);
+  }
+}
+
+async function submitCrossSourceLookup(event) {
+  event?.preventDefault();
+  const query = $('#cross-source-query').value.trim();
+  if (!query) { $('#cross-source-status').textContent = '请输入要查找的词句。'; return; }
+  const scope = $('#cross-source-scope').value;
+  const collectionId = $('#cross-source-collection').value;
+  if (scope === 'collection' && !collectionId) {
+    $('#cross-source-status').textContent = '请选择一个知识集合。';
+    return;
+  }
+  const request = ++crossSourceLookupState.revision;
+  const button = $('#cross-source-submit');
+  button.disabled = true;
+  button.textContent = '查找中…';
+  $('#cross-source-status').textContent = '正在查找已收录资料中的原文…';
+  $('#cross-source-results').replaceChildren();
+  const payload = {
+    query,
+    current_document_id: $('#reading-dialog').dataset.documentId,
+    scope,
+    include_keyword: $('#cross-source-keyword').checked,
+    entry_ids: scope === 'project' ? [...selectedEntries] : null,
+    collection_id: scope === 'collection' ? collectionId : null,
+  };
+  try {
+    const result = await api('/api/cross-source-lookup', { method: 'POST', body: JSON.stringify(payload) });
+    if (request !== crossSourceLookupState.revision) return;
+    $('#cross-source-status').textContent = `已查找 ${result.searched_document_count} 份其他资料。结果均来自原文。`;
+    renderCrossSourceResults(result);
+  } catch (error) {
+    if (request === crossSourceLookupState.revision) $('#cross-source-status').textContent = error.message;
+  } finally {
+    if (request === crossSourceLookupState.revision) {
+      button.disabled = false;
+      button.textContent = '查找原文';
+    }
+  }
+}
+
+$('#find-cross-source').onmousedown = event => event.preventDefault();
+$('#find-cross-source').onclick = () => {
+  const body = $('#reading-body');
+  const selected = selectionIn(body);
+  if (!selected) { $('#reading-status').textContent = '先在原文中选中一个词或短句，再查找。'; return; }
+  const reader = $('#reading-dialog');
+  const query = Array.from(selected.quote).slice(0, 200).join('');
+  crossSourceLookupState.origin = {
+    documentId: reader.dataset.documentId,
+    version: Number(reader.dataset.version),
+    scrollTop: body.scrollTop,
+    start: selected.start,
+    end: selected.end,
+  };
+  $('#reading-dialog').classList.add('lookup-open');
+  $('#cross-source-panel').hidden = false;
+  $('#cross-source-back').hidden = true;
+  $('#cross-source-query').value = query;
+  $('#cross-source-status').textContent = Array.from(query).length < Array.from(selected.quote).length
+    ? '选中文字较长，已取前 200 字；可在上方修改查询词。' : '';
+  const collection = $('#cross-source-collection');
+  const options = [node('option', '请选择知识集合')];
+  options[0].value = '';
+  const unfiled = node('option', '未归档'); unfiled.value = 'unfiled'; options.push(unfiled);
+  for (const item of collections) { const option = node('option', `${item.name} (${item.document_count})`); option.value = item.id; options.push(option); }
+  collection.replaceChildren(...options);
+  const currentFilter = $('#collection-filter').value;
+  collection.value = currentFilter !== 'all' && [...collection.options].some(option => option.value === currentFilter)
+    ? currentFilter : '';
+  $('#cross-source-scope').value = 'all';
+  $('#cross-source-keyword').checked = false;
+  updateCrossSourceScope();
+  submitCrossSourceLookup();
+};
+$('#cross-source-scope').onchange = updateCrossSourceScope;
+$('#cross-source-form').onsubmit = submitCrossSourceLookup;
+function closeCrossSourcePanel() {
+  $('#cross-source-panel').hidden = true;
+  $('#reading-dialog').classList.remove('lookup-open');
+  crossSourceLookupState.origin = null;
+  crossSourceLookupState.revision++;
+}
+$('#cross-source-close').onclick = closeCrossSourcePanel;
+$('#reading-dialog').addEventListener('close', closeCrossSourcePanel);
+$('#cross-source-back').onclick = async () => {
+  const origin = crossSourceLookupState.origin;
+  if (!origin) return;
+  crossSourceLookupState.origin = null;
+  $('#cross-source-back').hidden = true;
+  await openDocumentReader(origin.documentId, Number.isInteger(origin.start) ? {
+    version: origin.version, start: origin.start, end: origin.end,
+  } : { version: origin.version });
+  $('#reading-body').scrollTop = origin.scrollTop;
+  $('#reading-status').textContent = '已返回原资料并恢复阅读位置。';
+};
 
 $('#save-selected-excerpt').onmousedown = event => event.preventDefault();
 $('#save-selected-excerpt').onclick = () => {

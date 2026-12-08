@@ -143,8 +143,27 @@
   <dialog id="reading-dialog" class="reading-dialog" aria-labelledby="reading-title">
     <div class="dialog-heading"><div><div class="eyebrow">原文阅读</div><h2 id="reading-title">原文阅读</h2></div><button id="reading-close" class="icon-button" type="button" aria-label="关闭原文阅读器">×</button></div>
     <p id="reading-meta" class="muted compact"></p><p id="reading-error" class="error" role="alert" hidden></p><p id="reading-status" class="muted compact" aria-live="polite"></p>
-    <div id="reading-body" class="reading-body" tabindex="0"></div>
-    <div class="dialog-actions"><span class="muted compact">选中原文后可添加到主题资料夹。</span><button id="save-selected-excerpt" class="primary" type="button">收藏选中文字</button></div>
+    <div class="reading-layout">
+      <section class="reading-main" aria-label="资料原文">
+        <div id="reading-body" class="reading-body" tabindex="0"></div>
+        <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料或添加到主题资料夹。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="primary" type="button">收藏选中文字</button></div></div>
+      </section>
+      <aside id="cross-source-panel" class="cross-source-panel" aria-label="跨资料查找" hidden>
+        <div class="cross-source-heading"><h3>在其他资料中查找</h3><button id="cross-source-close" class="edit-doc" type="button">收起</button></div>
+        <p class="muted compact">结果展示已收录原文及上下文，不代表模型结论。</p>
+        <form id="cross-source-form">
+          <label for="cross-source-query">查找词句</label><input id="cross-source-query" type="search" maxlength="200" required>
+          <label for="cross-source-scope">查找范围</label><select id="cross-source-scope"><option value="all">全部其他资料</option><option value="project">当前项目（左侧已勾选入口）</option><option value="collection">指定知识集合</option></select>
+          <p id="cross-source-project-help" class="muted compact" hidden>范围取自左侧“入口白名单”中已勾选的项目。</p>
+          <label id="cross-source-collection-label" for="cross-source-collection" hidden>知识集合</label><select id="cross-source-collection" hidden></select>
+          <label class="cross-source-keyword"><input id="cross-source-keyword" type="checkbox"> 同时显示关键词检索结果</label>
+          <button id="cross-source-submit" class="primary" type="submit">查找原文</button>
+        </form>
+        <p id="cross-source-status" class="muted compact" role="status" aria-live="polite"></p>
+        <button id="cross-source-back" class="entry-button" type="button" hidden>返回原资料</button>
+        <div id="cross-source-results" class="cross-source-results" aria-live="polite"></div>
+      </aside>
+    </div>
   </dialog>
   <dialog id="save-quote-dialog"><form id="save-quote-form"><div class="dialog-heading"><h2>保存原文引句</h2><button type="button" id="close-save-quote" class="icon-button" aria-label="关闭保存引文">×</button></div><blockquote id="save-quote-preview"></blockquote><p id="save-quote-source" class="muted compact"></p><label for="save-quote-board">保存到引文板</label><select id="save-quote-board" required></select><input id="save-quote-new-board" maxlength="120" placeholder="输入新引文板主题" hidden><label for="save-quote-annotation">个人注释</label><textarea id="save-quote-annotation" rows="3" maxlength="1000" placeholder="这段引文为什么重要？"></textarea><label for="save-quote-tags">标签</label><input id="save-quote-tags" maxlength="300" placeholder="用逗号分隔，例如：检索, 设计"><p id="save-quote-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-save-quote" class="entry-button">取消</button><button type="submit" class="primary">保存引文</button></div></form></dialog>
   <dialog id="source-reader-dialog" class="source-reader-dialog" aria-labelledby="source-reader-title">
