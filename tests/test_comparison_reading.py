@@ -1,6 +1,19 @@
+import subprocess
+import sys
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from navigator.main import create_app
+
+
+def test_comparison_smoke_help_is_localized_and_documents_defaults():
+    script = Path(__file__).resolve().parents[1] / "examples" / "comparison_reading" / "smoke.py"
+    result = subprocess.run([sys.executable, str(script), "--help"], capture_output=True,
+                            check=True, text=True)
+    assert "用法：" in result.stdout
+    assert "回车后关闭；配合 --headed 显示浏览器窗口" in result.stdout
+    assert "默认：.tmp/comparison-reading.md" in result.stdout
 
 
 def test_comparison_saves_reopens_and_exports_source_locations(tmp_path):

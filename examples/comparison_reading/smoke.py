@@ -237,9 +237,10 @@ def main() -> int:
     )
     parser.add_argument("-h", "--help", action="help", help="显示此帮助信息并退出")
     parser.add_argument("--headed", action="store_true", help="显示 Chromium 窗口进行交互")
-    parser.add_argument("--keep-open", action="store_true", help="验证完成后保持浏览器和临时应用打开")
+    parser.add_argument("--keep-open", action="store_true",
+                        help="验证完成后继续运行临时应用，回车后关闭；配合 --headed 显示浏览器窗口")
     parser.add_argument("--output", type=Path, default=ROOT / ".tmp" / "comparison-reading.md",
-                        metavar="文件", help="导出的 Markdown 保存位置")
+                        metavar="文件", help="导出的 Markdown 保存位置（默认：.tmp/comparison-reading.md）")
     args = parser.parse_args()
     try:
         run(open_browser=args.keep_open, headed=args.headed, output_path=args.output.resolve())
