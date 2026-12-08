@@ -84,7 +84,7 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 - 搜索命中、未命中、模型/向量服务失败都保存服务器实际结果；客户端不能直接伪造研究快照。历史保存 query、实际 scope、引用、回答及公开动作摘要，不保存模型隐藏思维、API Key 或原始上游错误。
 - 读取和导出历史时，在当前数据库快照中比对版本、哈希与原文。历史回答不会自动更新；任何旧引用都逐项标记过期。文档删除不删除研究记录。
 
-主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/evidence-collections`、`/api/evidence-collections/{id}/excerpts`、`/api/evidence-collections/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/evidence-collections`、`/api/evidence-collections/{id}/excerpts`、`/api/evidence-collections/{id}/export.md`、`/api/comparisons`、`/api/comparisons/{id}`、`/api/comparisons/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
 
 ## 摘录资料夹
 
@@ -100,6 +100,20 @@ python3 scripts/smoke_evidence_collections.py
 ```
 
 烟测会从 `examples/evidence_collections/` 的两份资料分别选取一段原文，保存到同一资料夹，修改笔记并重排；重新读取资料夹后核对保存结果，再打开摘录链接验证版本和字符位置，最后检查 Markdown 中区分的原文、笔记与来源链接。脚本通过运行中的本地应用 HTTP API 执行。
+
+## 并排比较阅读
+
+在左侧知识库勾选两份已导入资料，点“并排比较阅读”后即可分别滚动、搜索两侧原文并调整栏宽。围绕一个问题添加比较行，把左、右侧选文分别放入同一行，再记录差异说明并保存。保存后的比较笔记可以重新打开；每条摘录都保留来源、版本和字符位置，点“回到左侧原文”或“回到右侧原文”可在阅读器中核对。Markdown 下载包含比较主题、双侧摘录、差异说明和原文链接。
+
+`examples/comparison_reading/` 提供两份虚构团队规则，具体展示访问撤销后的删除时限和缓存留存差异。使用真实 Chromium 浏览器完成导入、双侧选文、保存、重开、原文回链和 Markdown 核对：
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python examples/comparison_reading/smoke.py
+```
+
+脚本会在隔离 SQLite 库中启动本地应用，默认使用无界面的 Chromium 完整操作比较阅读页面，并将核对过的 Markdown 写入 `.tmp/comparison-reading.md`。使用 `--headed` 可显示浏览器窗口；组合 `--headed --keep-open` 可在验证完成后继续查看应用。命令帮助为简体中文，可运行 `python examples/comparison_reading/smoke.py --help` 查看输出文件等选项。
 
 可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `/tmp/study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。
 
@@ -179,7 +193,7 @@ node --test tests/ui_races.cjs
 
 DOM 测试需要 Node.js 18+，CI 使用 Node.js 22。
 
-当前验证 **181 项 Python 测试通过、1 项跳过，25 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡和引文板持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡及引文板工作流通过重启 Uvicorn 或真实 HTTP 验证了进度、引文排序、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
 
 CI 已配置 Windows/Linux × Python 3.11/3.12，并运行 JS 检查与离线 golden 评测。远程状态以 Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
 

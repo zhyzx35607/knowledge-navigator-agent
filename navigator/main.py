@@ -18,6 +18,8 @@ from knowledge_navigator_agent.bilingual_reader import (
     TranslationFailure,
 )
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
+from knowledge_navigator_agent.comparison_reading import ComparisonReading
+from knowledge_navigator_agent.comparison_reading import create_router as create_comparison_router
 from knowledge_navigator_agent.evidence_collections import EvidenceCollections
 from knowledge_navigator_agent.evidence_collections import (
     create_router as create_evidence_collection_router,
@@ -192,6 +194,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     concept_maps = ConceptMaps(store)
     source_mindmaps = SourceMindmaps(store)
     source_glossaries = Glossaries(store)
+    comparisons = ComparisonReading(store)
     model = model_client or ModelClient(ModelConfig.from_env())
     bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
@@ -208,6 +211,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         concept_maps.initialize()
         source_mindmaps.initialize()
         source_glossaries.initialize()
+        comparisons.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
@@ -219,11 +223,13 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.concept_maps = concept_maps
     app.state.source_mindmaps = source_mindmaps
     app.state.source_glossaries = source_glossaries
+    app.state.comparisons = comparisons
     app.include_router(create_router(store, model, concept_maps))
     app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
     app.include_router(create_source_glossary_router(store, model, source_glossaries))
     app.include_router(create_evidence_collection_router(store, evidence_collections))
+    app.include_router(create_comparison_router(store, comparisons))
 
     @app.get("/api/quote-boards")
     def quote_board_list():

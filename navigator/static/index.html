@@ -12,6 +12,7 @@
     <button id="import-directory" class="edit-doc">导入文件夹</button>
     <p class="muted compact">选择本次检索的文档</p>
     <div class="scope-actions"><button id="select-all">全选</button><span>·</span><button id="select-none">清空</button></div>
+    <button id="comparison-create-selected" class="entry-button comparison-launch" type="button">并排比较已选两份资料</button>
     <div id="documents" class="document-list" aria-label="文档范围"></div>
     <div class="concept-source-actions"><button id="concept-map-create" class="entry-button" type="button">从已选资料生成概念图 ↗</button></div>
     <div class="concept-source-actions"><button id="open-source-mindmaps" class="entry-button" type="button">从已选资料绘制主题脑图 ↗</button></div>
@@ -21,7 +22,7 @@
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="comparison-nav" class="nav-button" type="button">并排阅读</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">YOUR PERSONAL RESEARCH DESK</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
@@ -98,6 +99,40 @@
       <p id="bilingual-status" class="bilingual-status" role="status" aria-live="polite"></p>
       <div class="bilingual-column-headings" aria-hidden="true"><span>原文 · 只读</span><span id="bilingual-target-heading">译文</span></div>
       <div id="bilingual-paragraphs" class="bilingual-paragraphs" aria-label="按段落对齐的原文和译文"></div>
+    </section>
+    <section id="comparison-screen" hidden aria-labelledby="comparison-title">
+      <div class="result-heading"><div><div class="eyebrow">两份资料 · 同一问题</div><h1 id="comparison-title">并排阅读</h1></div><button id="comparison-create-button" class="primary" type="button">用已选两份资料新建</button></div>
+      <p class="muted comparison-intro">在知识库勾选两份资料后开始比较。两栏可独立搜索、滚动和选文，段落无需对应。</p>
+      <p id="comparison-error" class="error" role="alert" hidden></p>
+      <div class="comparison-layout">
+        <section class="comparison-library" aria-labelledby="comparison-list-title"><h2 id="comparison-list-title">已保存的比较</h2><div id="comparison-list"></div></section>
+        <section id="comparison-detail" class="comparison-detail" aria-live="polite" hidden>
+          <div class="comparison-detail-heading">
+            <div class="comparison-title-field"><label for="comparison-name">比较主题</label><input id="comparison-name" maxlength="120" placeholder="例如：个人信息保留期限差异"></div>
+            <div class="comparison-detail-actions"><a id="comparison-export" class="entry-button" download hidden>导出 Markdown</a><button id="comparison-save" class="primary" type="button">保存比较笔记</button></div>
+          </div>
+          <div class="comparison-reader-toolbar"><span>左右栏宽</span><input id="comparison-divider" type="range" min="30" max="70" value="50" aria-label="调整左右栏宽"><span id="comparison-width-label">50% / 50%</span></div>
+          <p id="comparison-status" class="comparison-status" role="status" aria-live="polite">先新增比较行，再分别从左右栏选文。</p>
+          <div id="comparison-readers" class="comparison-readers">
+            <section class="comparison-source" aria-label="左侧来源">
+              <div class="comparison-source-heading"><div><h2 id="comparison-left-title">左侧资料</h2><p id="comparison-left-meta" class="muted compact"></p></div><button id="comparison-add-left" class="entry-button" type="button">把左侧选文加入当前行</button></div>
+              <form id="comparison-left-search" class="comparison-search"><input type="search" aria-label="搜索左侧资料" placeholder="在左侧资料中搜索"><button class="entry-button" type="submit">查找</button></form>
+              <div id="comparison-left-body" class="comparison-source-body" tabindex="0" aria-label="左侧资料正文"></div>
+            </section>
+            <div class="comparison-gutter" aria-hidden="true">···</div>
+            <section class="comparison-source" aria-label="右侧来源">
+              <div class="comparison-source-heading"><div><h2 id="comparison-right-title">右侧资料</h2><p id="comparison-right-meta" class="muted compact"></p></div><button id="comparison-add-right" class="entry-button" type="button">把右侧选文加入当前行</button></div>
+              <form id="comparison-right-search" class="comparison-search"><input type="search" aria-label="搜索右侧资料" placeholder="在右侧资料中搜索"><button class="entry-button" type="submit">查找</button></form>
+              <div id="comparison-right-body" class="comparison-source-body" tabindex="0" aria-label="右侧资料正文"></div>
+            </section>
+          </div>
+          <section class="comparison-notes" aria-labelledby="comparison-rows-title">
+            <div class="comparison-rows-heading"><div><h2 id="comparison-rows-title">比较笔记</h2><p class="muted compact">每行围绕一个主题，分别记录两份资料的说法和差异。</p></div><button id="comparison-add-row" class="entry-button" type="button">＋ 新增比较行</button></div>
+            <div id="comparison-rows"></div>
+          </section>
+        </section>
+        <section id="comparison-empty" class="comparison-empty"><h2>选择两份资料开始比较</h2><p class="muted">在左侧资料列表勾选两份资料，再点“并排比较已选两份资料”。</p></section>
+      </div>
     </section>
     <section id="source-glossaries-screen" hidden aria-labelledby="source-glossaries-title">
       <div class="result-heading"><div><div class="eyebrow">来源术语表</div><h1 id="source-glossaries-title">阅读术语表</h1></div><div class="source-glossary-toolbar"><a id="source-glossary-export-md" class="entry-button" download hidden>导出 Markdown</a><a id="source-glossary-export-csv" class="entry-button" download hidden>导出 CSV</a></div></div>
