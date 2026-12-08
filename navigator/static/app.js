@@ -830,30 +830,32 @@ function searchComparisonSource(side) {
   $('#comparison-status').textContent = `已定位到${side === 'left' ? '左' : '右'}侧的搜索结果，可继续选择原文。`;
 }
 
-$('#comparison-create-selected').onclick = createComparisonFromSelection;
-$('#comparison-create-button').onclick = createComparisonFromSelection;
-$('#comparison-nav').onclick = async () => {
-  setScreen('comparisons');
-  $('#comparison-error').hidden = true;
-  try {
-    await loadComparisons();
-    const activeId = comparisonState.active?.id;
-    if (activeId) await openComparison(activeId);
-    else { $('#comparison-detail').hidden = true; $('#comparison-empty').hidden = false; }
-  } catch (error) { showError(error, '#comparison-error'); }
-};
-$('#comparison-add-row').onclick = addComparisonRow;
-$('#comparison-save').onclick = saveComparison;
-$('#comparison-add-left').onmousedown = $('#comparison-add-right').onmousedown = event => event.preventDefault();
-$('#comparison-add-left').onclick = () => addSelectedComparisonExcerpt('left');
-$('#comparison-add-right').onclick = () => addSelectedComparisonExcerpt('right');
-$('#comparison-left-search').onsubmit = event => { event.preventDefault(); searchComparisonSource('left'); };
-$('#comparison-right-search').onsubmit = event => { event.preventDefault(); searchComparisonSource('right'); };
-$('#comparison-divider').oninput = event => {
-  const leftWidth = Number(event.target.value), rightWidth = 100 - leftWidth;
-  $('#comparison-readers').style.setProperty('--comparison-columns', `${leftWidth}fr 10px ${rightWidth}fr`);
-  $('#comparison-width-label').textContent = `${leftWidth}% / ${rightWidth}%`;
-};
+if ($('#comparison-nav')) {
+  $('#comparison-create-selected').onclick = createComparisonFromSelection;
+  $('#comparison-create-button').onclick = createComparisonFromSelection;
+  $('#comparison-nav').onclick = async () => {
+    setScreen('comparisons');
+    $('#comparison-error').hidden = true;
+    try {
+      await loadComparisons();
+      const activeId = comparisonState.active?.id;
+      if (activeId) await openComparison(activeId);
+      else { $('#comparison-detail').hidden = true; $('#comparison-empty').hidden = false; }
+    } catch (error) { showError(error, '#comparison-error'); }
+  };
+  $('#comparison-add-row').onclick = addComparisonRow;
+  $('#comparison-save').onclick = saveComparison;
+  $('#comparison-add-left').onmousedown = $('#comparison-add-right').onmousedown = event => event.preventDefault();
+  $('#comparison-add-left').onclick = () => addSelectedComparisonExcerpt('left');
+  $('#comparison-add-right').onclick = () => addSelectedComparisonExcerpt('right');
+  $('#comparison-left-search').onsubmit = event => { event.preventDefault(); searchComparisonSource('left'); };
+  $('#comparison-right-search').onsubmit = event => { event.preventDefault(); searchComparisonSource('right'); };
+  $('#comparison-divider').oninput = event => {
+    const leftWidth = Number(event.target.value), rightWidth = 100 - leftWidth;
+    $('#comparison-readers').style.setProperty('--comparison-columns', `${leftWidth}fr 10px ${rightWidth}fr`);
+    $('#comparison-width-label').textContent = `${leftWidth}% / ${rightWidth}%`;
+  };
+}
 
 function renderConflicts(pairs = []) {
   $('#conflicts').replaceChildren(...pairs.map(pair => {

@@ -73,7 +73,7 @@ async function run(baseUrl, fixturePath) {
     fail(`无法读取冒烟资料 JSON：${error.message}`);
   }
   const documents = fixture.documents;
-  requireValue(Array.isArray(documents) && documents.length >= 3, "冒烟资料 JSON 必须包含至少三份已导入资料。");
+  requireValue(Array.isArray(documents) && documents.length === 3, "冒烟资料 JSON 必须包含本次实际导入的三份资料。");
   const current = documents.find(document => document.id === fixture.current_document_id);
   const target = documents.find(document => document.id === fixture.target_document_id);
   requireValue(current && target && current.id !== target.id, "当前资料或目标资料 ID 不正确。");
@@ -99,12 +99,25 @@ async function run(baseUrl, fixturePath) {
       args: ["--no-sandbox"],
     });
     const page = await browser.newPage({ viewport: { width: 1365, height: 500 } });
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
     const base = new URL(baseUrl);
     await page.goto(base.href, { waitUntil: "domcontentloaded" });
-    const currentRow = page.locator("#documents .document-row").filter({
-      has: page.locator(`input[value="${current.id}"]`),
-    });
-    await currentRow.getByRole("button", { name: `阅读 ${current.title}` }).click();
+    const currentReadButton = page.getByRole("button", { name: `阅读 ${current.title}`, exact: true });
+    try {
+      await currentReadButton.waitFor({ state: "visible", timeout: 15000 });
+    } catch (error) {
+      const details = await page.evaluate(async () => ({
+        documentCount: document.querySelector("#document-count")?.textContent,
+        readButtons: [...document.querySelectorAll("#documents button[aria-label^='阅读 ']")]
+          .map(button => button.getAttribute("aria-label")),
+        apiTitles: await fetch("/api/documents").then(response => response.json())
+          .then(items => items.map(item => ({ id: item.id, title: item.title }))),
+        pageError: document.querySelector("#error")?.textContent,
+      }));
+      fail(`找不到当前资料阅读按钮。预期标题“${current.title}”，页面状态 ${JSON.stringify(details)}。`);
+    }
+    await currentReadButton.click();
     await page.locator("#reading-dialog").waitFor({ state: "visible" });
     await page.locator("#reading-title").getByText(current.title, { exact: true }).waitFor({ timeout: 10000 });
     await page.locator("#reading-body").getByText(fixture.query, { exact: false }).waitFor({ timeout: 10000 });
@@ -231,6 +244,8 @@ async function run(baseUrl, fixturePath) {
     requireValue(retryLookup.payload.query === fixture.query && retryLookup.result.exact_matches.length > 0,
       "修改查询词后没有重新找到原文。");
     requireValue((await resultTitles(page, "精确匹配")).size > 0, "修改查询词后界面没有恢复原文结果。");
+
+    requireValue(pageErrors.length === 0, `阅读器页面脚本出现异常：${pageErrors.join("；")}`);
 
     console.log(`跨资料浏览器冒烟通过：从“${current.title}”选中原文，验证默认排除当前资料、精确/关键词分组、项目与集合筛选、点击高亮、返回恢复位置及修改查询词重试。`);
   } finally {
