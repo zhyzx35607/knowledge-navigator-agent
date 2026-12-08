@@ -113,6 +113,14 @@ python3 scripts/smoke_evidence_collections.py
 python3 scripts/smoke-cross-source-lookup.py
 ```
 
+需要验证真实阅读器交互时，先安装 Playwright Core 和 Chromium，再用 `--browser` 运行完整冒烟。脚本会沿用上面实际导入的资料，在 Chromium 中打开当前资料、选中“证据链”、查找其他来源、验证项目入口和集合筛选、点击原文高亮，并检查返回后的阅读位置及无结果时修改查询词重试。
+
+```bash
+npm install --prefix /tmp/cross-source-playwright playwright-core
+PLAYWRIGHT_MODULE=/tmp/cross-source-playwright/node_modules/playwright-core node /tmp/cross-source-playwright/node_modules/playwright-core/cli.js install chromium
+PLAYWRIGHT_MODULE=/tmp/cross-source-playwright/node_modules/playwright-core python3 scripts/smoke-cross-source-lookup.py --browser
+```
+
 可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `/tmp/study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。
 
 ```bash

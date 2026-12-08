@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import argparse
 import json
 import os
 import socket
@@ -166,7 +167,7 @@ def verify_source_evidence(base_url: str, result: dict, bodies: dict[str, str],
     return count
 
 
-def run() -> None:
+def run(browser: bool = False) -> None:
     port = available_port()
     base_url = f"http://127.0.0.1:{port}"
     process = None
@@ -238,16 +239,48 @@ def run() -> None:
                                "cross-source-back", "reading-dialog"):
                 if f'id="{element_id}"' not in index_html:
                     raise RuntimeError(f"阅读器缺少跨资料操作入口：#{element_id}")
+
+            if browser:
+                fixture = {
+                    "documents": [
+                        {
+                            "id": imported[filename]["id"],
+                            "title": imported[filename]["title"],
+                            "collection_id": collection_ids[collection],
+                            "entry_ids": entries,
+                        }
+                        for filename, collection, entries in SOURCES
+                    ],
+                    "current_document_id": current["id"],
+                    "target_document_id": wetland_id,
+                    "target_collection_id": collection_ids["湿地资料"],
+                    "project_entry_id": "journal",
+                    "query": QUERY,
+                }
+                fixture_path = Path(run_dir) / "browser-fixture.json"
+                fixture_path.write_text(json.dumps(fixture, ensure_ascii=False), encoding="utf-8")
+                browser_env = os.environ.copy()
+                subprocess_result = subprocess.run(
+                    ["node", str(ROOT / "scripts" / "smoke-cross-source-lookup-browser.cjs"),
+                     base_url, str(fixture_path)],
+                    cwd=ROOT, env=browser_env, check=False,
+                )
+                if subprocess_result.returncode:
+                    raise RuntimeError("真实导入后的浏览器交互冒烟失败")
         finally:
             stop_app(process)
 
     print(f"跨资料 HTTP 冒烟通过：实际导入 3 份资料，核对 {checked} 个原文匹配和上下文、项目/集合筛选、read=1 来源定位及无结果行为。")
-    print("此脚本未执行浏览器中的文字选择、点击或返回交互。")
+    if not browser:
+        print("尚未执行浏览器中的选词、点击和返回交互；可加 --browser 运行完整阅读流程。")
 
 
 def main() -> int:
     try:
-        run()
+        parser = argparse.ArgumentParser(description="真实导入三份原创资料并验证跨资料查找流程。")
+        parser.add_argument("--browser", action="store_true",
+                            help="继续使用隔离服务运行 Chromium 阅读器交互冒烟。")
+        run(browser=parser.parse_args().browser)
     except (OSError, RuntimeError, ValueError, KeyError, IndexError, TypeError) as error:
         print(f"跨资料 HTTP 冒烟失败：{error}", file=sys.stderr)
         return 1

@@ -90,6 +90,45 @@ test('cross-source project lookup uses its visible entry selections and rejects 
   assert.equal(element('#cross-source-results').children.length, 0);
 });
 
+test('cross-source results keep exact matches and keyword matches in separate groups', async () => {
+  const { context, element, pending } = harness();
+  element('#reading-dialog').dataset.documentId = 'origin';
+  element('#cross-source-query').value = '证据链';
+  const searching = vm.runInContext('submitCrossSourceLookup()', context);
+  pending.get('/api/cross-source-lookup')({ searched_document_count: 2,
+    exact_matches: [{ title: '精确来源', before: '前文', quote: '证据链', after: '后文' }],
+    keyword_matches: [{ title: '关键词来源', before: '相关', quote: '证据', after: '说明' }] });
+  await searching;
+
+  const groups = element('#cross-source-results').children;
+  assert.equal(groups.length, 2);
+  assert.match(groups[0].children[0].textContent, /精确匹配/);
+  assert.equal(groups[0].children[1].children[0].children[1].textContent, '原文精确匹配');
+  assert.equal(groups[0].children[1].children[1].children[1].textContent, '证据链');
+  assert.match(groups[1].children[0].textContent, /关键词检索/);
+  assert.equal(groups[1].children[1].children[0].children[1].textContent, '关键词检索结果');
+  assert.equal(groups[1].children[1].children[1].children[1].textContent, '证据');
+});
+
+test('cross-source empty results allow editing the query and searching again', async () => {
+  const { context, element, pending, requests } = harness();
+  element('#reading-dialog').dataset.documentId = 'origin';
+  element('#cross-source-query').value = '没有命中';
+  const first = vm.runInContext('submitCrossSourceLookup()', context);
+  assert.equal(JSON.parse(requests.get('/api/cross-source-lookup').body).query, '没有命中');
+  pending.get('/api/cross-source-lookup')({ searched_document_count: 1, exact_matches: [], keyword_matches: [] });
+  await first;
+  assert.match(element('#cross-source-results').children[0].textContent, /修改上方查询词再试/);
+
+  element('#cross-source-query').value = '证据链';
+  const second = vm.runInContext('submitCrossSourceLookup()', context);
+  assert.equal(JSON.parse(requests.get('/api/cross-source-lookup').body).query, '证据链');
+  pending.get('/api/cross-source-lookup')({ searched_document_count: 1,
+    exact_matches: [{ title: '命中来源', before: '', quote: '证据链', after: '' }], keyword_matches: [] });
+  await second;
+  assert.equal(element('#cross-source-results').children[0].children[1].children[0].children[0].textContent, '命中来源');
+});
+
 test('historical content is rendered as text and stale records cannot navigate from old entries', () => {
   const { context, element } = harness();
   context.result = { ...record('C'), answer: '<img src=x onerror=alert(1)>', evidence_status: 'stale', stale_citation_count: 1,
