@@ -138,7 +138,10 @@ async function openAndCheckLocation(page, document, record, quote) {
 async function run(baseUrl) {
   let playwright;
   try {
-    playwright = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+    const playwrightModule = process.env.PLAYWRIGHT_MODULE
+      ? path.resolve(process.cwd(), process.env.PLAYWRIGHT_MODULE)
+      : "playwright-core";
+    playwright = require(playwrightModule);
   } catch (error) {
     fail(`无法载入 Playwright；请设置 PLAYWRIGHT_MODULE 指向现有的 playwright 模块：${error.message}`);
   }
@@ -255,9 +258,40 @@ async function run(baseUrl) {
     requireValue(markdown.includes(archiveTitle), "下载的 Markdown 没有标明资料出处。");
     requireValue(!markdown.includes(rainfallTitle),
       "已删除的笔记仍出现在 Markdown 导出中。");
+
+    const replacement = "复核时应另记设备维护日期，并把新测量与原始读数并列保存。";
+    const changedArchive = localArchive.replace(archiveQuote, replacement);
+    requireValue(changedArchive !== localArchive, "档案示例中找不到要替换的原文摘录。");
+    const changedSource = await api.put(`/api/documents/${encodeURIComponent(archive.id)}`, {
+      data: { title: archive.title, body: changedArchive, entry_ids: [] },
+    });
+    requireValue(changedSource.status() === 200,
+      `更新来源以验证失效定位失败：HTTP ${changedSource.status()}`);
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const invalidLocationNotes = waitForNotesResponse(page, base.href);
+    await page.locator("#reading-notes-nav").click();
+    await confirmNotesResponse(invalidLocationNotes);
+    await waitForQuotes(page, [archiveQuote], "来源更新后重新打开项目笔记页");
+    const staleArchiveCard = page.locator(
+      `#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"]`,
+    );
+    requireValue((await staleArchiveCard.locator(".reading-note-invalid").innerText())
+      .includes("不会跳到其他段落"), "来源更新后没有提示原文定位已失效。");
+    await staleArchiveCard.locator(".reading-note-quote-link").click();
+    await page.locator("#reading-dialog").waitFor({ state: "visible" });
+    await page.locator("#reading-status").waitFor({ state: "visible" });
+    requireValue((await page.locator("#reading-title").innerText()) === archive.title,
+      "来源更新后点击摘录没有打开原来源。");
+    requireValue((await page.locator("#reading-body").innerText()).includes(replacement),
+      "来源更新后阅读器没有显示最新原文。");
+    requireValue(await page.locator("#reading-body mark.reading-highlight").count() === 0,
+      "来源更新后旧位置错误地高亮了其他段落。");
+    requireValue((await page.locator("#reading-status").innerText())
+      .includes("不会跳到其他段落"), "阅读器没有说明旧摘录位置已经失效。");
     requireValue(pageErrors.length === 0, `页面脚本出现异常：${pageErrors.join("；")}`);
 
-    console.log("读书笔记浏览器冒烟通过：完成两份资料的摘录、筛选、搜索、定位、编辑、删除和 Markdown 下载。");
+    console.log("读书笔记浏览器冒烟通过：完成两份资料的摘录、筛选、搜索、定位、编辑、删除、Markdown 下载和来源变更后的失效定位检查。");
   } finally {
     if (browser) await browser.close();
     if (downloadedPath) fs.rmSync(downloadedPath, { force: true });

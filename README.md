@@ -120,6 +120,23 @@ python3 scripts/smoke_evidence_collections.py
 python3 -m pytest -q tests/test_reading_notes_workflow.py
 ```
 
+需要验收真实阅读器交互时，可用 Chromium 冒烟脚本实际导入上述两份资料，并验证选文、保存、来源筛选、搜索、点击摘录定位、编辑后刷新、删除、Markdown 导出，以及来源内容更新后不会误跳到其他段落。首次运行时准备 Playwright 和 Chromium：
+
+```bash
+npm install --prefix .tmp/reading-notes-browser playwright-core
+PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-notes-browser/browsers node .tmp/reading-notes-browser/node_modules/playwright-core/cli.js install chromium
+```
+
+在一个终端启动使用独立数据库的应用，再在另一个终端运行浏览器冒烟：
+
+```bash
+KNOWLEDGE_DB=.tmp/reading-notes-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8794
+```
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-notes-browser/browsers PLAYWRIGHT_MODULE=./.tmp/reading-notes-browser/node_modules/playwright-core node scripts/smoke-reading-notes-browser.cjs http://127.0.0.1:8794
+```
+
 ## 跨资料查找原文
 
 阅读任一资料时选中术语或短句，点“在其他资料中查找”，即可在侧栏查看其他来源中的精确原文及其前后文；可另外开启关键词检索，结果仍是来源原文片段，不会改写成模型结论。当前来源默认排除。范围可按左侧已勾选的项目入口筛选（只勾选一个入口即可限制到该项目），或限定到指定知识集合。点结果会在对应资料的阅读器中定位并高亮命中位置；点“返回原资料”后会恢复此前阅读位置。
