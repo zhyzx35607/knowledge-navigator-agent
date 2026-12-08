@@ -1295,7 +1295,7 @@ function renderResult(result, historical = false) {
   activeRecord = result;
   $('#result-title').textContent = historical ? '研究记录' : '检索结果';
   $('#answer').textContent = result.answer || result.message || '本次未生成回答。';
-  $('#result-mode').textContent = result.status === 'failed' ? '检索失败 · 已保存动作摘要' : result.model_called ? `Agent · ${result.model_calls} 步` : '本地检索 · 未调用模型';
+  $('#result-mode').textContent = result.status === 'failed' ? '检索失败 · 已保存动作摘要' : result.model_called ? `智能体 · ${result.model_calls} 步` : '本地检索 · 未调用模型';
   const route = result.retrieval?.path || result.retrieval?.requested || 'bm25';
   const fallback = result.retrieval?.fallback_reason;
   $('#record-meta').textContent = `${result.query} · ${new Date(result.recorded_at).toLocaleString()} · ${result.scope_document_ids.length} 份资料 · ${route}${fallback ? `（${fallback}）` : ''}${result.parent_research_id ? ' · 已使用上一轮公开上下文' : ''}`;
@@ -1331,7 +1331,7 @@ function renderHistory(records) {
     const list = node('ul', '', 'research-branch');
     for (const record of children.get(parent) || []) {
       const item = node('li'), button = node('button', '', 'history-item');
-      button.append(node('strong', record.query), node('small', `${new Date(record.created_at).toLocaleString()} · ${record.mode === 'local' ? '本地' : 'Agent'} · ${{matched: '有证据', not_found: '未命中', failed: '失败'}[record.status]}`));
+      button.append(node('strong', record.query), node('small', `${new Date(record.created_at).toLocaleString()} · ${record.mode === 'local' ? '本地' : '智能体'} · ${{matched: '有证据', not_found: '未命中', failed: '失败'}[record.status]}`));
       button.onclick = () => openRecord(record.id);
       item.append(button);
       if (children.has(record.id)) item.append(branch(record.id));
@@ -2115,7 +2115,7 @@ $('#close-save-excerpt').onclick = $('#cancel-save-excerpt').onclick = () => $('
 async function initialize() {
   try {
     const health = await api('/api/health'); $('#health').textContent = '本地索引已就绪';
-    if (!health.model_configured) $('#mode option[value=model]').textContent = 'Agent 检索 · 尚未配置服务';
+    if (!health.model_configured) $('#mode option[value=model]').textContent = '智能体检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
     await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections()]);
     await loadFlashcards();
