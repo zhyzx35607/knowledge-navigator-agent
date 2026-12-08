@@ -87,6 +87,55 @@ def test_reading_notes_filter_reopen_reanchor_export_and_delete(tmp_path):
         assert "Archive guide" not in exported.text
 
 
+def test_editing_excerpt_revalidates_and_updates_its_anchor(tmp_path):
+    database = tmp_path / "reading-note-edit-excerpt.sqlite3"
+    body = "# Field journal\n\nRain gauges need weekly checks after storms.\n\nKeep the spare batteries dry."
+
+    with TestClient(create_app(database)) as client:
+        source = client.post("/api/documents", json={"title": "Field journal", "body": body}).json()
+        quote = "weekly checks after storms"
+        start = body.index(quote)
+        saved = client.post("/api/reading-notes", json={
+            "document_id": source["id"], "quote": quote, "note": "Compare the inspection log.",
+            "source_version": source["version"], "source_digest": source["digest"],
+            "start": start, "end": start + len(quote),
+        })
+        assert saved.status_code == 201
+        note_id = saved.json()["id"]
+
+        edited_quote = "checks after storms"
+        edited_start = body.index(edited_quote)
+        edited = client.patch(f"/api/reading-notes/{note_id}", json={"quote": edited_quote})
+        assert edited.status_code == 200
+        assert (edited.json()["quote"], edited.json()["start"], edited.json()["end"]) == (
+            edited_quote, edited_start, edited_start + len(edited_quote),
+        )
+
+        missing_quote = client.patch(f"/api/reading-notes/{note_id}", json={"quote": "not in the source"})
+        assert missing_quote.status_code == 400
+        assert client.get(f"/api/reading-notes/{note_id}").json()["quote"] == edited_quote
+
+        changed_body = body.replace(edited_quote, "monthly safety inspections")
+        changed = client.put(f"/api/documents/{source['id']}", json={
+            "title": "Field journal", "body": changed_body, "entry_ids": [],
+        })
+        assert changed.status_code == 200
+        stale_edit = client.patch(f"/api/reading-notes/{note_id}", json={"quote": edited_quote})
+        assert stale_edit.status_code == 400
+
+        repaired_quote = "monthly safety inspections"
+        repaired_start = changed_body.index(repaired_quote)
+        repaired = client.patch(f"/api/reading-notes/{note_id}", json={"quote": repaired_quote}).json()
+        location = parse_qs(urlsplit(repaired["reader_url"]).query)
+        assert repaired["quote"] == repaired_quote and repaired["note"] == "Compare the inspection log."
+        assert repaired["source_version"] == changed.json()["version"]
+        assert (repaired["start"], repaired["end"]) == (repaired_start, repaired_start + len(repaired_quote))
+        assert location["document_id"] == [source["id"]]
+        assert location["version"] == [str(changed.json()["version"])]
+        assert location["start"] == [str(repaired_start)]
+        assert location["end"] == [str(repaired_start + len(repaired_quote))]
+
+
 def test_reading_note_reanchors_duplicate_quote_by_saved_context(tmp_path):
     database = tmp_path / "reading-notes-reanchor.sqlite3"
     quote = "A sentence worth remembering."

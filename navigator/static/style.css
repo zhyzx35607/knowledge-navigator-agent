@@ -338,7 +338,7 @@ main { justify-self: center; margin: 0; }
 .reading-note-provenance { margin: 7px 0 10px; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .reading-note-editor { display: grid; gap: 7px; }
 .reading-note-editor label { color: var(--muted); font-size: 11px; }
-.reading-note-note { display: block; width: 100%; min-height: 74px; resize: vertical; border: 1px solid #d8e2d5; border-radius: 8px; padding: 10px; background: #fcfdf9; color: var(--ink); font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+.reading-note-note, .reading-note-quote { display: block; width: 100%; min-height: 74px; resize: vertical; border: 1px solid #d8e2d5; border-radius: 8px; padding: 10px; background: #fcfdf9; color: var(--ink); font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
 .reading-note-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .reading-note-actions .entry-button, .reading-note-actions .danger { margin: 0; padding: 7px 10px; }
 .reading-note-invalid { margin: 8px 0 0; color: #956528; font-size: 11px; line-height: 1.6; }

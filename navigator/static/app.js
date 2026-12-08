@@ -1529,12 +1529,29 @@ function renderReadingNotes(items = readingNotes) {
     card.append(heading, provenance);
 
     const editor = node('div', '', 'reading-note-editor');
+    const quoteLabel = node('label', '原文摘录');
+    const quoteEditor = document.createElement('textarea');
+    quoteEditor.className = 'reading-note-quote'; quoteEditor.rows = 3; quoteEditor.maxLength = 20000; quoteEditor.value = item.quote;
+    quoteLabel.htmlFor = `reading-note-quote-${item.id}`; quoteEditor.id = quoteLabel.htmlFor;
+    editor.append(quoteLabel, quoteEditor);
     const label = node('label', '我的旁注');
     const textarea = document.createElement('textarea');
     textarea.className = 'reading-note-note'; textarea.rows = 3; textarea.maxLength = 8000; textarea.value = item.note || '';
     label.htmlFor = `reading-note-${item.id}`; textarea.id = label.htmlFor;
     editor.append(label, textarea);
     const actions = node('div', '', 'reading-note-actions');
+    const saveQuote = node('button', '保存摘录', 'entry-button'); saveQuote.type = 'button'; saveQuote.classList.add('reading-note-save-quote');
+    saveQuote.onclick = async () => {
+      saveQuote.disabled = true; $('#reading-notes-error').hidden = true;
+      try {
+        const updated = await api(`/api/reading-notes/${encodeURIComponent(item.id)}`, {
+          method: 'PATCH', body: JSON.stringify({ quote: quoteEditor.value }),
+        });
+        Object.assign(item, updated);
+        renderReadingNotes();
+      } catch (error) { showError(error, '#reading-notes-error'); }
+      finally { saveQuote.disabled = false; }
+    };
     const save = node('button', '保存旁注', 'entry-button'); save.type = 'button'; save.classList.add('reading-note-save');
     save.onclick = async () => {
       save.disabled = true; $('#reading-notes-error').hidden = true;
@@ -1556,7 +1573,7 @@ function renderReadingNotes(items = readingNotes) {
         renderReadingNotes();
       } catch (error) { showError(error, '#reading-notes-error'); remove.disabled = false; }
     };
-    actions.append(save, remove); editor.append(actions); card.append(editor);
+    actions.append(saveQuote, save, remove); editor.append(actions); card.append(editor);
     if (!item.location_valid) card.append(node('p', '原文位置已失效，摘录和旁注仍然保留；打开来源时不会跳到其他段落。', 'reading-note-invalid'));
     list.append(card);
   }

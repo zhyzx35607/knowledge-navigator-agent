@@ -154,6 +154,7 @@ async function run(baseUrl) {
   const archiveTitle = `档案数字化读书笔记冒烟 ${runId}`;
   const rainfallTitle = `社区雨量观察读书笔记冒烟 ${runId}`;
   const archiveQuote = "若文件后来重新扫描，不要悄悄用新文件覆盖旧版本；保留旧影像、记录替换原因和操作日期，才能解释引用者手里的副本为何不同。";
+  const editedArchiveQuote = "保留旧影像、记录替换原因和操作日期";
   const rainfallQuote = "当邻近站点的数字明显不同，先保留两份原始记录，再核对时钟、刻度和维护日志。";
   const originalArchiveNote = "版本更新时保留旧影像和替换原因，方便交接复盘。";
   const rainfallNote = "先保留两份原始读数，再核查时钟和维护日志。";
@@ -220,6 +221,24 @@ async function run(baseUrl) {
     await openAndCheckLocation(page, rain, rainRecord, rainfallQuote);
 
     const archiveCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"]`);
+    await archiveCard.locator(".reading-note-quote").fill(editedArchiveQuote);
+    const editedQuoteResponsePromise = page.waitForResponse(response =>
+      response.url() === new URL(`/api/reading-notes/${encodeURIComponent(archiveRecord.id)}`, base.href).href
+      && response.request().method() === "PATCH"
+      && response.request().postDataJSON()?.quote === editedArchiveQuote);
+    await archiveCard.getByRole("button", { name: "保存摘录", exact: true }).click();
+    const editedQuoteResponse = await editedQuoteResponsePromise;
+    requireValue(editedQuoteResponse.status() === 200, `编辑摘录失败：HTTP ${editedQuoteResponse.status()}`);
+    const editedArchiveRecord = await editedQuoteResponse.json();
+    const expectedEditedStart = localArchive.indexOf(editedArchiveQuote);
+    requireValue(editedArchiveRecord.quote === editedArchiveQuote
+      && editedArchiveRecord.start === expectedEditedStart
+      && editedArchiveRecord.end === expectedEditedStart + editedArchiveQuote.length
+      && editedArchiveRecord.paragraph_id === archiveRecord.paragraph_id
+      && editedArchiveRecord.source_version === archiveRecord.source_version
+      && editedArchiveRecord.location_valid,
+    "编辑摘录后没有保留正确的原文字符位置、段落和来源版本。");
+
     await archiveCard.locator(".reading-note-note").fill(editedArchiveNote);
     const editedResponsePromise = page.waitForResponse(response =>
       response.url() === new URL(`/api/reading-notes/${encodeURIComponent(archiveRecord.id)}`, base.href).href
@@ -232,10 +251,13 @@ async function run(baseUrl) {
     const reloadedNotes = waitForNotesResponse(page, base.href);
     await page.locator("#reading-notes-nav").click();
     await confirmNotesResponse(reloadedNotes);
-    await waitForQuotes(page, [archiveQuote, rainfallQuote], "刷新后重新打开项目笔记页");
+    await waitForQuotes(page, [editedArchiveQuote, rainfallQuote], "刷新后重新打开项目笔记页");
     const restoredArchiveCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"]`);
+    requireValue((await restoredArchiveCard.locator(".reading-note-quote").inputValue()) === editedArchiveQuote,
+      "刷新页面后没有保留编辑后的原文摘录。");
     requireValue((await restoredArchiveCard.locator(".reading-note-note").inputValue()) === editedArchiveNote,
       "刷新页面后没有保留已编辑的旁注。");
+    await openAndCheckLocation(page, archive, editedArchiveRecord, editedArchiveQuote);
 
     const rainCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${rainRecord.id}"]`);
     await rainCard.getByRole("button", { name: "删除笔记", exact: true }).click();
@@ -251,16 +273,29 @@ async function run(baseUrl) {
     const download = await downloadPromise;
     await download.saveAs(downloadedPath);
     const markdown = fs.readFileSync(downloadedPath, "utf8");
-    requireValue(markdown.includes("### 原文摘录") && markdown.includes(archiveQuote),
+    requireValue(markdown.includes("### 原文摘录") && markdown.includes(editedArchiveQuote),
       "下载的 Markdown 没有保留原文摘录。");
     requireValue(markdown.includes("### 我的旁注") && markdown.includes(editedArchiveNote),
       "下载的 Markdown 没有保留编辑后的个人旁注。");
-    requireValue(markdown.includes(archiveTitle), "下载的 Markdown 没有标明资料出处。");
+    const provenanceLine = markdown.split(/\r?\n/).find(line => line.includes(`打开《${archiveTitle}》`));
+    requireValue(provenanceLine, "下载的 Markdown 没有标明资料出处。");
+    const readerLink = provenanceLine.match(/\]\(([^)]+)\)/);
+    requireValue(readerLink, "下载的 Markdown 出处缺少阅读器链接。");
+    const exportedLocation = new URL(readerLink[1], base.href);
+    requireValue(exportedLocation.searchParams.get("document_id") === editedArchiveRecord.document_id
+      && exportedLocation.searchParams.get("version") === String(editedArchiveRecord.source_version)
+      && exportedLocation.searchParams.get("paragraph_id") === editedArchiveRecord.paragraph_id
+      && exportedLocation.searchParams.get("start") === String(editedArchiveRecord.start)
+      && exportedLocation.searchParams.get("end") === String(editedArchiveRecord.end),
+    "下载的 Markdown 出处链接没有包含与笔记记录一致的来源 ID、版本和段落字符位置。");
+    requireValue(provenanceLine.includes(`原文字符 ${editedArchiveRecord.start}–${editedArchiveRecord.end}`)
+      && provenanceLine.includes(`原文版本 ${editedArchiveRecord.source_version}`),
+    "下载的 Markdown 出处说明与笔记记录的字符位置或来源版本不一致。");
     requireValue(!markdown.includes(rainfallTitle),
       "已删除的笔记仍出现在 Markdown 导出中。");
 
     const replacement = "复核时应另记设备维护日期，并把新测量与原始读数并列保存。";
-    const changedArchive = localArchive.replace(archiveQuote, replacement);
+    const changedArchive = localArchive.replace(editedArchiveQuote, replacement);
     requireValue(changedArchive !== localArchive, "档案示例中找不到要替换的原文摘录。");
     const changedSource = await api.put(`/api/documents/${encodeURIComponent(archive.id)}`, {
       data: { title: archive.title, body: changedArchive, entry_ids: [] },
@@ -272,7 +307,7 @@ async function run(baseUrl) {
     const invalidLocationNotes = waitForNotesResponse(page, base.href);
     await page.locator("#reading-notes-nav").click();
     await confirmNotesResponse(invalidLocationNotes);
-    await waitForQuotes(page, [archiveQuote], "来源更新后重新打开项目笔记页");
+    await waitForQuotes(page, [editedArchiveQuote], "来源更新后重新打开项目笔记页");
     const staleArchiveCard = page.locator(
       `#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"]`,
     );

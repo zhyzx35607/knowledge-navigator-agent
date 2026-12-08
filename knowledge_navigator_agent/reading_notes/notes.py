@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import Response as RawResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from knowledge_navigator_agent.bilingual_reader import split_paragraphs
 
@@ -32,7 +32,14 @@ class NoteCreate(BaseModel):
 class NoteUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    note: str = Field(max_length=8000)
+    note: str | None = Field(default=None, max_length=8000)
+    quote: str | None = Field(default=None, min_length=1, max_length=20000)
+
+    @model_validator(mode="after")
+    def require_an_update(self):
+        if self.note is None and self.quote is None:
+            raise ValueError("请填写旁注或摘录")
+        return self
 
 
 class ReadingNotes:
@@ -115,12 +122,49 @@ class ReadingNotes:
             ))
         return self.get(note_id)
 
-    def update(self, note_id: str, note: str) -> dict | None:
+    def update(self, note_id: str, note: str | None = None, quote: str | None = None) -> dict | None:
         now = self._now()
+        if quote is None:
+            with self.store.connection() as conn:
+                updated = conn.execute("UPDATE reading_notes SET note=?,updated_at=? WHERE id=?",
+                                       (str(note).strip(), now, note_id)).rowcount
+            return self.get(note_id) if updated else None
+
         with self.store.connection() as conn:
-            updated = conn.execute("UPDATE reading_notes SET note=?,updated_at=? WHERE id=?",
-                                   (str(note).strip(), now, note_id)).rowcount
-        return self.get(note_id) if updated else None
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("""SELECT n.*,d.body AS current_body,d.title AS current_title,
+                    d.version AS current_version,d.digest AS current_digest
+                FROM reading_notes n LEFT JOIN documents d ON d.id=n.document_id WHERE n.id=?""",
+                               (note_id,)).fetchone()
+            if row is None:
+                return None
+            row = dict(row)
+            if row["current_body"] is None:
+                raise LookupError("来源资料不存在")
+
+            body = row["current_body"]
+            if quote == row["quote"]:
+                location = self._resolve_location(row)
+                if not location["location_valid"]:
+                    raise SourceChangedError("原文位置已失效，请修改摘录并核对当前原文后保存")
+                paragraph_id = location["paragraph_id"]
+                start, end = location["start"], location["end"]
+            else:
+                paragraph_id, start, end = self._anchor(body, quote, None, None, None)
+
+            before = body[max(0, start - 100):start] if start is not None else ""
+            after = body[end:end + 100] if end is not None else ""
+            fields = ["quote=?", "paragraph_id=?", "start=?", "end=?", "source_title=?",
+                      "source_version=?", "source_digest=?", "context_before=?", "context_after=?",
+                      "updated_at=?"]
+            values = [quote, paragraph_id, start, end, row["current_title"], row["current_version"],
+                      row["current_digest"], before, after, now]
+            if note is not None:
+                fields.append("note=?")
+                values.append(str(note).strip())
+            values.append(note_id)
+            conn.execute(f"UPDATE reading_notes SET {','.join(fields)} WHERE id=?", values)
+        return self.get(note_id)
 
     def delete(self, note_id: str) -> bool:
         with self.store.connection() as conn:
@@ -346,7 +390,10 @@ def create_router(notes: ReadingNotes) -> APIRouter:
 
     @router.patch("/{note_id}")
     def update_note(note_id: str, value: NoteUpdate):
-        item = notes.update(note_id, value.note)
+        try:
+            item = notes.update(note_id, note=value.note, quote=value.quote)
+        except (LookupError, SourceChangedError, ValueError) as exc:
+            raise HTTPException(400, str(exc)) from exc
         if item is None:
             raise HTTPException(404, "读书笔记不存在")
         return item
