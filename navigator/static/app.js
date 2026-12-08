@@ -530,6 +530,331 @@ $('#close-bilingual').onclick = () => {
   setScreen('search');
 };
 
+function comparisonKey() {
+  return globalThis.crypto?.randomUUID?.() || `draft-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function comparisonExcerpt(row, side, parent = comparisonState.active) {
+  const excerpt = row[`${side}_excerpt`];
+  return excerpt || (row[`${side}_quote`] ? {
+    document_id: parent?.[`${side}_document_id`],
+    title: parent?.[`${side}_title`],
+    quote: row[`${side}_quote`], start: row[`${side}_start`], end: row[`${side}_end`],
+    version: row[`${side}_version`],
+  } : null);
+}
+
+function normalizeComparison(data) {
+  const rows = (data.rows || []).map(row => ({
+    ...row,
+    _key: comparisonKey(),
+    topic: row.topic || '',
+    difference: row.difference || '',
+    left_excerpt: comparisonExcerpt(row, 'left', data),
+    right_excerpt: comparisonExcerpt(row, 'right', data),
+  }));
+  return { ...data, rows };
+}
+
+function renderComparisonList() {
+  const list = $('#comparison-list');
+  list.replaceChildren();
+  if (!comparisonState.list.length) {
+    list.append(node('p', '还没有保存的比较笔记。', 'muted compact'));
+    return;
+  }
+  for (const comparison of comparisonState.list) {
+    const button = node('button', '', 'comparison-list-item');
+    button.type = 'button';
+    button.id = `comparison-entry-${comparison.id}`;
+    button.classList.toggle('active', comparisonState.active?.id === comparison.id);
+    button.append(node('strong', comparison.title),
+      node('small', `${comparison.left_title}  ↔  ${comparison.right_title}`),
+      node('small', `${comparison.row_count || 0} 行比较笔记`));
+    button.onclick = () => openComparison(comparison.id);
+    list.append(button);
+  }
+}
+
+async function loadComparisons() {
+  const result = await api('/api/comparisons');
+  comparisonState.list = Array.isArray(result) ? result : (result.comparisons || result.items || []);
+  renderComparisonList();
+}
+
+async function loadComparisonSource(side, documentId, version = null) {
+  const sideName = side === 'left' ? '左侧' : '右侧';
+  const versions = await api(`/api/documents/${encodeURIComponent(documentId)}/versions`);
+  const selectedVersion = Number(version || versions[0]?.version);
+  if (!Number.isInteger(selectedVersion)) throw new Error(`${sideName}资料没有可阅读版本。`);
+  const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(selectedVersion)}`);
+  comparisonState.sources[side] = source;
+  $(`#comparison-${side}-title`).textContent = source.title;
+  $(`#comparison-${side}-meta`).textContent = `版本 ${source.version} · ${Array.from(source.body).length} 字`;
+  const body = $(`#comparison-${side}-body`);
+  body.textContent = source.body;
+  body.dataset.documentId = documentId;
+  body.dataset.version = String(source.version);
+  return source;
+}
+
+function updateComparisonExport() {
+  const link = $('#comparison-export');
+  if (!comparisonState.active?.id) {
+    link.hidden = true;
+    return;
+  }
+  link.href = `/api/comparisons/${encodeURIComponent(comparisonState.active.id)}/export.md`;
+  link.hidden = false;
+}
+
+async function openComparison(comparisonId) {
+  const revision = ++comparisonState.revision;
+  setScreen('comparisons');
+  $('#comparison-error').hidden = true;
+  $('#comparison-detail').hidden = false;
+  $('#comparison-empty').hidden = true;
+  $('#comparison-status').textContent = '正在载入比较笔记和来源…';
+  try {
+    const data = await api(`/api/comparisons/${encodeURIComponent(comparisonId)}`);
+    if (revision !== comparisonState.revision) return;
+    if (!data) throw new Error('找不到这份比较笔记。');
+    comparisonState.active = normalizeComparison(data);
+    comparisonState.currentRowKey = comparisonState.active.rows[0]?._key || null;
+    $('#comparison-name').value = comparisonState.active.title;
+    updateComparisonExport();
+    await Promise.all([
+      loadComparisonSource('left', data.left_document_id, comparisonState.active.rows.find(row => row.left_excerpt)?.left_excerpt?.version),
+      loadComparisonSource('right', data.right_document_id, comparisonState.active.rows.find(row => row.right_excerpt)?.right_excerpt?.version),
+    ]);
+    if (revision !== comparisonState.revision) return;
+    renderComparisonRows();
+    $('#comparison-status').textContent = '比较笔记已载入。选中一行后，可继续添加两侧摘录。';
+    await loadComparisons();
+    if (revision === comparisonState.revision) history.replaceState(null, '', `${location.pathname}?comparison_id=${encodeURIComponent(comparisonId)}`);
+  } catch (error) {
+    if (revision === comparisonState.revision) showError(error, '#comparison-error');
+  }
+}
+
+async function createComparisonFromSelection() {
+  const ids = [...selectedDocs].filter(id => documents.some(doc => doc.id === id));
+  if (ids.length !== 2) {
+    showError(new Error('请先在左侧资料列表中恰好勾选两份资料。'), '#comparison-error');
+    setScreen('comparisons');
+    $('#comparison-detail').hidden = true;
+    $('#comparison-empty').hidden = false;
+    return;
+  }
+  const [left, right] = ids.map(id => documents.find(doc => doc.id === id));
+  try {
+    const created = await api('/api/comparisons', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: `${Array.from(left.title).slice(0, 48).join('')} 与 ${Array.from(right.title).slice(0, 48).join('')} 比较`,
+        left_document_id: left.id,
+        right_document_id: right.id,
+      }),
+    });
+    await openComparison(created.id);
+  } catch (error) { showError(error, '#comparison-error'); }
+}
+
+function renderComparisonRows() {
+  const container = $('#comparison-rows');
+  const rows = comparisonState.active?.rows || [];
+  container.replaceChildren();
+  if (!rows.length) {
+    container.append(node('p', '还没有比较行。点击“新增比较行”，围绕一个主题记录两份资料的说法。', 'muted compact'));
+    return;
+  }
+  for (const row of rows) {
+    const article = node('article', '', 'comparison-row');
+    article.classList.toggle('active', row._key === comparisonState.currentRowKey);
+    const top = node('div', '', 'comparison-row-top');
+    const topicLabel = node('label', '比较主题', 'comparison-field');
+    const topic = document.createElement('input');
+    topic.type = 'text'; topic.maxLength = 200; topic.value = row.topic;
+    topic.dataset.comparisonField = 'topic'; topic.placeholder = '例如：数据保留期限';
+    topic.oninput = () => { row.topic = topic.value; };
+    topicLabel.append(topic);
+    const select = node('button', row._key === comparisonState.currentRowKey ? '当前行' : '设为当前行', 'edit-doc');
+    select.type = 'button';
+    select.onclick = () => { comparisonState.currentRowKey = row._key; renderComparisonRows(); };
+    top.append(topicLabel, select);
+    const excerpts = node('div', '', 'comparison-row-excerpts');
+    for (const side of ['left', 'right']) {
+      const excerpt = comparisonExcerpt(row, side);
+      const panel = node('section', '', 'comparison-row-side');
+      panel.append(node('h3', side === 'left' ? '左侧说法' : '右侧说法'));
+      panel.append(node('blockquote', excerpt?.quote || '尚未添加摘录'));
+      const back = node('button', side === 'left' ? '回到左侧原文' : '回到右侧原文', `entry-button comparison-return-${side}`);
+      back.type = 'button'; back.disabled = !excerpt;
+      back.onclick = () => returnToComparisonExcerpt(side, row);
+      panel.append(back);
+      excerpts.append(panel);
+    }
+    const differenceLabel = node('label', '差异说明', 'comparison-field');
+    const difference = document.createElement('textarea');
+    difference.rows = 3; difference.maxLength = 8000; difference.value = row.difference;
+    difference.dataset.comparisonField = 'difference';
+    difference.placeholder = '记录两份资料在条件、范围、时间或操作上的具体差别。';
+    difference.oninput = () => { row.difference = difference.value; };
+    differenceLabel.append(difference);
+    article.append(top, excerpts, differenceLabel);
+    container.append(article);
+  }
+}
+
+function addComparisonRow() {
+  if (!comparisonState.active) return;
+  const row = { _key: comparisonKey(), topic: '', difference: '', left_excerpt: null, right_excerpt: null };
+  comparisonState.active.rows.push(row);
+  comparisonState.currentRowKey = row._key;
+  renderComparisonRows();
+  $('#comparison-rows').lastElementChild?.querySelector('[data-comparison-field="topic"]')?.focus();
+  $('#comparison-status').textContent = '填写此行主题，再分别选中原文并加入当前行。';
+}
+
+function comparisonSelection(side) {
+  const body = $(`#comparison-${side}-body`), selection = window.getSelection();
+  if (!body || !selection || selection.isCollapsed || !selection.rangeCount) return null;
+  const range = selection.getRangeAt(0);
+  if (!body.contains(range.startContainer) || !body.contains(range.endContainer)) return null;
+  const startRange = document.createRange();
+  startRange.selectNodeContents(body);
+  startRange.setEnd(range.startContainer, range.startOffset);
+  const quote = selection.toString();
+  const start = Array.from(startRange.toString()).length;
+  const end = start + Array.from(quote).length;
+  if (!quote || end <= start) return null;
+  const source = comparisonState.sources[side];
+  return {
+    document_id: body.dataset.documentId,
+    title: source.title,
+    version: Number(body.dataset.version),
+    start, end, quote,
+  };
+}
+
+function addSelectedComparisonExcerpt(side) {
+  if (!comparisonState.active) return;
+  const row = comparisonState.active.rows.find(item => item._key === comparisonState.currentRowKey);
+  if (!row) {
+    $('#comparison-status').textContent = '请先新增比较行，或选择一行作为当前行。';
+    return;
+  }
+  const excerpt = comparisonSelection(side);
+  if (!excerpt) {
+    $('#comparison-status').textContent = `请先在${side === 'left' ? '左' : '右'}侧正文中选中文字。`;
+    return;
+  }
+  row[`${side}_excerpt`] = excerpt;
+  renderComparisonRows();
+  $('#comparison-status').textContent = `已将${side === 'left' ? '左' : '右'}侧摘录加入“${row.topic || '未命名主题'}”。`;
+}
+
+function selectComparisonRange(side, start, end) {
+  const body = $(`#comparison-${side}-body`);
+  const textNode = body.firstChild;
+  if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
+  const characters = Array.from(textNode.textContent);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > characters.length || end <= start) return;
+  const utf16Start = characters.slice(0, start).join('').length;
+  const utf16End = characters.slice(0, end).join('').length;
+  body.focus();
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.setBaseAndExtent(textNode, utf16Start, textNode, utf16End);
+  const range = document.createRange();
+  range.setStart(textNode, utf16Start); range.setEnd(textNode, utf16End);
+  const rect = range.getBoundingClientRect(), bodyRect = body.getBoundingClientRect();
+  body.scrollTop += rect.top - bodyRect.top - body.clientHeight / 2;
+}
+
+async function returnToComparisonExcerpt(side, row) {
+  const excerpt = comparisonExcerpt(row, side);
+  if (!excerpt) return;
+  try {
+    await openDocumentReader(excerpt.document_id, {
+      version: Number(excerpt.version), start: Number(excerpt.start), end: Number(excerpt.end),
+    });
+    $('#comparison-status').textContent = `已在阅读器中打开${side === 'left' ? '左' : '右'}侧原文位置。`;
+  } catch (error) { showError(error, '#comparison-error'); }
+}
+
+async function saveComparison() {
+  if (!comparisonState.active) return;
+  const title = $('#comparison-name').value.trim();
+  const rows = comparisonState.active.rows;
+  if (!title) { showError(new Error('请填写比较主题名称。'), '#comparison-error'); return; }
+  if (rows.some(row => !row.topic.trim())) { showError(new Error('请为每一行填写比较主题。'), '#comparison-error'); return; }
+  const button = $('#comparison-save'); button.disabled = true; button.textContent = '正在保存…';
+  try {
+    const payload = {
+      title,
+      rows: rows.map(row => {
+        const item = { topic: row.topic.trim(), difference: row.difference.trim() };
+        if (row.id) item.id = row.id;
+        for (const side of ['left', 'right']) {
+          const excerpt = row[`${side}_excerpt`];
+          if (excerpt) item[`${side}_excerpt`] = excerpt;
+        }
+        return item;
+      }),
+    };
+    const saved = await api(`/api/comparisons/${encodeURIComponent(comparisonState.active.id)}`, {
+      method: 'PUT', body: JSON.stringify(payload),
+    });
+    comparisonState.active = normalizeComparison(saved);
+    comparisonState.currentRowKey = comparisonState.active.rows[0]?._key || null;
+    $('#comparison-name').value = comparisonState.active.title;
+    renderComparisonRows(); updateComparisonExport(); await loadComparisons();
+    $('#comparison-status').textContent = '比较笔记已保存。可以导出 Markdown，或稍后从列表重新打开。';
+    $('#comparison-error').hidden = true;
+  } catch (error) { showError(error, '#comparison-error'); }
+  finally { button.disabled = false; button.textContent = '保存比较笔记'; }
+}
+
+function searchComparisonSource(side) {
+  const query = $(`#comparison-${side}-search input`).value;
+  const source = comparisonState.sources[side];
+  if (!source || !query.trim()) return;
+  const index = source.body.toLocaleLowerCase().indexOf(query.trim().toLocaleLowerCase());
+  if (index < 0) {
+    $('#comparison-status').textContent = `在${side === 'left' ? '左' : '右'}侧资料中没有找到“${query}”。`;
+    return;
+  }
+  const start = Array.from(source.body.slice(0, index)).length;
+  selectComparisonRange(side, start, start + Array.from(query.trim()).length);
+  $('#comparison-status').textContent = `已定位到${side === 'left' ? '左' : '右'}侧的搜索结果，可继续选择原文。`;
+}
+
+$('#comparison-create-selected').onclick = createComparisonFromSelection;
+$('#comparison-create-button').onclick = createComparisonFromSelection;
+$('#comparison-nav').onclick = async () => {
+  setScreen('comparisons');
+  $('#comparison-error').hidden = true;
+  try {
+    await loadComparisons();
+    const activeId = comparisonState.active?.id;
+    if (activeId) await openComparison(activeId);
+    else { $('#comparison-detail').hidden = true; $('#comparison-empty').hidden = false; }
+  } catch (error) { showError(error, '#comparison-error'); }
+};
+$('#comparison-add-row').onclick = addComparisonRow;
+$('#comparison-save').onclick = saveComparison;
+$('#comparison-add-left').onmousedown = $('#comparison-add-right').onmousedown = event => event.preventDefault();
+$('#comparison-add-left').onclick = () => addSelectedComparisonExcerpt('left');
+$('#comparison-add-right').onclick = () => addSelectedComparisonExcerpt('right');
+$('#comparison-left-search').onsubmit = event => { event.preventDefault(); searchComparisonSource('left'); };
+$('#comparison-right-search').onsubmit = event => { event.preventDefault(); searchComparisonSource('right'); };
+$('#comparison-divider').oninput = event => {
+  const leftWidth = Number(event.target.value), rightWidth = 100 - leftWidth;
+  $('#comparison-readers').style.setProperty('--comparison-columns', `${leftWidth}fr 10px ${rightWidth}fr`);
+  $('#comparison-width-label').textContent = `${leftWidth}% / ${rightWidth}%`;
+};
+
 function renderConflicts(pairs = []) {
   $('#conflicts').replaceChildren(...pairs.map(pair => {
     const card = node('article', '', 'conflict-card');
@@ -1667,6 +1992,8 @@ async function initialize() {
         if (origin) { origin.classList.add('flashcard-origin'); origin.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       }
     }
+    const comparisonId = parameters.get('comparison_id');
+    if (comparisonId) await openComparison(comparisonId);
     const documentId = parameters.get('document_id');
     const readingLink = documentId && parameters.get('read') === '1';
     const passageLink = documentId && parameters.has('version') && parameters.has('start') && parameters.has('end');
