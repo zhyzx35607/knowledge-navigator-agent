@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+function fail(message) {
+  throw new Error(message);
+}
+
+function requireValue(condition, message) {
+  if (!condition) fail(message);
+}
+
+function responseFor(url, method) {
+  return response => response.url() === url && response.request().method() === method;
+}
+
+async function createDocument(api, title, body) {
+  const response = await api.post("/api/documents", { data: { title, body } });
+  requireValue(response.status() === 201, `创建示例资料失败：HTTP ${response.status()}`);
+  return response.json();
+}
+
+async function selectText(page, quote) {
+  const selected = await page.locator("#reading-body").evaluate((body, text) => {
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    let current;
+    while ((current = walker.nextNode())) {
+      const start = current.textContent.indexOf(text);
+      if (start < 0) continue;
+      const range = document.createRange();
+      range.setStart(current, start);
+      range.setEnd(current, start + text.length);
+      const selection = document.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString() === text;
+    }
+    return false;
+  }, quote);
+  requireValue(selected, `阅读器里找不到要选择的原文：${quote}`);
+}
+
+async function saveNoteFromReader(page, baseUrl, document, quote, note) {
+  await page.getByRole("button", { name: `阅读 ${document.title}`, exact: true }).click();
+  await page.locator("#reading-dialog").waitFor({ state: "visible" });
+  await page.waitForFunction(text => document.querySelector("#reading-body")?.innerText.includes(text), quote);
+  requireValue((await page.locator("#reading-body").innerText()).includes(quote),
+    `阅读器没有显示资料《${document.title}》的原文。`);
+  await selectText(page, quote);
+  await page.getByRole("button", { name: "写读书笔记", exact: true }).click();
+  await page.locator("#reading-note-dialog").waitFor({ state: "visible" });
+  requireValue((await page.locator("#reading-note-preview").innerText()) === quote,
+    `选中文字没有完整带入《${document.title}》的笔记表单。`);
+  await page.locator("#reading-note-text").fill(note);
+  const saved = page.waitForResponse(responseFor(new URL("/api/reading-notes", baseUrl).href, "POST"));
+  await page.locator("#save-reading-note-submit").click();
+  const response = await saved;
+  requireValue(response.status() === 201, `保存《${document.title}》的旁注失败：HTTP ${response.status()}`);
+  const record = await response.json();
+  requireValue(record.quote === quote && record.note === note && Number.isInteger(record.start),
+    `《${document.title}》的摘录、旁注或原文位置没有保存完整。`);
+  await page.locator("#reading-note-dialog").waitFor({ state: "hidden" });
+  await page.locator("#reading-close").click();
+  await page.locator("#reading-dialog").waitFor({ state: "hidden" });
+  return record;
+}
+
+async function waitForCardCount(page, count, step) {
+  try {
+    await page.waitForFunction(expected =>
+      document.querySelectorAll("#reading-notes-list .reading-note-card").length === expected,
+    count, { timeout: 10000 });
+  } catch {
+    const actual = await page.locator("#reading-notes-list .reading-note-card").count();
+    fail(`${step}后笔记数不符：预期 ${count} 条，实际 ${actual} 条。`);
+  }
+}
+
+async function waitForQuotes(page, quotes, step) {
+  try {
+    await page.waitForFunction(expected => {
+      const visible = [...document.querySelectorAll("#reading-notes-list .reading-note-quote-link")]
+        .map(item => item.textContent);
+      return expected.every(quote => visible.includes(quote));
+    }, quotes, { timeout: 10000 });
+  } catch {
+    fail(`${step}后没有显示本次冒烟创建的全部摘录。`);
+  }
+}
+
+async function waitForNoteText(page, note, step) {
+  try {
+    await page.waitForFunction(expected =>
+      [...document.querySelectorAll("#reading-notes-list .reading-note-note")]
+        .some(item => item.value === expected), note, { timeout: 10000 });
+  } catch {
+    const actual = await page.locator("#reading-notes-list .reading-note-note").evaluateAll(items => items.map(item => item.value));
+    fail(`${step}后没有显示匹配的个人旁注（当前：${JSON.stringify(actual)}）。`);
+  }
+}
+
+async function waitForNoteToDisappear(page, noteId) {
+  await page.locator(`#reading-notes-list .reading-note-card[data-note-id="${noteId}"]`)
+    .waitFor({ state: "detached", timeout: 10000 });
+}
+
+function waitForNotesResponse(page, baseUrl, params = {}) {
+  const origin = new URL(baseUrl).origin;
+  return page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === origin && url.pathname === "/api/reading-notes"
+      && url.searchParams.size === Object.keys(params).length
+      && Object.entries(params).every(([key, value]) => url.searchParams.get(key) === value);
+  });
+}
+
+async function confirmNotesResponse(responsePromise) {
+  const response = await responsePromise;
+  requireValue(response.ok(), `读取项目笔记失败：HTTP ${response.status()}`);
+}
+
+async function openAndCheckLocation(page, document, record, quote) {
+  const card = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${record.id}"]`);
+  await card.locator(".reading-note-quote-link").click();
+  await page.locator("#reading-dialog").waitFor({ state: "visible" });
+  await page.locator("#reading-body mark.reading-highlight").waitFor({ state: "visible" });
+  requireValue((await page.locator("#reading-title").innerText()) === document.title,
+    `摘录没有回到正确来源《${document.title}》。`);
+  requireValue((await page.locator("#reading-body mark.reading-highlight").innerText()) === quote,
+    `点击摘录后没有定位到《${document.title}》的正确原文。`);
+  requireValue((await page.locator("#reading-status").innerText()).includes("已定位到摘录原文"),
+    "阅读器没有确认摘录原文位置。");
+  await page.locator("#reading-close").click();
+}
+
+async function run(baseUrl) {
+  let playwright;
+  try {
+    playwright = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+  } catch (error) {
+    fail(`无法载入 Playwright；请设置 PLAYWRIGHT_MODULE 指向现有的 playwright 模块：${error.message}`);
+  }
+
+  const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH || playwright.chromium.executablePath();
+  requireValue(fs.existsSync(executablePath), `找不到 Chromium 可执行文件：${executablePath}`);
+  const localArchive = fs.readFileSync(path.resolve(__dirname, "../examples/reading_notes/local-archive.md"), "utf8").trim();
+  const rainfall = fs.readFileSync(path.resolve(__dirname, "../examples/reading_notes/community-rainfall.md"), "utf8").trim();
+  const runId = Date.now().toString(36);
+  const archiveTitle = `档案数字化读书笔记冒烟 ${runId}`;
+  const rainfallTitle = `社区雨量观察读书笔记冒烟 ${runId}`;
+  const archiveQuote = "若文件后来重新扫描，不要悄悄用新文件覆盖旧版本；保留旧影像、记录替换原因和操作日期，才能解释引用者手里的副本为何不同。";
+  const rainfallQuote = "当邻近站点的数字明显不同，先保留两份原始记录，再核对时钟、刻度和维护日志。";
+  const originalArchiveNote = "版本更新时保留旧影像和替换原因，方便交接复盘。";
+  const rainfallNote = "先保留两份原始读数，再核查时钟和维护日志。";
+  const editedArchiveNote = "旁注已编辑：把影像版本变更和交接复核分开记录。";
+  const base = new URL(baseUrl);
+  const api = await playwright.request.newContext({ baseURL: base.href });
+  let browser;
+  const createdDocuments = [];
+  const createdNotes = [];
+  let exportDirectory;
+  let downloadedPath;
+
+  try {
+    const [archive, rain] = await Promise.all([
+      createDocument(api, archiveTitle, localArchive),
+      createDocument(api, rainfallTitle, rainfall),
+    ]);
+    createdDocuments.push(archive, rain);
+
+    browser = await playwright.chromium.launch({
+      headless: true,
+      executablePath,
+      args: ["--no-sandbox"],
+    });
+    const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1365, height: 900 } });
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await page.goto(base.href, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: `阅读 ${archiveTitle}`, exact: true }).waitFor({ state: "visible", timeout: 15000 });
+
+    const archiveRecord = await saveNoteFromReader(page, base.href, archive, archiveQuote, originalArchiveNote);
+    createdNotes.push(archiveRecord);
+    const rainRecord = await saveNoteFromReader(page, base.href, rain, rainfallQuote, rainfallNote);
+    createdNotes.push(rainRecord);
+
+    const initialNotes = waitForNotesResponse(page, base.href);
+    await page.locator("#reading-notes-nav").click();
+    await confirmNotesResponse(initialNotes);
+    await waitForQuotes(page, [archiveQuote, rainfallQuote], "打开项目笔记页");
+    const archiveFilter = waitForNotesResponse(page, base.href, { document_id: archive.id });
+    await page.locator("#reading-notes-source").selectOption(archive.id);
+    await confirmNotesResponse(archiveFilter);
+    await waitForCardCount(page, 1, "按来源筛选");
+    requireValue((await page.locator("#reading-notes-list").innerText()).includes(archiveQuote),
+      "按来源筛选没有找到档案资料的摘录。");
+    const keywordSearch = waitForNotesResponse(page, base.href, { document_id: archive.id, q: "交接复盘" });
+    await page.locator("#reading-notes-search").fill("交接复盘");
+    await confirmNotesResponse(keywordSearch);
+    await waitForCardCount(page, 1, "按关键词搜索");
+    await waitForNoteText(page, originalArchiveNote, "按关键词搜索");
+    const emptySearch = waitForNotesResponse(page, base.href, { document_id: archive.id, q: "不存在的笔记词条" });
+    await page.locator("#reading-notes-search").fill("不存在的笔记词条");
+    await confirmNotesResponse(emptySearch);
+    await waitForCardCount(page, 0, "搜索无匹配内容");
+    requireValue((await page.locator(".reading-notes-empty").innerText()).includes("没有找到"),
+      "没有匹配记录时没有显示空状态。");
+
+    const allNotes = waitForNotesResponse(page, base.href);
+    await page.locator("#reading-notes-search").fill("");
+    await page.locator("#reading-notes-source").selectOption("all");
+    await confirmNotesResponse(allNotes);
+    await waitForQuotes(page, [archiveQuote, rainfallQuote], "清除筛选");
+    await openAndCheckLocation(page, archive, archiveRecord, archiveQuote);
+    await openAndCheckLocation(page, rain, rainRecord, rainfallQuote);
+
+    const archiveCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"]`);
+    await archiveCard.locator(".reading-note-note").fill(editedArchiveNote);
+    const editedResponsePromise = page.waitForResponse(response =>
+      response.url() === new URL(`/api/reading-notes/${encodeURIComponent(archiveRecord.id)}`, base.href).href
+      && response.request().method() === "PATCH");
+    await archiveCard.getByRole("button", { name: "保存旁注", exact: true }).click();
+    const editedResponse = await editedResponsePromise;
+    requireValue(editedResponse.status() === 200, `编辑旁注失败：HTTP ${editedResponse.status()}`);
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const reloadedNotes = waitForNotesResponse(page, base.href);
+    await page.locator("#reading-notes-nav").click();
+    await confirmNotesResponse(reloadedNotes);
+    await waitForQuotes(page, [archiveQuote, rainfallQuote], "刷新后重新打开项目笔记页");
+    const restoredArchiveCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"]`);
+    requireValue((await restoredArchiveCard.locator(".reading-note-note").inputValue()) === editedArchiveNote,
+      "刷新页面后没有保留已编辑的旁注。");
+
+    const rainCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${rainRecord.id}"]`);
+    await rainCard.getByRole("button", { name: "删除笔记", exact: true }).click();
+    await waitForNoteToDisappear(page, rainRecord.id);
+    requireValue((await page.locator("#reading-notes-list").locator(`[data-note-id="${rainRecord.id}"]`).count()) === 0,
+      "删除的摘录仍显示在项目笔记页。");
+
+    exportDirectory = path.resolve(__dirname, "../.tmp/reading-notes-smoke");
+    fs.mkdirSync(exportDirectory, { recursive: true });
+    downloadedPath = path.join(exportDirectory, `reading-notes-export-${process.pid}.md`);
+    const downloadPromise = page.waitForEvent("download");
+    await page.locator("#reading-notes-export").click();
+    const download = await downloadPromise;
+    await download.saveAs(downloadedPath);
+    const markdown = fs.readFileSync(downloadedPath, "utf8");
+    requireValue(markdown.includes("### 原文摘录") && markdown.includes(archiveQuote),
+      "下载的 Markdown 没有保留原文摘录。");
+    requireValue(markdown.includes("### 我的旁注") && markdown.includes(editedArchiveNote),
+      "下载的 Markdown 没有保留编辑后的个人旁注。");
+    requireValue(markdown.includes(archiveTitle), "下载的 Markdown 没有标明资料出处。");
+    requireValue(!markdown.includes(rainfallTitle),
+      "已删除的笔记仍出现在 Markdown 导出中。");
+    requireValue(pageErrors.length === 0, `页面脚本出现异常：${pageErrors.join("；")}`);
+
+    console.log("读书笔记浏览器冒烟通过：完成两份资料的摘录、筛选、搜索、定位、编辑、删除和 Markdown 下载。");
+  } finally {
+    if (browser) await browser.close();
+    if (downloadedPath) fs.rmSync(downloadedPath, { force: true });
+    if (exportDirectory && fs.existsSync(exportDirectory) && fs.readdirSync(exportDirectory).length === 0) {
+      fs.rmdirSync(exportDirectory);
+    }
+    for (const note of createdNotes) {
+      const response = await api.delete(`/api/reading-notes/${encodeURIComponent(note.id)}`);
+      if (![204, 404].includes(response.status())) {
+        console.error(`清理冒烟笔记失败：HTTP ${response.status()}`);
+      }
+    }
+    for (const document of createdDocuments) {
+      const response = await api.delete(`/api/documents/${encodeURIComponent(document.id)}`);
+      if (![204, 404].includes(response.status())) {
+        console.error(`清理冒烟资料《${document.title}》失败：HTTP ${response.status()}`);
+      }
+    }
+    await api.dispose();
+  }
+}
+
+async function main() {
+  const [, , baseUrl] = process.argv;
+  if (!baseUrl) fail("用法：node scripts/smoke-reading-notes-browser.cjs <服务地址>");
+  try {
+    await run(baseUrl);
+  } catch (error) {
+    console.error(`读书笔记浏览器冒烟失败：${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+main();
