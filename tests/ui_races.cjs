@@ -18,7 +18,7 @@ function harness() {
     setSelectionRange(start, end) { this.selection = [start, end]; }
     scrollIntoView() { this.scrolledIntoView = true; }
   }
-  const elements = new Map(), pending = new Map();
+  const elements = new Map(), pending = new Map(), requests = new Map();
   const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
   const context = vm.createContext({
     document: { querySelector: element, querySelectorAll: () => [], createElement: tag => new Element(tag),
@@ -26,14 +26,15 @@ function harness() {
     location: { pathname: '/' }, __NAVIGATOR_TEST__: true, console,
     URLSearchParams,
     getComputedStyle: () => ({ lineHeight: '20px' }),
-    fetch: (url) => {
+    fetch: (url, options = {}) => {
       if (url === '/api/research') return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+      requests.set(url, options);
       return new Promise(resolve => pending.set(url, data => resolve({ ok: true, status: 200, json: async () => data })));
     },
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../navigator/static/app.js'), 'utf8'), context);
   for (const [selector, value] of [['#collection-filter', 'all'], ['#query', 'query'], ['#mode', 'local'], ['#retrieval-method', 'bm25']]) element(selector).value = value;
-  return { context, element, pending };
+  return { context, element, pending, requests };
 }
 const record = id => ({ research_id: id, recorded_at: '2026-11-06T00:00:00Z', query: id,
   answer: `Answer ${id}`, mode: 'local', status: 'matched', scope_document_ids: [], scope_entry_ids: [],
@@ -59,6 +60,34 @@ test('late search does not overwrite history opened while the search was running
   assert.equal(element('#answer').textContent, 'Answer B');
   assert.match(element('#export-json').href, /\/B\/export/);
   assert.equal(element('#search-button').disabled, false);
+});
+
+test('cross-source project lookup uses its visible entry selections and rejects an empty scope', async () => {
+  const { context, element, pending, requests } = harness();
+  vm.runInContext("entries = [{ id: 'alpha', title: 'Alpha' }, { id: 'beta', title: 'Beta' }]; selectedEntries.clear(); selectedEntries.add('alpha')", context);
+  vm.runInContext('renderCrossSourceEntryOptions()', context);
+  const options = element('#cross-source-entry-options').children;
+  assert.equal(options[0].children[0].checked, true);
+  assert.equal(options[1].children[0].checked, false);
+
+  options[0].children[0].checked = false;
+  options[0].children[0].handlers.change();
+  options[1].children[0].checked = true;
+  options[1].children[0].handlers.change();
+  element('#cross-source-query').value = 'term';
+  element('#cross-source-scope').value = 'project';
+  const searching = vm.runInContext('submitCrossSourceLookup()', context);
+  const request = requests.get('/api/cross-source-lookup');
+  assert.deepEqual(JSON.parse(request.body).entry_ids, ['beta']);
+  pending.get('/api/cross-source-lookup')({ searched_document_count: 0, exact_matches: [], keyword_matches: [] });
+  await searching;
+
+  vm.runInContext('selectedEntries.clear()', context);
+  const previousRequest = requests.get('/api/cross-source-lookup');
+  await vm.runInContext('submitCrossSourceLookup()', context);
+  assert.equal(requests.get('/api/cross-source-lookup'), previousRequest);
+  assert.match(element('#cross-source-status').textContent, /至少选择一个项目入口/);
+  assert.equal(element('#cross-source-results').children.length, 0);
 });
 
 test('historical content is rendered as text and stale records cannot navigate from old entries', () => {

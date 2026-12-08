@@ -2111,9 +2111,29 @@ async function openDocumentReader(documentId, evidence = null) {
 function updateCrossSourceScope() {
   const scope = $('#cross-source-scope').value;
   $('#cross-source-project-help').hidden = scope !== 'project';
+  $('#cross-source-project-options').hidden = scope !== 'project';
   $('#cross-source-collection-label').hidden = scope !== 'collection';
   $('#cross-source-collection').hidden = scope !== 'collection';
   $('#cross-source-collection').required = scope === 'collection';
+}
+
+function renderCrossSourceEntryOptions() {
+  const root = $('#cross-source-entry-options');
+  root.replaceChildren();
+  if (!entries.length) {
+    root.append(node('p', '当前没有可用的项目入口。', 'muted compact'));
+    return;
+  }
+  for (const entry of entries) {
+    root.append(checkbox(entry.id, entry.title, selectedEntries.has(entry.id), selected => {
+      if (selected) selectedEntries.add(entry.id);
+      else selectedEntries.delete(entry.id);
+      for (const label of $('#entries').children) {
+        const input = label.children[0];
+        if (input.value === entry.id) input.checked = selected;
+      }
+    }));
+  }
 }
 
 function renderCrossSourceResults(result) {
@@ -2177,8 +2197,17 @@ async function submitCrossSourceLookup(event) {
     $('#cross-source-status').textContent = '请选择一个知识集合。';
     return;
   }
-  const request = ++crossSourceLookupState.revision;
+  const entryIds = scope === 'project' ? entries.filter(entry => selectedEntries.has(entry.id)).map(entry => entry.id) : null;
   const button = $('#cross-source-submit');
+  if (scope === 'project' && !entryIds.length) {
+    crossSourceLookupState.revision++;
+    $('#cross-source-results').replaceChildren();
+    $('#cross-source-status').textContent = entries.length ? '请至少选择一个项目入口。' : '当前没有可用的项目入口。';
+    button.disabled = false;
+    button.textContent = '查找原文';
+    return;
+  }
+  const request = ++crossSourceLookupState.revision;
   button.disabled = true;
   button.textContent = '查找中…';
   $('#cross-source-status').textContent = '正在查找已收录资料中的原文…';
@@ -2188,7 +2217,7 @@ async function submitCrossSourceLookup(event) {
     current_document_id: $('#reading-dialog').dataset.documentId,
     scope,
     include_keyword: $('#cross-source-keyword').checked,
-    entry_ids: scope === 'project' ? [...selectedEntries] : null,
+    entry_ids: entryIds,
     collection_id: scope === 'collection' ? collectionId : null,
   };
   try {
@@ -2224,6 +2253,7 @@ $('#find-cross-source').onclick = () => {
   $('#cross-source-panel').hidden = false;
   $('#cross-source-back').hidden = true;
   $('#cross-source-query').value = query;
+  renderCrossSourceEntryOptions();
   $('#cross-source-status').textContent = Array.from(query).length < Array.from(selected.quote).length
     ? '选中文字较长，已取前 200 字；可在上方修改查询词。' : '';
   const collection = $('#cross-source-collection');

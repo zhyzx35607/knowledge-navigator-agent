@@ -321,3 +321,6 @@ main { justify-self: center; margin: 0; }
   .queue-toolbar { justify-content: flex-start; }
   #reading-queue-screen .result-heading { align-items: flex-start; }
 }
+.cross-source-entry-options { display: grid; gap: 4px; max-height: 150px; overflow: auto; padding: 8px; border: 1px solid #e1e8df; border-radius: 8px; }
+.cross-source-entry-options label { display: flex; align-items: flex-start; gap: 7px; margin: 3px 0; font-size: 11px; line-height: 1.5; }
+.cross-source-entry-options input { width: auto; flex: none; margin: 2px 0 0; accent-color: var(--green); }

@@ -154,8 +154,9 @@
         <p class="muted compact">结果展示已收录原文及上下文，不代表模型结论。</p>
         <form id="cross-source-form">
           <label for="cross-source-query">查找词句</label><input id="cross-source-query" type="search" maxlength="200" required>
-          <label for="cross-source-scope">查找范围</label><select id="cross-source-scope"><option value="all">全部其他资料</option><option value="project">当前项目（左侧已勾选入口）</option><option value="collection">指定知识集合</option></select>
-          <p id="cross-source-project-help" class="muted compact" hidden>范围取自左侧“入口白名单”中已勾选的项目。</p>
+          <label for="cross-source-scope">查找范围</label><select id="cross-source-scope"><option value="all">全部其他资料</option><option value="project">按已勾选项目入口筛选</option><option value="collection">指定知识集合</option></select>
+          <p id="cross-source-project-help" class="muted compact" hidden>默认沿用左侧“入口白名单”的选择，可在这里调整本次查找范围。</p>
+          <fieldset id="cross-source-project-options" hidden><legend>项目入口</legend><div id="cross-source-entry-options" class="cross-source-entry-options"></div></fieldset>
           <label id="cross-source-collection-label" for="cross-source-collection" hidden>知识集合</label><select id="cross-source-collection" hidden></select>
           <label class="cross-source-keyword"><input id="cross-source-keyword" type="checkbox"> 同时显示关键词检索结果</label>
           <button id="cross-source-submit" class="primary" type="submit">查找原文</button>
