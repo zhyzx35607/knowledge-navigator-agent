@@ -1,12 +1,19 @@
-# 知径 · Knowledge Navigator v2.0
+# 知径知识导航器
 
 [![自动化测试](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml)
 
-把 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料导入本机知识库，按集合隔离检索范围，使用 BM25 与确定性实体共现图谱融合召回，保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。阅读时可摘录原文、写下个人想法，在项目的读书笔记页回看并导出带出处的 Markdown。可配置真实向量嵌入与模型服务；未配置时不生成模拟向量。
+知径将个人资料保存在本机，帮助读者检索、阅读和核对来源。阅读时选中一个术语或短句，可立即查看其他资料中的原文及上下文，点击结果即可定位并高亮；检索结果始终指向已收录资料，不会把片段改写成模型结论。
+
+## 功能亮点
+
+- 导入 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料，按知识集合和项目入口限定检索范围，并以 BM25 与实体共现图谱查找相关内容。
+- 从阅读器跨资料查找选中的词句，查看精确原文和可选关键词结果，在来源之间跳转后返回原位置继续阅读。
+- 将摘录、读书笔记、阅读路径、引文板和主题资料夹保存在本机，随时回看原文并导出带出处的 Markdown。
+- 保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。可配置真实向量嵌入与模型服务；未配置时不生成模拟向量。
 
 技术栈：Python 3.11+、FastAPI、SQLite、原生 HTML/CSS/JavaScript。新增代码 MIT，来源协议适配文件保留 Mulan PSL v2。
 
-## 启动
+## 安装与运行
 
 Windows（首次安装需要网络）：
 
@@ -15,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
 其他系统：
 
