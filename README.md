@@ -27,8 +27,9 @@ powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 其他系统：
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+export TMPDIR="${TMPDIR:-/tmp}"
+python -m venv "$TMPDIR/venv"
+source "$TMPDIR/venv/bin/activate"
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
