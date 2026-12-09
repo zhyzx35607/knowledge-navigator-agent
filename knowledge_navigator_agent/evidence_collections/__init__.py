@@ -250,21 +250,21 @@ class EvidenceCollections:
         return ["> " + line for line in str(value).splitlines() or [""]]
 
 
-def create_router(store, collections):
+def create_router(store, collections, api_base="/api/evidence-collections"):
     router = APIRouter()
 
-    @router.get("/api/evidence-collections")
+    @router.get(api_base)
     def list_evidence_collections():
         return collections.list()
 
-    @router.post("/api/evidence-collections", status_code=201)
+    @router.post(api_base, status_code=201)
     def create_evidence_collection(value: CollectionInput):
         try:
             return collections.create(value.name)
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
 
-    @router.get("/api/evidence-collections/{collection_id}")
+    @router.get(f"{api_base}/{{collection_id}}")
     def get_evidence_collection(collection_id: str,
                                 source_document_id: str | None = Query(default=None, max_length=64),
                                 q: str | None = Query(default=None, max_length=200)):
@@ -273,7 +273,7 @@ def create_router(store, collections):
             raise HTTPException(404, "资料夹不存在")
         return result
 
-    @router.post("/api/evidence-collections/{collection_id}/excerpts", status_code=201)
+    @router.post(f"{api_base}/{{collection_id}}/excerpts", status_code=201)
     def add_evidence_excerpt(collection_id: str, value: ExcerptInput):
         try:
             if value.citation_id:
@@ -323,7 +323,7 @@ def create_router(store, collections):
         except LookupError as exc:
             raise HTTPException(404, str(exc)) from exc
 
-    @router.patch("/api/evidence-collections/{collection_id}/excerpts/{excerpt_id}")
+    @router.patch(f"{api_base}/{{collection_id}}/excerpts/{{excerpt_id}}")
     def update_evidence_excerpt(collection_id: str, excerpt_id: str, value: ExcerptUpdate):
         fields = value.model_dump(exclude_unset=True)
         if not fields:
@@ -336,12 +336,12 @@ def create_router(store, collections):
             raise HTTPException(404, "资料夹中的摘录不存在")
         return result
 
-    @router.delete("/api/evidence-collections/{collection_id}/excerpts/{excerpt_id}", status_code=204)
+    @router.delete(f"{api_base}/{{collection_id}}/excerpts/{{excerpt_id}}", status_code=204)
     def delete_evidence_excerpt(collection_id: str, excerpt_id: str):
         if not collections.delete(collection_id, excerpt_id):
             raise HTTPException(404, "资料夹中的摘录不存在")
 
-    @router.get("/api/evidence-collections/{collection_id}/export.md")
+    @router.get(f"{api_base}/{{collection_id}}/export.md")
     def export_evidence_collection(collection_id: str):
         content = collections.export_markdown(collection_id)
         if content is None:

@@ -26,6 +26,9 @@ from knowledge_navigator_agent.evidence_collections import EvidenceCollections
 from knowledge_navigator_agent.evidence_collections import (
     create_router as create_evidence_collection_router,
 )
+from knowledge_navigator_agent.highlight_notebook import (
+    create_router as create_highlight_notebook_router,
+)
 from knowledge_navigator_agent.reading_queue import ReadingQueue
 from knowledge_navigator_agent.reading_queue import (
     create_router as create_reading_queue_router,
@@ -256,6 +259,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.flashcards = flashcards
     app.state.quote_boards = quote_boards
     app.state.evidence_collections = evidence_collections
+    app.state.highlight_notebooks = evidence_collections
     app.state.reading_queue = reading_queue
     app.state.reading_notes = reading_notes
     app.state.concept_maps = concept_maps
@@ -268,6 +272,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
     app.include_router(create_source_glossary_router(store, model, source_glossaries))
     app.include_router(create_evidence_collection_router(store, evidence_collections))
+    app.include_router(create_highlight_notebook_router(store, evidence_collections))
     app.include_router(create_comparison_reading_router(store, comparisons))
 
     @app.get("/api/quote-boards")

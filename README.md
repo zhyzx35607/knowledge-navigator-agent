@@ -2,7 +2,7 @@
 
 [![自动化测试](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml)
 
-知径将个人资料保存在本机，帮助读者检索、阅读和核对来源。阅读时可以选中原文并写下个人旁注，稍后在项目的“读书笔记”页按来源或关键词回看；点击摘录可回到阅读位置，并可下载带出处的 Markdown 笔记。选中术语或短句也可查找其他资料中的原文及上下文，点击结果即可定位并高亮；检索结果始终指向已收录资料，不会把片段改写成模型结论。
+知径将个人资料保存在本机，帮助读者检索、阅读和核对来源。阅读时可以选中原文，写下个人批注并归入主题笔记；稍后可集中整理不同来源的摘录、调整顺序，点击摘录回到原文位置，也可下载带出处的 Markdown。选中术语或短句还可查找其他资料中的原文及上下文，点击结果即可定位并高亮；检索结果始终指向已收录资料，不会把片段改写成模型结论。
 
 ## 功能亮点
 
@@ -10,7 +10,7 @@
 - 从阅读器跨资料查找选中的词句，查看精确原文和可选关键词结果，在来源之间跳转后返回原位置继续阅读。
 - 阅读长文时自动保存段落位置，可标记已读或加入稍后阅读；来源列表显示阅读百分比和最近位置，并可筛选未读资料。
 - 勾选已导入资料即可下载离线阅读包，包内目录支持标题搜索、章节跳转和资料切换，并保留来源链接、导入时间及已保存的本地资源。
-- 将摘录、读书笔记、阅读路径、引文板和主题资料夹保存在本机，随时回看原文并导出带出处的 Markdown。
+- 将主题笔记、读书笔记、阅读路径、引文板和其他摘录保存在本机，随时回看原文并导出带出处的 Markdown。
 - 保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。可配置真实向量嵌入与模型服务；未配置时不生成模拟向量。
 
 技术栈：Python 3.11+、FastAPI、SQLite、原生 HTML/CSS/JavaScript。新增代码 MIT，来源协议适配文件保留 Mulan PSL v2。
@@ -49,7 +49,7 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 8. 打开“阅读路径”，完成第一步后重启应用。再次打开该路径，点“继续阅读”会打开下一份未完成文档。点“导出 Markdown”可下载包含步骤、完成状态、问题、笔记和原文链接的阅读包。
 9. 打开一条阅读路径并点“生成复习卡”，路径中的问题会生成可编辑的问题、答案和原文卡片。打开“闪卡复习”，翻面核对支持段落，再选“再来一次 / 有点难 / 记得 / 很容易”；进度和下次复习时间会保存在本地数据库。可导出 Markdown 或 CSV，卡片会链接回资料与阅读步骤。
 10. 在检索结果的“原文证据”里点“保存到引文板”，选择或新建主题，并添加注释和标签。引文板支持调整顺序、识别重复引文，并导出带原文位置、上下文、来源链接和来源索引的 Markdown 学习包；该 Markdown 可直接打印为 PDF。
-11. 点资料旁的“阅读”，选中一段文字后点“收藏选中文字”，新建或选择主题资料夹并补充个人理解。打开“主题资料夹”后可按来源筛选、编辑笔记、调整顺序；点“回到原文”会高亮保存版本中的原句。资料夹可跨来源整理，并导出清楚区分原文与个人笔记、附来源链接的 Markdown。`examples/evidence_collections/` 提供两份原创示例资料。
+11. 点资料旁的“阅读”，选中一段文字后点“保存摘录”，选择已有主题或点“新建主题笔记”，写下个人批注并保存。打开“主题笔记”可整理不同来源的摘录、编辑批注、调整顺序；点摘录可回到保存版本中的原文位置。导出的 Markdown 会保留来源名称、版本、字符位置和链接。`examples/highlight_notebook/` 提供两份原创示例资料。
 12. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
 
 ## 离线阅读包
@@ -135,43 +135,40 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 - 搜索命中、未命中、模型/向量服务失败都保存服务器实际结果；客户端不能直接伪造研究快照。历史保存 query、实际 scope、引用、回答及公开动作摘要，不保存模型隐藏思维、API Key 或原始上游错误。
 - 读取和导出历史时，在当前数据库快照中比对版本、哈希与原文。历史回答不会自动更新；任何旧引用都逐项标记过期。文档删除不删除研究记录。
 
-主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/evidence-collections`、`/api/evidence-collections/{id}/excerpts`、`/api/evidence-collections/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/highlight-notebooks`、`/api/highlight-notebooks/{id}/excerpts`、`/api/highlight-notebooks/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
 
-## 主题资料夹
+## 阅读时整理主题笔记
 
-摘录资料夹面向阅读中的选文整理：选中文字后保存原文、文档版本、字符位置和上下文，再添加自己的理解。资料夹可以收纳不同来源的摘录，按来源筛选、改写笔记和调整摘录顺序；每条摘录都带可返回已保存原文位置的链接。Markdown 导出分别标记“原文摘录”和“个人笔记”，保留来源链接，便于写作时回查证据。
+阅读来源时选中文字，点“保存摘录”，选择已有主题或“新建主题笔记”，写下个人批注并保存。可以把不同来源的段落归入同一主题。打开“主题笔记”后，可编辑批注、调整摘录顺序，点摘录回到保存版本中的原文位置，并下载 Markdown。笔记会保留来源名称、版本、字符位置和回源链接；重新打开来源时，已有摘录仍可查看，阅读进度也会继续从原位置恢复。
 
-真实界面验收时，先用“导入文件”导入 `examples/evidence_collections/` 中的两份原创资料。分别打开“阅读”，选中原文并点“收藏选中文字”；第一份资料选择“＋ 新建资料夹…”并填写个人理解，第二份资料选择刚创建的资料夹。进入“主题资料夹”后按来源筛选，编辑并保存笔记，调整摘录顺序，再点“回到原文”检查高亮位置。最后下载 Markdown 资料包，核对其中的“原文摘录”“个人笔记”和来源链接。
+可用 `examples/highlight_notebook/` 中的两份原创资料体验完整流程。分别打开“社区树荫步行记录.md”和“街区树木养护交接.md”，各选中一段文字并保存到同一主题，填写不同批注。进入“主题笔记”调整两条摘录的先后顺序，点击每条摘录核对回源位置，再编辑批注、刷新页面检查保存结果，最后下载 Markdown 并核对摘录文字、来源和顺序。
 
-也可在隔离数据库上运行 HTTP 冒烟检查，复核两份来源、跨来源整理、排序筛选、笔记持久化、原文定位和 Markdown 导出。导出文件保存在 `.tmp/evidence-collection-pack.md`。
+运行下面的真实应用 HTTP 冒烟脚本，可在隔离数据库中启动应用并导入上述两份资料。脚本会检查摘录、批注、顺序、精确原文位置、Markdown 来源信息，以及保存笔记前后的阅读进度：
 
 ```bash
-KNOWLEDGE_DB=.tmp/evidence-collections-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
-python3 scripts/smoke_evidence_collections.py
+python3 scripts/smoke_highlight_notebook.py
 ```
 
-烟测会从 `examples/evidence_collections/` 的两份资料分别选取一段原文，保存到同一资料夹，修改笔记并重排；重新读取资料夹后核对保存结果，再打开摘录链接验证版本和字符位置，最后检查 Markdown 中区分的原文、笔记与来源链接。脚本通过运行中的本地应用 HTTP API 执行。
+## 独立读书笔记
 
-## 阅读时摘录并整理笔记
+读书笔记用于逐条记录阅读想法。阅读时选中原文并点“写读书笔记”，补充旁注后保存。进入“读书笔记”页后，可按来源筛选、搜索摘录或旁注、编辑记录、删除记录，并从摘录返回原文位置；Markdown 导出会保留引用和来源信息。删除笔记会同时删除摘录与旁注。来源内容更新后，笔记仍会保留，若旧位置无法核实，页面会提示定位失效，不会跳到其他段落。主题笔记用于把多份资料中的摘录集中整理，读书笔记则按来源逐条回看。
 
-阅读笔记适合边读边摘录：在资料的“阅读”视图中选中原文，点“写读书笔记”，在“我的想法”中写下旁注并保存。每条笔记会保留来源、摘录、原文版本和段落位置；打开“读书笔记”页后可按来源筛选、按摘录或旁注中的关键词搜索，点击摘录回到对应阅读位置，也可以分别编辑摘录和旁注。删除一条笔记会同时删除其中的摘录与旁注，后续 Markdown 导出也不会包含它。来源内容更新后若旧位置无法核实，摘录和旁注仍会保留，页面会提示定位失效，不会把笔记带到别的段落。
+可导入 `examples/reading_notes/` 中的两份原创资料体验：分别选中一段文字并保存不同旁注，在“读书笔记”页按来源筛选，再搜索旁注关键词；点击摘录回看原文，编辑一条旁注并刷新页面确认保存。删除另一条笔记后下载 Markdown，检查引用、个人想法与出处，并确认已删除记录未进入导出文件。
 
-启动应用后，导入 `examples/reading_notes/` 中的两份原创资料：社区雨量观察和地方档案数字化。分别打开资料并选中一段文字，保存两条不同的旁注；进入“读书笔记”页，按来源筛选，再用旁注中的词搜索。点击摘录回看原文位置，编辑一条旁注并刷新页面确认保存；删除另一条笔记后下载 Markdown，检查引用、个人想法和出处各自清楚标记，且已删除记录不在导出文件中。
-
-自动化工作流测试会验证来源和关键词筛选、摘录与旁注编辑及重开、原文位置链接、来源变化后的摘录保留，以及删除记录不进入 Markdown 导出：
+工作流测试会检查来源和关键词筛选、摘录与旁注编辑及重开、原文位置链接、来源变化后的摘录保留，以及删除记录不会进入 Markdown：
 
 ```bash
 python3 -m pytest -q tests/test_reading_notes_workflow.py
 ```
 
-需要验收真实阅读器交互时，可用 Chromium 冒烟脚本实际导入上述两份资料，并验证选文、保存、来源筛选、搜索、点击摘录定位、编辑摘录和旁注后刷新、删除、带来源版本及精确位置链接的 Markdown 导出，以及来源内容更新后不会误跳到其他段落。首次运行时准备 Playwright 和 Chromium：
+需要验证真实阅读器交互时，可用 Chromium 冒烟脚本实际检查选文、保存、筛选、搜索、原文定位、编辑、刷新、删除和 Markdown 导出。首次运行时将 Playwright 与 Chromium 保存在仓库的 `.tmp/` 目录：
 
 ```bash
 npm install --prefix .tmp/reading-notes-browser playwright-core
 PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-notes-browser/browsers node .tmp/reading-notes-browser/node_modules/playwright-core/cli.js install chromium
 ```
 
-在一个终端启动使用独立数据库的应用，再在另一个终端运行浏览器冒烟：
+在一个终端用独立数据库启动应用，再在另一个终端运行浏览器冒烟：
 
 ```bash
 KNOWLEDGE_DB=.tmp/reading-notes-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8794
