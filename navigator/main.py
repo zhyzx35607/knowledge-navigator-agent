@@ -16,8 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from knowledge_navigator_agent.bilingual_reader import (
     BilingualReader,
     TranslationFailure,
-    split_paragraphs,
 )
+from knowledge_navigator_agent.reading_progress import split_paragraphs
 from knowledge_navigator_agent.comparison_reading import ComparisonReading
 from knowledge_navigator_agent.comparison_reading import create_router as create_comparison_reading_router
 from knowledge_navigator_agent.cross_source_lookup import lookup_sources

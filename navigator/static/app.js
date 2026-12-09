@@ -50,6 +50,14 @@ function visibleReadingDocuments() {
     ? visibleDocuments().filter(doc => (readingProgressByDocument.get(doc.id)?.progress_percent || 0) < 100)
     : visibleDocuments();
 }
+function readingLocation(doc, progress) {
+  const match = /^p(\d+)$/.exec(progress.current_paragraph_id || '');
+  if (!match) return { label: '尚未记录位置', detail: '' };
+  const paragraphNumber = Number(match[1]);
+  const paragraph = (doc.body || '').split(/\r?\n(?:[ \t]*\r?\n)+/).filter(text => text.trim())[paragraphNumber - 1] || '';
+  const detail = paragraph.replace(/\s+/g, ' ').trim();
+  return { label: `第 ${paragraphNumber} 段`, detail };
+}
 function updateOfflinePackButton() {
   const button = $('#download-offline-pack');
   button.textContent = `打包已选资料（${selectedDocs.size}）`;
@@ -97,7 +105,9 @@ function renderLibrary() {
     const progress = readingProgressByDocument.get(doc.id) || { progress_percent: 0, current_paragraph_id: null };
     const progressRow = node('div', '', 'document-progress');
     progressRow.dataset.documentId = doc.id;
-    const progressLabel = node('span', `已读 ${progress.progress_percent}% · 最近位置 ${progress.current_paragraph_id || '尚未记录位置'}`);
+    const location = readingLocation(doc, progress);
+    const progressLabel = node('span', `已读 ${progress.progress_percent}% · 最近位置 ${location.label}`);
+    if (location.detail) progressLabel.title = location.detail;
     const progressBar = node('span', '', 'document-progress-bar');
     progressBar.setAttribute('role', 'progressbar');
     progressBar.setAttribute('aria-label', `${doc.title} 阅读进度`);
@@ -2466,12 +2476,13 @@ function tomorrowDate() {
 async function addCurrentDocumentToLaterReading() {
   const reader = $('#reading-dialog');
   const documentId = reader.dataset.documentId;
+  const progressEnabled = reader.dataset.progressEnabled === 'true';
   const dueDate = tomorrowDate();
   const button = $('#reading-snooze');
   button.disabled = true;
   try {
-    await saveCurrentReadingPosition();
-    const paragraphId = readingProgressState(documentId).currentParagraphId;
+    if (progressEnabled) await saveCurrentReadingPosition();
+    const paragraphId = progressEnabled ? readingProgressState(documentId).currentParagraphId : null;
     try {
       await api('/api/reading-queue', {
         method: 'POST',

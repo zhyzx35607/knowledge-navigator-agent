@@ -1,3 +1,11 @@
+# 阅读进度浏览器冒烟（2026-12-09）
+
+使用独立数据库启动本地应用，并通过真实 headless Chromium 操作仓库示例 `examples/reading_notes/community-rainfall.md`。浏览器实际滚动到 `p0002` 并显式保存；关闭后重新打开，恢复提示及阅读器顶部可见段落都为 `p0002`。接口确认已读进度为 14%；未读筛选保留未完成来源并排除全部已读的对照来源。脚本运行后删除导入的冒烟资料。
+
+- 应用：`KNOWLEDGE_DB=.tmp/reading-progress-smoke-round2.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792`
+- 浏览器：`PLAYWRIGHT_MODULE=./.tmp/reading-progress-browser/node_modules/playwright-core PLAYWRIGHT_EXECUTABLE_PATH=/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome BASE_URL=http://127.0.0.1:8792 node scripts/smoke-reading-progress-browser.cjs`
+- 结果：通过，输出 `阅读进度浏览器冒烟通过：仓库雨量示例保存并恢复到 p0002（14%），未读筛选保留未完成来源并排除已读来源。`
+
 # Windows CI 字符编码回归（2026-12-08）
 
 公开 CI 注解确认 Windows Python 3.11 的 pytest 进程以退出码 1 结束，Python 3.12 作业随后被 fail-fast 取消。匿名 job log 下载接口返回 403，注解未包含 pytest 输出。比较阅读帮助文本测试通过 `subprocess` 捕获中文输出；Windows 标准输出被重定向时会使用系统代码页，非 UTF-8 代码页无法编码帮助文本，导致测试子进程异常退出。使用 `PYTHONIOENCODING=cp1252` 可复现该失败。

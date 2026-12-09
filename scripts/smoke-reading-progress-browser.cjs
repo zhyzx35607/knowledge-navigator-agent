@@ -28,12 +28,13 @@ async function scrollToParagraph(page, paragraphId) {
 }
 
 async function waitForLibraryProgress(page, title, percent, paragraphId) {
+  const paragraphNumber = Number((/^p(\d+)$/.exec(paragraphId) || [])[1]);
   await page.waitForFunction(expected => {
     const row = [...document.querySelectorAll("#documents .document-row")]
       .find(item => item.innerText.includes(expected.title));
     return row?.querySelector(".document-progress-bar")?.getAttribute("aria-valuenow") === String(expected.percent)
-      && row.querySelector(".document-progress")?.innerText.includes(`最近位置 ${expected.paragraphId}`);
-  }, { title, percent, paragraphId });
+      && row.querySelector(".document-progress")?.innerText.includes(`最近位置 第 ${expected.paragraphNumber} 段`);
+  }, { title, percent, paragraphNumber });
 }
 
 async function run(baseUrl) {

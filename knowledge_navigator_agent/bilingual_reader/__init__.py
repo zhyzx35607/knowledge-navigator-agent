@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 
 from navigator.model import ModelFailure
+from knowledge_navigator_agent.reading_progress import split_paragraphs
 
 
 TRANSLATION_SYSTEM = """Translate the supplied source paragraph into the requested target language.
@@ -17,14 +17,6 @@ object with exactly one field: {\"translation\": \"...\"}. Do not add commentary
 
 class TranslationFailure(Exception):
     """A configured provider did not return a usable paragraph translation."""
-
-
-def split_paragraphs(body: str) -> list[dict[str, str]]:
-    parts = re.split(r"\r?\n(?:[ \t]*\r?\n)+", body)
-    return [
-        {"id": f"p{index:04d}", "original": part}
-        for index, part in enumerate((part for part in parts if part.strip()), start=1)
-    ]
 
 
 class BilingualReader:
