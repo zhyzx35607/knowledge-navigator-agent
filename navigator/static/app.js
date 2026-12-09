@@ -10,6 +10,7 @@ let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteTo
 let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
 let readingNotes = [], readingNotesRevision = 0, readingNotesSearchTimer = null;
 const readingNoteSources = new Map();
+let readingProgressByDocument = new Map();
 let crossSourceLookupState = { origin: null, revision: 0 };
 let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
@@ -43,6 +44,12 @@ function visibleDocuments() {
   const filter = $('#collection-filter').value;
   return filter === 'all' ? documents : documents.filter(doc => (doc.collection_id || 'unfiled') === filter);
 }
+function visibleReadingDocuments() {
+  const filter = $('#reading-progress-filter').value;
+  return filter === 'unread'
+    ? visibleDocuments().filter(doc => (readingProgressByDocument.get(doc.id)?.progress_percent || 0) < 100)
+    : visibleDocuments();
+}
 function collectionOptions(select, value = '', includeAll = false) {
   const options = [];
   if (includeAll) { const option = node('option', '全部资料'); option.value = 'all'; options.push(option); }
@@ -52,7 +59,7 @@ function collectionOptions(select, value = '', includeAll = false) {
 }
 function renderLibrary() {
   $('#documents').replaceChildren();
-  const visible = visibleDocuments();
+  const visible = visibleReadingDocuments();
   const groups = $('#collection-filter').value === 'all'
     ? [...collections, { id: 'unfiled', name: '未归档' }] : [];
   const parents = new Map();
@@ -79,18 +86,44 @@ function renderLibrary() {
     read.setAttribute('aria-label', `阅读 ${doc.title}`);
     read.onclick = () => openDocumentReader(doc.id);
     row.append(edit, versions, bilingual, read);
+    const progress = readingProgressByDocument.get(doc.id) || { progress_percent: 0, current_paragraph_id: null };
+    const progressRow = node('div', '', 'document-progress');
+    progressRow.dataset.documentId = doc.id;
+    const progressLabel = node('span', `已读 ${progress.progress_percent}% · 最近位置 ${progress.current_paragraph_id || '尚未记录位置'}`);
+    const progressBar = node('span', '', 'document-progress-bar');
+    progressBar.setAttribute('role', 'progressbar');
+    progressBar.setAttribute('aria-label', `${doc.title} 阅读进度`);
+    progressBar.setAttribute('aria-valuemin', '0');
+    progressBar.setAttribute('aria-valuemax', '100');
+    progressBar.setAttribute('aria-valuenow', String(progress.progress_percent));
+    const progressFill = node('span');
+    progressFill.style.width = `${progress.progress_percent}%`;
+    progressBar.append(progressFill);
+    progressRow.append(progressLabel, progressBar);
+    row.append(progressRow);
     (parents.get(doc.collection_id || 'unfiled') || $('#documents')).append(row);
   }
-  if (!visible.length) $('#documents').append(node('p', '集合中还没有资料，可导入文件或点击 ＋ 添加。', 'muted compact'));
+  if (!visible.length) {
+    const emptyMessage = $('#reading-progress-filter').value === 'unread'
+      ? '没有未读资料。' : '集合中还没有资料，可导入文件或点击 ＋ 添加。';
+    $('#documents').append(node('p', emptyMessage, 'muted compact'));
+  }
   $('#entries').replaceChildren();
   for (const entry of entries) $('#entries').append(checkbox(entry.id, entry.title, selectedEntries.has(entry.id), value => value ? selectedEntries.add(entry.id) : selectedEntries.delete(entry.id)));
   $('#document-count').textContent = `${documents.length} 份文档 · ${collections.length} 个集合`;
 }
+window.addEventListener('reading-progress-updated', event => {
+  const progress = event.detail;
+  if (!progress?.document_id) return;
+  readingProgressByDocument.set(progress.document_id, progress);
+  renderLibrary();
+});
 async function loadLibrary(initial = false) {
   const revision = ++libraryRevision;
-  const data = await Promise.all([api('/api/documents'), api('/api/entries'), api('/api/collections')]);
+  const data = await Promise.all([api('/api/documents'), api('/api/entries'), api('/api/collections'), api('/api/reading-progress')]);
   if (revision !== libraryRevision) return;
   [documents, entries, collections] = data;
+  readingProgressByDocument = new Map(data[3].map(progress => [progress.document_id, progress]));
   collectionOptions($('#collection-filter'), $('#collection-filter').value || 'all', true);
   if (initial) { documents.forEach(doc => selectedDocs.add(doc.id)); entries.forEach(entry => selectedEntries.add(entry.id)); }
   const existing = new Set(documents.map(doc => doc.id)); for (const id of selectedDocs) if (!existing.has(id)) selectedDocs.delete(id);
@@ -1429,6 +1462,7 @@ $('#collection-form').onsubmit = async event => { event.preventDefault(); $('#co
 $('#manage-collections').onclick = () => { $('#collection-error').hidden = true; renderCollections(); $('#collections-dialog').showModal(); };
 $('#close-collections').onclick = () => $('#collections-dialog').close();
 $('#collection-filter').onchange = () => { selectedDocs.clear(); visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); };
+$('#reading-progress-filter').onchange = renderLibrary;
 $('#import-files').onclick = $('#choose-files').onclick = () => $('#file-input').click();
 $('#import-directory').onclick = () => $('#directory-input').click();
 $('#directory-input').onchange = event => {
@@ -2479,12 +2513,22 @@ async function openDocumentReader(documentId, evidence = null) {
   const previousDocumentId = reader.dataset.documentId;
   const revision = (Number(reader.dataset.revision) || 0) + 1;
   reader.dataset.revision = String(revision);
+  clearTimeout(readingProgressTimer);
+  if (previousDocumentId && reader.dataset.progressEnabled === 'true') {
+    const previousState = readingProgressState(previousDocumentId);
+    const paragraph = visibleReadingParagraph();
+    setCurrentReadingParagraph(previousDocumentId, paragraph?.dataset.paragraphId || previousState.currentParagraphId);
+    try {
+      await persistReadingProgress(previousDocumentId);
+    } catch (error) {
+      if (previousDocumentId === documentId) {
+        $('#reading-status').textContent = `进度保存失败：${error.message}`;
+        return;
+      }
+    }
+  }
   reader.dataset.progressEnabled = 'false';
   reader.dataset.trackProgress = 'false';
-  clearTimeout(readingProgressTimer);
-  if (previousDocumentId && previousDocumentId !== documentId) {
-    try { await persistReadingProgress(previousDocumentId); } catch (error) { /* The next open can retry this save. */ }
-  }
   reader.dataset.documentId = documentId;
   $('#reading-status').textContent = '正在载入原文…';
   $('#reading-error').hidden = true;

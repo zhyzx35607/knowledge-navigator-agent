@@ -12,11 +12,20 @@ function harness() {
     replaceChildren(...items) { this.children = items; }
     setAttribute(key, value) { this[key] = value; }
     addEventListener(type, handler) { this.handlers[type] = handler; }
+    before(...items) { this.preceding = items; }
     showModal() { this.open = true; }
     close() { this.open = false; }
     focus() { this.focused = true; }
     setSelectionRange(start, end) { this.selection = [start, end]; }
     scrollIntoView() { this.scrolledIntoView = true; }
+    getBoundingClientRect() { return this.rect || { top: 0, bottom: 100 }; }
+    querySelectorAll(selector) {
+      return selector === '[data-paragraph-id]' ? this.children.filter(child => child.dataset?.paragraphId) : [];
+    }
+    querySelector(selector) {
+      const paragraphId = selector.match(/^\[data-paragraph-id="([^"]+)"\]$/)?.[1];
+      return paragraphId ? this.querySelectorAll('[data-paragraph-id]').find(child => child.dataset.paragraphId === paragraphId) || null : null;
+    }
   }
   const elements = new Map(), pending = new Map(), requests = new Map();
   const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
@@ -24,6 +33,9 @@ function harness() {
     document: { querySelector: element, querySelectorAll: () => [], createElement: tag => new Element(tag),
       createTextNode: text => Object.assign(new Element('#text'), { textContent: text }) },
     location: { pathname: '/' }, __NAVIGATOR_TEST__: true, console,
+    window: { addEventListener() {}, dispatchEvent() {} }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
+    CSS: { escape: value => value }, requestAnimationFrame: callback => callback(),
+    setTimeout: () => 0, clearTimeout() {},
     URLSearchParams,
     getComputedStyle: () => ({ lineHeight: '20px' }),
     fetch: (url, options = {}) => {
@@ -161,16 +173,58 @@ test('opening a saved excerpt returns to the exact highlighted source passage', 
   vm.runInContext('renderEvidenceCollection(collection)', context);
   const card = element('#evidence-collection-detail').children[1];
   const locate = card.children[2].children[2].children[3];
-  locate.onclick();
+  const opening = locate.onclick();
   await tick();
   pending.get('/api/documents/source/versions')([{ version: 2 }]);
+  pending.get('/api/reading-progress/source')({ document_id: 'source', current_paragraph_id: null,
+    read_paragraph_ids: [], paragraph_count: 0, progress_percent: 0, updated_at: null });
   await tick();
   pending.get('/api/documents/source/versions/2')({ title: 'Unicode source', version: 2, body: 'AA🧭目标摘录ZZ' });
-  await tick();
-  const highlighted = element('#reading-body').children.find(child => child.tagName === 'mark');
+  await opening;
+  const paragraph = element('#reading-body').children.find(child => child.dataset?.paragraphId === 'p0001');
+  const highlighted = paragraph.children.find(child => child.tagName === 'mark');
   assert.equal(highlighted.textContent, '目标摘录');
   assert.equal(highlighted.scrolledIntoView, true);
   assert.match(element('#reading-status').textContent, /已定位/);
+});
+
+test('reopening the same reader flushes its visible position before loading saved progress', async () => {
+  const { context, element, pending, requests } = harness();
+  const reader = element('#reading-dialog'), body = element('#reading-body');
+  reader.dataset.documentId = 'source';
+  reader.dataset.progressEnabled = 'true';
+  reader.dataset.trackProgress = 'true';
+  vm.runInContext(`readingProgressStates.set('source', {
+    currentParagraphId: 'p0001', readParagraphIds: new Set(), paragraphCount: 2,
+    updatedAt: null, revision: 1, savedRevision: 0, savePromise: Promise.resolve(),
+  })`, context);
+  const previousFirst = context.document.createElement('span');
+  previousFirst.dataset.paragraphId = 'p0001';
+  previousFirst.rect = { top: 0, bottom: 5 };
+  const previousSecond = context.document.createElement('span');
+  previousSecond.dataset.paragraphId = 'p0002';
+  previousSecond.rect = { top: 10, bottom: 20 };
+  body.children = [previousFirst, previousSecond];
+
+  const opening = vm.runInContext("openDocumentReader('source')", context);
+  await tick();
+  const progressUrl = '/api/reading-progress/source';
+  assert.equal(requests.get(progressUrl).method, 'PATCH');
+  assert.equal(JSON.parse(requests.get(progressUrl).body).current_paragraph_id, 'p0002');
+
+  const saved = { document_id: 'source', current_paragraph_id: 'p0002', read_paragraph_ids: [], paragraph_count: 2, progress_percent: 0 };
+  pending.get(progressUrl)(saved);
+  await tick();
+  assert.equal(requests.get(progressUrl).method, undefined);
+  pending.get(progressUrl)(saved);
+  await tick();
+  pending.get('/api/documents/source/versions')([{ version: 1 }]);
+  await tick();
+  pending.get('/api/documents/source/versions/1')({ title: 'Source', version: 1, body: 'First paragraph.\n\nSecond paragraph.' });
+  await opening;
+
+  assert.match(element('#reading-status').textContent, /已恢复到 p0002/);
+  assert.equal(body.children.find(child => child.dataset?.paragraphId === 'p0002').scrolledIntoView, true);
 });
 
 test('dropping files opens the import review with every filename', () => {
