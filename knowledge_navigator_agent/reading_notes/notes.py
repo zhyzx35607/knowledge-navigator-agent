@@ -280,7 +280,10 @@ class ReadingNotes:
             if start is None or end is None or end < start or end > len(body):
                 raise ValueError("摘录位置无效")
             if body[start:end] == excerpt:
-                return paragraph_id or ReadingNotes._paragraph_at(body, start), start, end
+                actual_paragraph = ReadingNotes._paragraph_at(body, start)
+                if paragraph_id and paragraph_id != actual_paragraph:
+                    raise SourceChangedError("所选段落与原文位置不一致，请重新选择原文")
+                return actual_paragraph, start, end
             # Rendered Markdown may omit formatting characters. Keep its verified paragraph
             # anchor for this exact source version, but never treat the mismatched offset as valid.
             if paragraph_id:
