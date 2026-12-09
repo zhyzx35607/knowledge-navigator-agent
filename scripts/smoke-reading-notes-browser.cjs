@@ -239,13 +239,21 @@ async function run(baseUrl) {
       && editedArchiveRecord.location_valid,
     "编辑摘录后没有保留正确的原文字符位置、段落和来源版本。");
 
-    await archiveCard.locator(".reading-note-note").fill(editedArchiveNote);
+    const editSearch = waitForNotesResponse(page, base.href, { q: "交接复盘" });
+    await page.locator("#reading-notes-search").fill("交接复盘");
+    await confirmNotesResponse(editSearch);
+    await waitForCardCount(page, 1, "编辑前恢复旁注关键词筛选");
+    const filteredArchiveCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"]`);
+    await filteredArchiveCard.locator(".reading-note-note").fill(editedArchiveNote);
     const editedResponsePromise = page.waitForResponse(response =>
       response.url() === new URL(`/api/reading-notes/${encodeURIComponent(archiveRecord.id)}`, base.href).href
       && response.request().method() === "PATCH");
-    await archiveCard.getByRole("button", { name: "保存旁注", exact: true }).click();
+    const refreshedFilter = waitForNotesResponse(page, base.href, { q: "交接复盘" });
+    await filteredArchiveCard.getByRole("button", { name: "保存旁注", exact: true }).click();
     const editedResponse = await editedResponsePromise;
     requireValue(editedResponse.status() === 200, `编辑旁注失败：HTTP ${editedResponse.status()}`);
+    await confirmNotesResponse(refreshedFilter);
+    await waitForCardCount(page, 0, "编辑旁注后重新应用关键词筛选");
 
     await page.reload({ waitUntil: "domcontentloaded" });
     const reloadedNotes = waitForNotesResponse(page, base.href);

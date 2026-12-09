@@ -1641,6 +1641,7 @@ function renderReadingNotes(items = readingNotes) {
         });
         item.note = textarea.value.trim();
         $('#reading-notes-error').hidden = true;
+        await loadReadingNotes();
       } catch (error) { showError(error, '#reading-notes-error'); }
       finally { save.disabled = false; }
     };
