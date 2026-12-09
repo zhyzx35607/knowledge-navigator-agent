@@ -133,6 +133,7 @@ async function openAndCheckLocation(page, document, record, quote) {
   requireValue((await page.locator("#reading-status").innerText()).includes("已定位到摘录原文"),
     "阅读器没有确认摘录原文位置。");
   await page.locator("#reading-close").click();
+  await page.locator("#reading-dialog").waitFor({ state: "hidden" });
 }
 
 async function run(baseUrl) {
@@ -324,6 +325,8 @@ async function run(baseUrl) {
     await staleArchiveCard.locator(".reading-note-quote-link").click();
     await page.locator("#reading-dialog").waitFor({ state: "visible" });
     await page.locator("#reading-status").waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.querySelector("#reading-status")?.innerText
+      .includes("原文位置已失效"));
     requireValue((await page.locator("#reading-title").innerText()) === archive.title,
       "来源更新后点击摘录没有打开原来源。");
     requireValue((await page.locator("#reading-body").innerText()).includes(replacement),

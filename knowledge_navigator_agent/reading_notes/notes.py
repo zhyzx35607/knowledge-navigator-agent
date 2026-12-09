@@ -1,15 +1,16 @@
 """SQLite-backed reading notes linked to exact passages in saved sources."""
 from __future__ import annotations
 
+import html
+import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import Response as RawResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from knowledge_navigator_agent.bilingual_reader import split_paragraphs
 
 
 class SourceChangedError(ValueError):
@@ -187,8 +188,8 @@ class ReadingNotes:
             if not item["location_valid"]:
                 location = "原文位置已变化，摘录仍保留"
             lines.extend([
-                f"出处：[打开《{title}》]({item['reader_url']}) · {location} · "
-                f"原文版本 {item['source_version']}",
+                (f"出处：[打开《{title}》]({item['reader_url']}) · {location} · "
+                 f"原文版本 {item['source_version']}"),
                 "",
             ])
         return "\n".join(lines)
@@ -256,9 +257,10 @@ class ReadingNotes:
         matches = cls._occurrences(body, row["quote"])
         if len(matches) == 1:
             start = matches[0]
-            end = start + len(row["quote"])
-            return {"location_valid": True, "location_updated": True,
-                    "paragraph_id": cls._paragraph_at(body, start), "start": start, "end": end}
+            if cls._context_matches(body, start, row):
+                end = start + len(row["quote"])
+                return {"location_valid": True, "location_updated": True,
+                        "paragraph_id": cls._paragraph_at(body, start), "start": start, "end": end}
         if len(matches) > 1:
             contextual = [start for start in matches if cls._context_matches(body, start, row)]
             if len(contextual) == 1:
@@ -284,10 +286,15 @@ class ReadingNotes:
                 if paragraph_id and paragraph_id != actual_paragraph:
                     raise SourceChangedError("所选段落与原文位置不一致，请重新选择原文")
                 return actual_paragraph, start, end
-            # Rendered Markdown may omit formatting characters. Keep its verified paragraph
-            # anchor for this exact source version, but never treat the mismatched offset as valid.
             if paragraph_id:
-                return paragraph_id, None, None
+                paragraph = by_id[paragraph_id]
+                paragraph_text = body[paragraph["start"]:paragraph["end"]]
+                visible_excerpt = ReadingNotes._visible_text(excerpt)
+                if (excerpt in paragraph_text or
+                        (visible_excerpt and visible_excerpt in ReadingNotes._visible_text(paragraph_text))):
+                    # Rendered Markdown may omit formatting characters. Preserve only the
+                    # verified paragraph anchor when the rendered excerpt has no source offset.
+                    return paragraph_id, None, None
             raise ValueError("无法核对摘录原文位置，请在段落中重新选择")
         if paragraph_id:
             paragraph = by_id[paragraph_id]
@@ -302,6 +309,20 @@ class ReadingNotes:
             found = matches[0]
             return ReadingNotes._paragraph_at(body, found), found, found + len(excerpt)
         raise ValueError("请选择一段有明确位置的原文后再保存")
+
+    @staticmethod
+    def _visible_text(value: str) -> str:
+        text = html.unescape(value)
+        text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
+        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+        text = re.sub(r"<(https?://[^>]+|mailto:[^>]+)>", r"\1", text)
+        text = re.sub(r"<[^>]+>", "", text)
+        text = re.sub(r"(?m)^\s{0,3}(?:#{1,6}\s+|>\s?|[-+*]\s+|\d+[.)]\s+)", "", text)
+        text = re.sub(r"(?<!\\)(\*\*|__|~~|`+)(?=\S)(.+?)(?<=\S)\1", r"\2", text)
+        text = re.sub(r"(?<!\\)(?<!\*)\*(?!\*)(?=\S)(.+?)(?<=\S)\*(?!\*)", r"\1", text)
+        text = re.sub(r"(?<!\\)(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)", r"\1", text)
+        text = re.sub(r"\\([\\`*_{}\[\]()#+.!>~-])", r"\1", text)
+        return " ".join(text.split())
 
     @staticmethod
     def _paragraph_spans(body: str) -> list[dict]:
@@ -355,7 +376,7 @@ class ReadingNotes:
 
     @staticmethod
     def _now() -> str:
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()
 
 
 def create_router(notes: ReadingNotes) -> APIRouter:
