@@ -2471,6 +2471,7 @@ async function addCurrentDocumentToLaterReading() {
   button.disabled = true;
   try {
     await saveCurrentReadingPosition();
+    const paragraphId = readingProgressState(documentId).currentParagraphId;
     try {
       await api('/api/reading-queue', {
         method: 'POST',
@@ -2480,6 +2481,11 @@ async function addCurrentDocumentToLaterReading() {
       if (error.status !== 409) throw error;
       await api(`/api/reading-queue/${encodeURIComponent(documentId)}`, {
         method: 'PATCH', body: JSON.stringify({ status: 'snoozed', due_date: dueDate }),
+      });
+    }
+    if (paragraphId) {
+      await api(`/api/reading-queue/${encodeURIComponent(documentId)}`, {
+        method: 'PATCH', body: JSON.stringify({ paragraph_id: paragraphId }),
       });
     }
     if (reader.dataset.documentId === documentId) $('#reading-status').textContent = `已加入稍后阅读，${dueDate} 再提醒。`;

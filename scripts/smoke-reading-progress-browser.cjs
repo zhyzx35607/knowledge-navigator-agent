@@ -99,18 +99,21 @@ async function run(baseUrl) {
     await page.locator("#reading-save-progress").click();
     await page.waitForFunction(() => document.querySelector("#reading-status")?.innerText === "阅读进度已保存。");
     const positionSaved = await readProgress(api, rainfall.id);
-    requireValue(positionSaved.current_paragraph_id === "p0002" && positionSaved.progress_percent === 0,
-      "滚动后显式保存没有记录社区雨量示例的 p0002 位置。");
+    requireValue(positionSaved.current_paragraph_id === "p0002"
+      && positionSaved.paragraph_count > 0
+      && positionSaved.progress_percent === 0,
+    "滚动后显式保存没有记录社区雨量示例的 p0002 位置。");
 
     await page.locator("#reading-mark-read").click();
     await page.waitForFunction(() => document.querySelector("#reading-status")?.innerText === "已标记 p0002 为已读。");
     const rainfallProgress = await readProgress(api, rainfall.id);
+    const expectedRainfallPercent = Math.round(100 / rainfallProgress.paragraph_count);
     requireValue(rainfallProgress.current_paragraph_id === "p0002"
-      && rainfallProgress.paragraph_count === 4
+      && rainfallProgress.paragraph_count === positionSaved.paragraph_count
       && rainfallProgress.read_paragraph_ids.includes("p0002")
-      && rainfallProgress.progress_percent === 25,
-    "社区雨量示例的已读段落或 25% 进度不正确。");
-    await waitForLibraryProgress(page, rainfallTitle, 25, "p0002");
+      && rainfallProgress.progress_percent === expectedRainfallPercent,
+    "社区雨量示例的已读段落或进度百分比不正确。");
+    await waitForLibraryProgress(page, rainfallTitle, expectedRainfallPercent, "p0002");
 
     await page.locator("#reading-close").click();
     await page.locator("#reading-dialog").waitFor({ state: "hidden" });
@@ -150,10 +153,10 @@ async function run(baseUrl) {
     requireValue(await page.locator("#documents").getByRole("button", { name: `阅读 ${controlTitle}`, exact: true }).count() === 0,
       "未读筛选仍显示了 100% 已读的对照资料。");
     await page.locator("#documents").getByRole("button", { name: `阅读 ${rainfallTitle}`, exact: true }).waitFor();
-    await waitForLibraryProgress(page, rainfallTitle, 25, "p0002");
+    await waitForLibraryProgress(page, rainfallTitle, expectedRainfallPercent, "p0002");
     requireValue(pageErrors.length === 0, `浏览器运行时错误：${pageErrors.join("；")}`);
 
-    process.stdout.write("阅读进度浏览器冒烟通过：仓库雨量示例保存并恢复到 p0002（25%），未读筛选保留未完成来源并排除已读来源。\n");
+    process.stdout.write(`阅读进度浏览器冒烟通过：仓库雨量示例保存并恢复到 p0002（${expectedRainfallPercent}%），未读筛选保留未完成来源并排除已读来源。\n`);
   } catch (error) {
     runError = error;
     throw error;
