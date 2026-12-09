@@ -50,6 +50,11 @@ function visibleReadingDocuments() {
     ? visibleDocuments().filter(doc => (readingProgressByDocument.get(doc.id)?.progress_percent || 0) < 100)
     : visibleDocuments();
 }
+function updateOfflinePackButton() {
+  const button = $('#download-offline-pack');
+  button.textContent = `打包已选资料（${selectedDocs.size}）`;
+  button.disabled = selectedDocs.size === 0;
+}
 function collectionOptions(select, value = '', includeAll = false) {
   const options = [];
   if (includeAll) { const option = node('option', '全部资料'); option.value = 'all'; options.push(option); }
@@ -72,7 +77,10 @@ function renderLibrary() {
   }
   for (const doc of visible) {
     const row = node('div', '', 'document-row');
-    row.append(checkbox(doc.id, doc.title, selectedDocs.has(doc.id), value => value ? selectedDocs.add(doc.id) : selectedDocs.delete(doc.id)));
+    row.append(checkbox(doc.id, doc.title, selectedDocs.has(doc.id), value => {
+      if (value) selectedDocs.add(doc.id); else selectedDocs.delete(doc.id);
+      updateOfflinePackButton();
+    }));
     const edit = node('button', '编辑', 'edit-doc');
     edit.setAttribute('aria-label', `编辑 ${doc.title}`);
     edit.onclick = () => openEditor(doc);
@@ -111,6 +119,7 @@ function renderLibrary() {
   $('#entries').replaceChildren();
   for (const entry of entries) $('#entries').append(checkbox(entry.id, entry.title, selectedEntries.has(entry.id), value => value ? selectedEntries.add(entry.id) : selectedEntries.delete(entry.id)));
   $('#document-count').textContent = `${documents.length} 份文档 · ${collections.length} 个集合`;
+  updateOfflinePackButton();
 }
 window.addEventListener('reading-progress-updated', event => {
   const progress = event.detail;
@@ -1493,6 +1502,43 @@ $('#continue-record').onclick = () => {
 $('#end-continuation').onclick = () => { continuationParentId = null; $('#continuation-banner').hidden = true; };
 $('#search-form').onsubmit = search; $('#add-doc').onclick = () => openEditor(); $('#close-dialog').onclick = () => $('#document-dialog').close();
 $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); }; $('#select-none').onclick = () => { selectedDocs.clear(); renderLibrary(); };
+$('#download-offline-pack').onclick = async () => {
+  const documentIds = [...selectedDocs].filter(id => documents.some(document => document.id === id));
+  if (!documentIds.length) return;
+  const button = $('#download-offline-pack');
+  const status = $('#offline-pack-status');
+  button.disabled = true;
+  status.textContent = '正在生成离线阅读包…';
+  try {
+    const response = await fetch('/api/offline-reading-pack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ document_ids: documentIds }),
+    });
+    if (!response.ok) {
+      let message = '无法生成离线阅读包。';
+      try {
+        const detail = await response.json();
+        if (typeof detail.detail === 'string') message = detail.detail;
+      } catch {}
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '离线阅读包.zip';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = `已下载 ${documentIds.length} 篇资料。`;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    updateOfflinePackButton();
+  }
+};
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
