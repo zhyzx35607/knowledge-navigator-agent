@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from knowledge_navigator_agent.bilingual_reader import (
     BilingualReader,
@@ -45,6 +45,7 @@ from .exporting import tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig, ModelFailure
+from .offline_reading_pack import build_offline_reading_pack
 from .protocol import InvalidResult, Proposal, validate_result
 from .query_planner import EntityConstraint, QueryIntent
 from .quote_board import QuoteBoards
@@ -63,6 +64,20 @@ class Search(BaseModel):
     retrieval_method: Literal["bm25", "hybrid", "fusion", "graph", "dense"] = "bm25"
     parent_research_id: str | None = Field(default=None, max_length=64)
     mode: Literal["local", "model"] = "local"
+
+
+class OfflineReadingPackInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_ids: list[str] = Field(min_length=1, max_length=200)
+
+    @field_validator("document_ids")
+    @classmethod
+    def unique_document_ids(cls, document_ids: list[str]) -> list[str]:
+        if any(not document_id.strip() for document_id in document_ids):
+            raise ValueError("文档 ID 不可为空")
+        if len(set(document_ids)) != len(document_ids):
+            raise ValueError("文档 ID 不可重复")
+        return document_ids
 
 
 class CrossSourceLookupInput(BaseModel):
@@ -349,6 +364,27 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/documents")
     def documents():
         return store.documents()
+
+    @app.post("/api/offline-reading-pack")
+    def download_offline_reading_pack(value: OfflineReadingPackInput):
+        selected_documents = []
+        for document_id in value.document_ids:
+            document = store.get(document_id)
+            if document is None:
+                raise HTTPException(403, "选择包含不存在或不可访问的文档")
+            selected_documents.append({
+                "id": document["id"],
+                "title": document["title"],
+                "body": document["body"],
+                "imported_at": document.get("imported_at"),
+                "source_url": document.get("source_url"),
+            })
+        archive = build_offline_reading_pack(selected_documents)
+        return Response(
+            archive,
+            media_type="application/zip",
+            headers={"Content-Disposition": 'attachment; filename="offline-reading-pack.zip"'},
+        )
 
     def reading_progress(document_id):
         document = store.get(document_id)

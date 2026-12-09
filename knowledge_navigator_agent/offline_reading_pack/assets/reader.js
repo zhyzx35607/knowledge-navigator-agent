@@ -20,13 +20,7 @@
   }
 
   function safeLocalPath(value) {
-    if (!value || value.startsWith("/") || value.startsWith("\\") || /^[a-z][a-z\d+.-]*:/i.test(value)) return "";
-    try {
-      if (decodeURIComponent(value).split(/[\\/]/).includes("..")) return "";
-    } catch {
-      return "";
-    }
-    return value;
+    return /^(?:resources|attachments)\/\d+\.[a-z\d]{1,10}$/i.test(value || "") ? value : "";
   }
 
   function renderDocumentList() {
@@ -54,12 +48,12 @@
       [...node.attributes].forEach((attribute) => {
         const name = attribute.name.toLowerCase();
         const value = attribute.value.trim();
-        if (name.startsWith("on") || name === "srcdoc" || name === "style" || name === "srcset" || name === "autoplay") node.removeAttribute(attribute.name);
+        if (name.startsWith("on") || name === "srcdoc" || name === "style" || name === "srcset" || name === "autoplay" || name === "background" || name === "ping") node.removeAttribute(attribute.name);
         if (["src", "href", "poster", "xlink:href"].includes(name)) {
-          const isLocal = value.startsWith("#") || value.startsWith("./") || value.startsWith("../") || (!/^[a-z][a-z\d+.-]*:/i.test(value) && !value.startsWith("//"));
+          const isFragment = name === "href" && value.startsWith("#");
+          const isPackagedResource = ["src", "poster", "href"].includes(name) && Boolean(safeLocalPath(value));
           const isLink = name === "href" && /^(https?:|mailto:)/i.test(value);
-          const isDataImage = name === "src" && /^data:image\/(?:png|jpeg|gif|webp);/i.test(value);
-          if (!isLocal && !isLink && !isDataImage) node.removeAttribute(attribute.name);
+          if (!isFragment && !isPackagedResource && !isLink) node.removeAttribute(attribute.name);
         }
       });
       if (node.tagName === "A") {

@@ -18,6 +18,8 @@ include = ["navigator*", "knowledge_navigator*", "knowledge_backend*", "knowledg
 
 [tool.setuptools.package-data]
 navigator = ["static/*", "demo.json"]
+knowledge_navigator_agent = ["offline_reading_pack/assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

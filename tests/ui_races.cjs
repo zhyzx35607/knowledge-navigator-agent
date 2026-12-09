@@ -18,6 +18,8 @@ function harness() {
     focus() { this.focused = true; }
     setSelectionRange(start, end) { this.selection = [start, end]; }
     scrollIntoView() { this.scrolledIntoView = true; }
+    click() { this.clicked = true; }
+    remove() { this.removed = true; }
     getBoundingClientRect() { return this.rect || { top: 0, bottom: 100 }; }
     querySelectorAll(selector) {
       return selector === '[data-paragraph-id]' ? this.children.filter(child => child.dataset?.paragraphId) : [];
@@ -27,13 +29,16 @@ function harness() {
       return paragraphId ? this.querySelectorAll('[data-paragraph-id]').find(child => child.dataset.paragraphId === paragraphId) || null : null;
     }
   }
-  const elements = new Map(), pending = new Map(), requests = new Map();
+  const elements = new Map(), pending = new Map(), requests = new Map(), created = [];
   const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
   const context = vm.createContext({
-    document: { querySelector: element, querySelectorAll: () => [], createElement: tag => new Element(tag),
+    document: { querySelector: element, querySelectorAll: () => [], body: new Element('body'),
+      createElement: tag => { const createdElement = new Element(tag); created.push(createdElement); return createdElement; },
       createTextNode: text => Object.assign(new Element('#text'), { textContent: text }) },
     location: { pathname: '/' }, __NAVIGATOR_TEST__: true, console,
-    window: { addEventListener() {}, dispatchEvent() {} }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
+    window: { addEventListener() {}, dispatchEvent() {}, setTimeout(callback) { callback(); } },
+    URL: { createObjectURL: blob => { context.downloadedBlob = blob; return 'blob:offline-pack'; }, revokeObjectURL: url => { context.revokedUrl = url; } },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
     CSS: { escape: value => value }, requestAnimationFrame: callback => callback(),
     setTimeout: () => 0, clearTimeout() {},
     URLSearchParams,
@@ -41,12 +46,13 @@ function harness() {
     fetch: (url, options = {}) => {
       if (url === '/api/research') return Promise.resolve({ ok: true, status: 200, json: async () => [] });
       requests.set(url, options);
-      return new Promise(resolve => pending.set(url, data => resolve({ ok: true, status: 200, json: async () => data })));
+      return new Promise(resolve => pending.set(url, data => resolve({ ok: true, status: 200,
+        json: async () => data, blob: async () => data })));
     },
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../navigator/static/app.js'), 'utf8'), context);
   for (const [selector, value] of [['#collection-filter', 'all'], ['#query', 'query'], ['#mode', 'local'], ['#retrieval-method', 'bm25']]) element(selector).value = value;
-  return { context, element, pending, requests };
+  return { context, element, pending, requests, created };
 }
 const record = id => ({ research_id: id, recorded_at: '2026-11-06T00:00:00Z', query: id,
   answer: `Answer ${id}`, mode: 'local', status: 'matched', scope_document_ids: [], scope_entry_ids: [],
@@ -438,4 +444,28 @@ test('directory selection previews nested files and resets the picker', () => {
   assert.equal(element('#import-dialog').open, true);
   assert.match(element('#import-preview').children[0].textContent, /note.md/);
   assert.match(element('#import-preview').children[1].textContent, /guide.html/);
+});
+
+test('offline pack button downloads only selected saved documents from the pack route', async () => {
+  const { context, element, pending, requests, created } = harness();
+  vm.runInContext("documents = [{ id: 'saved-a' }, { id: 'saved-b' }]; selectedDocs.add('saved-a'); selectedDocs.add('deleted-doc')", context);
+
+  const downloading = element('#download-offline-pack').onclick();
+  const request = requests.get('/api/offline-reading-pack');
+  assert.equal(request.method, 'POST');
+  assert.deepEqual(JSON.parse(request.body), { document_ids: ['saved-a'] });
+  assert.equal(element('#download-offline-pack').disabled, true);
+
+  const archive = { name: 'offline-pack.zip' };
+  pending.get('/api/offline-reading-pack')(archive);
+  await downloading;
+
+  const link = created.at(-1);
+  assert.equal(context.downloadedBlob, archive);
+  assert.equal(link.download, '离线阅读包.zip');
+  assert.equal(link.clicked, true);
+  assert.equal(link.removed, true);
+  assert.equal(context.revokedUrl, 'blob:offline-pack');
+  assert.equal(element('#offline-pack-status').textContent, '已下载 1 篇资料。');
+  assert.equal(element('#download-offline-pack').disabled, false);
 });

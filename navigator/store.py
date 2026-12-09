@@ -58,7 +58,7 @@ class Store:
                     description TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS documents (
                     id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL,
-                    entry_ids TEXT NOT NULL, version INTEGER NOT NULL,
+                    entry_ids TEXT NOT NULL, version INTEGER NOT NULL, imported_at TEXT,
                     digest TEXT NOT NULL, updated_at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS chunks (
                     id TEXT PRIMARY KEY, document_id TEXT NOT NULL REFERENCES documents(id)
@@ -83,6 +83,8 @@ class Store:
             columns = {row[1] for row in conn.execute("PRAGMA table_info(documents)")}
             if "collection_id" not in columns:
                 conn.execute("ALTER TABLE documents ADD COLUMN collection_id TEXT REFERENCES collections(id) ON DELETE SET NULL")
+            if "imported_at" not in columns:
+                conn.execute("ALTER TABLE documents ADD COLUMN imported_at TEXT")
             conn.executescript("""
                 CREATE TABLE IF NOT EXISTS document_versions (
                     document_id TEXT, version INTEGER, title TEXT, body TEXT, digest TEXT,
@@ -106,6 +108,12 @@ class Store:
                 for document in conn.execute("SELECT id,title,body,version FROM documents").fetchall():
                     self._index(conn, *document)
                 conn.execute("INSERT OR REPLACE INTO metadata VALUES ('schema_version','4')")
+            conn.execute("""UPDATE documents SET imported_at=(
+                SELECT updated_at FROM document_versions
+                WHERE document_versions.document_id=documents.id AND version=1)
+                WHERE imported_at IS NULL AND EXISTS (
+                    SELECT 1 FROM document_versions
+                    WHERE document_versions.document_id=documents.id AND version=1)""")
             # Seed once, even when the user subsequently deletes every document.
             if not conn.execute("SELECT 1 FROM metadata WHERE key='seeded'").fetchone():
                 demo = json.loads(Path(__file__).with_name("demo.json").read_text("utf-8"))
@@ -219,11 +227,13 @@ class Store:
         version = (old[0] if old else conn.execute(
             "SELECT COALESCE(MAX(version),0) FROM document_versions WHERE document_id=?", (id,)).fetchone()[0]) + 1
         digest = hashlib.sha256(body.encode()).hexdigest()
-        conn.execute("""INSERT INTO documents (id,title,body,entry_ids,version,digest,updated_at) VALUES (?,?,?,?,?,?,?)
+        now = datetime.now(timezone.utc).isoformat()
+        conn.execute("""INSERT INTO documents (id,title,body,entry_ids,version,imported_at,digest,updated_at)
+            VALUES (?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,
             entry_ids=excluded.entry_ids,version=excluded.version,digest=excluded.digest,
             updated_at=excluded.updated_at""", (id, title, body, json.dumps(sorted(set(entry_ids))),
-            version, digest, datetime.now(timezone.utc).isoformat()))
+            version, now, digest, now))
         conn.execute("""INSERT OR REPLACE INTO document_versions
             SELECT id,version,title,body,digest,updated_at FROM documents WHERE id=?""", (id,))
         self._index(conn, id, title, body, version)
