@@ -1,0 +1,68 @@
+From ad089c32455b994c9eb882b4306378eb2966e6ed Mon Sep 17 00:00:00 2001
+From: root <root@ser588584575943.local>
+Date: Wed, 9 Dec 2026 07:55:42 +0000
+Subject: [PATCH] =?UTF-8?q?docs:=20=E6=96=B0=E5=A2=9E=E7=A6=BB=E7=BA=BF?=
+ =?UTF-8?q?=E9=98=85=E8=AF=BB=E5=8C=85=E5=8E=9F=E5=88=9B=E5=AF=BC=E5=85=A5?=
+ =?UTF-8?q?=E7=A4=BA=E4=BE=8B?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...53\346\217\217\345\244\215\346\240\270.md" | 17 +++++++++++++++++
+ ...02\345\257\237\350\256\260\345\275\225.md" | 19 +++++++++++++++++++
+ 2 files changed, 36 insertions(+)
+ create mode 100644 "examples/offline_reading_pack/\347\244\276\345\214\272\346\241\243\346\241\210\347\232\204\346\211\253\346\217\217\345\244\215\346\240\270.md"
+ create mode 100644 "examples/offline_reading_pack/\351\233\250\346\260\264\350\212\261\345\233\255\347\232\204\350\247\202\345\257\237\350\256\260\345\275\225.md"
+
+diff --git "a/examples/offline_reading_pack/\347\244\276\345\214\272\346\241\243\346\241\210\347\232\204\346\211\253\346\217\217\345\244\215\346\240\270.md" "b/examples/offline_reading_pack/\347\244\276\345\214\272\346\241\243\346\241\210\347\232\204\346\211\253\346\217\217\345\244\215\346\240\270.md"
+new file mode 100644
+index 0000000..3277f69
+--- /dev/null
++++ "b/examples/offline_reading_pack/\347\244\276\345\214\272\346\241\243\346\241\210\347\232\204\346\211\253\346\217\217\345\244\215\346\240\270.md"
+@@ -0,0 +1,17 @@
++# 社区档案的扫描复核
++
++这篇原创示例说明如何复核一批社区会议记录的数字化副本。示意页为随正文保存的图片数据，可以离线阅读。
++
++## 扫描页示意
++
++![档案扫描页示意图](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAAA30lEQVR4nO3WQRECQRAEwTOFg1OAGfTgBx8nAAM44LdMxZIRJWAmX33czru+dIxfEA8QIECAAIUDBOhnQO/rtU2AAAECBCgcIECAAAEKBwgQIEDbAZ2P5zYBAgQIEKBwgAAFgcbXXX0ojn8FCFAmQIAAAQIUbgnQ+PytL+nxrwABygQIECBA2wGNr7v6UBz/ChCgTIAAAQIEKNwSoPH5W1/S418BApQJECBAgLYDGl939aE4/hUgQJkAAQIECFA4QIAAAQIUDhAgQIAAhQMEKAj0nwECBAgQoHCAAAFa2gdD98kPT++29AAAAABJRU5ErkJggg==)
++
++## 批次检查
++
++登记扫描页数、目录条目数和文件校验值。需要旋转或裁切页面时，记录处理原因并保留原始版本标识，之后才能复查转录内容依据了哪张页面。
++
++## 复核结论
++
++抽查通过只表示本次抽查样本符合约定，不代表整批内容均无错误。发现缺页时，应回到扫描清单定位原件，而不能以重扫后的副本覆盖原始记录。
++
++[下载复核清单 CSV](data:text/csv;base64,6aG156CBLOagoemqjOe7k+aenCzlpI3moLjkuroKMDAxLOmAmui/hyzmnpfpnZIKMDAyLOmAmui/hyzlkajnpr4K)
+diff --git "a/examples/offline_reading_pack/\351\233\250\346\260\264\350\212\261\345\233\255\347\232\204\350\247\202\345\257\237\350\256\260\345\275\225.md" "b/examples/offline_reading_pack/\351\233\250\346\260\264\350\212\261\345\233\255\347\232\204\350\247\202\345\257\237\350\256\260\345\275\225.md"
+new file mode 100644
+index 0000000..bd724b4
+--- /dev/null
++++ "b/examples/offline_reading_pack/\351\233\250\346\260\264\350\212\261\345\233\255\347\232\204\350\247\202\345\257\237\350\256\260\345\275\225.md"
+@@ -0,0 +1,19 @@
++# 雨水花园的观察记录
++
++这篇原创示例记录一座社区雨水花园的一次观测。日期、测量位置与方法一并保存，方便读者区分现场记录和之后的解释。
++
++## 现场示意
++
++![雨水花园示意图](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABwUlEQVR4nO2YMU7EQBAE5y/8iheQ8R/+QOy/EBKTkBESkKHDveddT/cdJW1aVqt0Z6+q3j+/fs729jF4/hVSCSOSkUoYkYxUwohkZFRQ2u42ZEhQ4O42RAvK3N2GCEGxu9uQPUHJu9uQPwWF725DLgvK392GXBB0E7vbkN+CbmV3G1LLn3hnSC1/4p0hlTAiGamEEclIJYxIRghmAiGYEczmEILZCkGBu9sQgtmcoNjdbYg/mD08ve4cu1B/MLtWUPPPzR/MrhLU/2f0B7NxQZZXlT+YDQpyvcj9wWxEkPEz5w9mUpD3EuAPZvuCvHa2hGA2IshlZ0sIZlKQ0c6WEMwO3KTb7GwJwWyJoPP+B/5gNi/o1LeEP5hNCjr7HeoPZjOCGr4w/mB2WFDP99cfzI4JarudEMwEQjATCMFMIAQzgRDMBEIwEwjBTCAEM4EQzAhmcwjBTCAEM4LZHEIwWyHo1BEzghq+MASzOUENI44JarudEMwEQjATCMFMIAQzgRDMBEIwE0g9vjx7z74g+zwEIQhBCEIQghCEIAQhCEEIQhCCEIQgBCEIQQhCEIIQhCAEIQhBCEIQghCEIAQlC/oGXRrUtDWZhGQAAAAASUVORK5CYII=)
++
++## 记录方法
++
++在同一处标记点记录降雨量、土壤湿度和雨停两小时后的积水深度。记录表保留原始单位和观测时间。只写“排水正常”无法支持不同日期之间的比较。
++
++## 阅读结论时的限制
++
++一次观察只能描述当时状况。连续降雨、土壤状态和维护记录可能改变结果，因此应把测量事实和原因猜测分开。示例数据表可以从随包附带的 CSV 下载。
++
++[下载观测数据表 CSV](data:text/csv;base64,5pel5pyfLOmZjembqOmHj+avq+exsyzpm6jlkI7np6/msLTmr6vnsbMKMjAyNi0wNi0xMiwxOCw0Cg==)
++
++[查看现场照片（原站外链）](https://example.org/community-garden/photo.jpg)
+-- 
+2.43.0
+

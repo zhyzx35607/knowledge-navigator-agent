@@ -1,0 +1,522 @@
+From d9211c2041b18c554b14ebb87a6ac15945005c12 Mon Sep 17 00:00:00 2001
+From: root <root@ser588584575943.local>
+Date: Wed, 9 Dec 2026 07:57:07 +0000
+Subject: [PATCH 1/2] =?UTF-8?q?feat:=20=E6=96=B0=E5=A2=9E=E7=A6=BB?=
+ =?UTF-8?q?=E7=BA=BF=E9=98=85=E8=AF=BB=E7=9B=AE=E5=BD=95=E9=A1=B5=E9=9D=A2?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../offline_reading_pack/assets/reader.css    |  92 ++++++++
+ .../offline_reading_pack/assets/reader.html   |  33 +++
+ .../offline_reading_pack/assets/reader.js     | 207 ++++++++++++++++++
+ 3 files changed, 332 insertions(+)
+ create mode 100644 knowledge_navigator_agent/offline_reading_pack/assets/reader.css
+ create mode 100644 knowledge_navigator_agent/offline_reading_pack/assets/reader.html
+ create mode 100644 knowledge_navigator_agent/offline_reading_pack/assets/reader.js
+
+diff --git a/knowledge_navigator_agent/offline_reading_pack/assets/reader.css b/knowledge_navigator_agent/offline_reading_pack/assets/reader.css
+new file mode 100644
+index 0000000..0c05ef5
+--- /dev/null
++++ b/knowledge_navigator_agent/offline_reading_pack/assets/reader.css
+@@ -0,0 +1,92 @@
++:root {
++  color-scheme: light;
++  --ink: #202c26;
++  --muted: #6f7b72;
++  --line: #e1e7df;
++  --paper: #fff;
++  --canvas: #f7f8f4;
++  --green: #3e6954;
++  --mint: #e8f0e8;
++  font-family: "Source Sans 3", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
++  font-synthesis: none;
++}
++
++* { box-sizing: border-box; }
++html { scroll-behavior: smooth; }
++body { margin: 0; background: var(--canvas); color: var(--ink); }
++button, input { font: inherit; }
++a { color: var(--green); }
++.sidebar { position: fixed; inset: 0 auto 0 0; z-index: 2; display: flex; width: 288px; flex-direction: column; padding: 23px 18px 16px; border-right: 1px solid var(--line); background: #fbfcf9; }
++.brand { display: flex; align-items: center; gap: 10px; margin: 0 0 27px; color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; }
++.brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 400; letter-spacing: .04em; }
++.brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #e6eee6; color: var(--green); }
++.search-label { margin-bottom: 7px; color: var(--muted); font-size: 11px; }
++#document-search { width: 100%; padding: 10px 11px; border: 1px solid #d9e1d7; border-radius: 8px; outline: none; background: white; color: var(--ink); font-size: 12px; }
++#document-search:focus { border-color: #89a995; box-shadow: 0 0 0 3px #e8f0e8; }
++.sidebar-note { margin: 15px 0 8px; color: var(--muted); font-size: 10px; }
++.document-list { display: grid; gap: 4px; overflow: auto; }
++.document-link { display: block; padding: 9px 10px; border-radius: 7px; color: #435149; font-size: 12px; line-height: 1.55; text-decoration: none; }
++.document-link:hover { background: #f0f4ef; }
++.document-link[aria-current="page"] { background: var(--mint); color: #315b45; font-weight: 600; }
++.document-link[hidden] { display: none; }
++.chapter-nav { margin-top: 23px; padding-top: 17px; border-top: 1px solid var(--line); }
++.chapter-nav h2 { margin: 0 0 10px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .05em; }
++#chapter-list { display: grid; gap: 2px; max-height: 32vh; overflow: auto; }
++.chapter-link { display: block; padding: 5px 8px; border-left: 1px solid #dfe6de; color: #66736a; font-size: 11px; line-height: 1.5; text-decoration: none; }
++.chapter-link:hover { border-color: var(--green); color: var(--green); }
++.chapter-link[data-level="3"], .chapter-link[data-level="4"], .chapter-link[data-level="5"], .chapter-link[data-level="6"] { margin-left: 11px; font-size: 10px; }
++.sidebar footer { margin-top: auto; padding-top: 15px; color: #90998f; font-size: 10px; line-height: 1.7; }
++main { min-height: 100vh; margin-left: 288px; padding: 0 clamp(22px, 6vw, 86px) 80px; }
++.topbar { display: flex; min-height: 68px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); color: var(--muted); }
++.eyebrow { font-size: 11px; letter-spacing: .04em; }
++.count { font-size: 10px; }
++#reader { width: min(100%, 860px); margin: 45px auto 0; }
++.article-heading { padding-bottom: 25px; border-bottom: 1px solid var(--line); }
++.article-heading h1 { margin: 8px 0 19px; color: #202b25; font-size: clamp(27px, 4vw, 39px); font-weight: 600; letter-spacing: -.035em; line-height: 1.35; overflow-wrap: anywhere; }
++.provenance { display: grid; gap: 8px; color: var(--muted); font-size: 11px; line-height: 1.6; }
++.provenance-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
++.provenance-label { color: #89948b; }
++.source-link { overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 2px; }
++.article-body { padding-top: 25px; color: #344139; font-size: 15px; line-height: 1.95; overflow-wrap: anywhere; }
++.article-body h1, .article-body h2, .article-body h3, .article-body h4, .article-body h5, .article-body h6 { margin: 2em 0 .7em; color: #26352c; font-size: 1.3em; font-weight: 600; line-height: 1.5; scroll-margin-top: 24px; }
++.article-body h1 { font-size: 1.5em; }
++.article-body h2 { font-size: 1.32em; }
++.article-body h3 { font-size: 1.16em; }
++.article-body p { margin: 1em 0; }
++.article-body img { display: block; max-width: 100%; height: auto; margin: 22px auto; border-radius: 6px; }
++.article-body figure { margin: 25px 0; }
++.article-body figcaption { color: var(--muted); font-size: 12px; text-align: center; }
++.article-body blockquote { margin: 22px 0; padding: 4px 17px; border-left: 2px solid #a9c2ae; color: #5e6d62; }
++.article-body pre { overflow: auto; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: #f1f4ef; font-size: 12px; line-height: 1.65; }
++.article-body code { padding: 2px 4px; border-radius: 4px; background: #edf1eb; font-size: .9em; }
++.article-body pre code { padding: 0; background: transparent; }
++.article-body table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; font-size: 13px; }
++.article-body th, .article-body td { padding: 7px 10px; border: 1px solid var(--line); }
++.article-body th { background: #f0f4ef; }
++.attachments, .missing-resources { margin-top: 28px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
++.attachments h2, .missing-resources h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
++.attachments ul, .missing-resources ul { margin: 0; padding-left: 19px; color: #637066; font-size: 12px; line-height: 1.8; }
++.missing-resources { border-color: #eadfbe; background: #fffdf6; }
++.missing-resources h2 { color: #775c22; }
++.missing-note { margin: 0 0 9px; color: #776a4b; font-size: 11px; line-height: 1.7; }
++.empty-state, .no-results { padding: 32px 18px; border: 1px dashed #d8e0d7; border-radius: 10px; color: var(--muted); font-size: 13px; line-height: 1.8; text-align: center; }
++.no-results { padding: 15px 9px; font-size: 11px; }
++@media (max-width: 760px) {
++  .sidebar { position: static; width: auto; max-height: none; padding: 14px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
++  .brand { margin-bottom: 15px; }
++  .sidebar-note { margin: 10px 0 5px; }
++  .document-list { display: flex; max-height: 138px; flex-wrap: wrap; overflow: auto; }
++  .document-link { max-width: 100%; }
++  .chapter-nav { display: block; max-height: 150px; overflow: auto; }
++  .sidebar footer { display: none; }
++  main { margin-left: 0; padding: 0 18px 55px; }
++  .topbar { min-height: 52px; }
++  #reader { margin-top: 26px; }
++  .article-body { font-size: 14px; }
++}
++@media print {
++  .sidebar, .topbar { display: none; }
++  main { margin: 0; padding: 0; }
++  #reader { width: 100%; margin: 0; }
++  .article-body { color: #111; }
++}
+diff --git a/knowledge_navigator_agent/offline_reading_pack/assets/reader.html b/knowledge_navigator_agent/offline_reading_pack/assets/reader.html
+new file mode 100644
+index 0000000..f37e2ae
+--- /dev/null
++++ b/knowledge_navigator_agent/offline_reading_pack/assets/reader.html
+@@ -0,0 +1,33 @@
++<!doctype html>
++<html lang="zh-CN">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1">
++  <meta name="color-scheme" content="light">
++  <title>离线阅读包</title>
++  <link rel="stylesheet" href="assets/reader.css">
++  <script src="assets/reader.js" defer></script>
++</head>
++<body>
++  <aside class="sidebar" aria-label="阅读目录">
++    <a class="brand" href="#top" aria-label="离线阅读包首页"><span class="brand-mark">知</span><span>知径<small>离线阅读包</small></span></a>
++    <label class="search-label" for="document-search">搜索资料标题</label>
++    <input id="document-search" type="search" placeholder="输入标题关键词" autocomplete="off">
++    <p id="document-count" class="sidebar-note"></p>
++    <nav id="document-list" class="document-list" aria-label="资料列表"></nav>
++    <section class="chapter-nav" aria-label="当前资料章节">
++      <h2>本篇目录</h2>
++      <nav id="chapter-list"></nav>
++    </section>
++    <footer>内容保存在此文件夹中<br>无需连接网络即可阅读</footer>
++  </aside>
++
++  <main id="top">
++    <header class="topbar"><span class="eyebrow">个人资料 · 离线阅读</span><span id="pack-count" class="count"></span></header>
++    <article id="reader" aria-live="polite">
++      <div class="empty-state">正在读取阅读包…</div>
++    </article>
++  </main>
++  <script id="offline-pack-data" type="application/json">__OFFLINE_PACK_DATA__</script>
++</body>
++</html>
+diff --git a/knowledge_navigator_agent/offline_reading_pack/assets/reader.js b/knowledge_navigator_agent/offline_reading_pack/assets/reader.js
+new file mode 100644
+index 0000000..4987e34
+--- /dev/null
++++ b/knowledge_navigator_agent/offline_reading_pack/assets/reader.js
+@@ -0,0 +1,207 @@
++(() => {
++  const dataElement = document.getElementById("offline-pack-data");
++  const searchInput = document.getElementById("document-search");
++  const documentList = document.getElementById("document-list");
++  const chapterList = document.getElementById("chapter-list");
++  const reader = document.getElementById("reader");
++  const documents = (JSON.parse(dataElement.textContent).documents || []).map((item, index) => ({
++    ...item,
++    id: String(item.id ?? index),
++  }));
++  let activeId = documents[0]?.id;
++
++  function safeSourceUrl(value) {
++    try {
++      const url = new URL(value);
++      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
++    } catch {
++      return "";
++    }
++  }
++
++  function safeLocalPath(value) {
++    if (!value || value.startsWith("/") || value.startsWith("\\") || /^[a-z][a-z\d+.-]*:/i.test(value)) return "";
++    try {
++      if (decodeURIComponent(value).split(/[\\/]/).includes("..")) return "";
++    } catch {
++      return "";
++    }
++    return value;
++  }
++
++  function renderDocumentList() {
++    documentList.replaceChildren();
++    documents.forEach((item, index) => {
++      const link = document.createElement("a");
++      link.className = "document-link";
++      link.href = `#doc-${encodeURIComponent(item.id || index)}`;
++      link.dataset.documentId = item.id;
++      link.textContent = item.title || `未命名资料 ${index + 1}`;
++      link.addEventListener("click", (event) => {
++        event.preventDefault();
++        showDocument(item.id);
++      });
++      documentList.append(link);
++    });
++    document.getElementById("document-count").textContent = `${documents.length} 篇资料`;
++    document.getElementById("pack-count").textContent = `共 ${documents.length} 篇`;
++  }
++
++  function safeBody(html) {
++    const parsed = new DOMParser().parseFromString(`<body>${html || ""}</body>`, "text/html");
++    parsed.querySelectorAll("script,style,iframe,object,embed,form,base,meta,link,svg,math,canvas").forEach((node) => node.remove());
++    parsed.body.querySelectorAll("*").forEach((node) => {
++      [...node.attributes].forEach((attribute) => {
++        const name = attribute.name.toLowerCase();
++        const value = attribute.value.trim();
++        if (name.startsWith("on") || name === "srcdoc" || name === "style" || name === "srcset" || name === "autoplay") node.removeAttribute(attribute.name);
++        if (["src", "href", "poster", "xlink:href"].includes(name)) {
++          const isLocal = value.startsWith("#") || value.startsWith("./") || value.startsWith("../") || (!/^[a-z][a-z\d+.-]*:/i.test(value) && !value.startsWith("//"));
++          const isLink = name === "href" && /^(https?:|mailto:)/i.test(value);
++          const isDataImage = name === "src" && /^data:image\/(?:png|jpeg|gif|webp);/i.test(value);
++          if (!isLocal && !isLink && !isDataImage) node.removeAttribute(attribute.name);
++        }
++      });
++      if (node.tagName === "A") {
++        node.setAttribute("rel", "noopener noreferrer");
++        if (/^https?:\/\//i.test(node.getAttribute("href") || "")) node.setAttribute("target", "_blank");
++      }
++    });
++    const container = document.createElement("div");
++    [...parsed.body.childNodes].forEach((node) => container.append(document.importNode(node, true)));
++    return container;
++  }
++
++  function renderChapters(item) {
++    chapterList.replaceChildren();
++    const sections = item.sections || [];
++    sections.forEach((section) => {
++      const link = document.createElement("a");
++      link.className = "chapter-link";
++      link.dataset.level = section.level || 2;
++      link.href = `#${encodeURIComponent(section.id)}`;
++      link.textContent = section.title || "未命名章节";
++      chapterList.append(link);
++    });
++    if (!sections.length) chapterList.innerHTML = '<span class="sidebar-note">此资料没有章节标题</span>';
++  }
++
++  function showDocument(id) {
++    const item = documents.find((documentItem) => documentItem.id === id);
++    if (!item) return;
++    activeId = id;
++    document.querySelectorAll(".document-link").forEach((link) => {
++      if (link.dataset.documentId === id) link.setAttribute("aria-current", "page");
++      else link.removeAttribute("aria-current");
++    });
++
++    const heading = document.createElement("header");
++    heading.className = "article-heading";
++    const title = document.createElement("h1");
++    title.textContent = item.title || "未命名资料";
++    heading.append(title);
++    const provenance = document.createElement("div");
++    provenance.className = "provenance";
++    const sourceRow = document.createElement("div");
++    sourceRow.className = "provenance-row";
++    const sourceLabel = document.createElement("span");
++    sourceLabel.className = "provenance-label";
++    sourceLabel.textContent = "原始来源";
++    sourceRow.append(sourceLabel);
++    const sourceUrl = safeSourceUrl(item.source_url);
++    if (sourceUrl) {
++      const source = document.createElement("a");
++      source.className = "source-link";
++      source.href = sourceUrl;
++      source.target = "_blank";
++      source.rel = "noopener noreferrer";
++      source.textContent = item.source_url;
++      sourceRow.append(source);
++    } else {
++      const unknownSource = document.createElement("span");
++      unknownSource.textContent = "来源地址未记录";
++      sourceRow.append(unknownSource);
++    }
++    const importedRow = document.createElement("div");
++    importedRow.className = "provenance-row";
++    const importedLabel = document.createElement("span");
++    importedLabel.className = "provenance-label";
++    importedLabel.textContent = "导入时间";
++    const importedValue = document.createElement("time");
++    importedValue.textContent = item.imported_at || "未记录";
++    importedRow.append(importedLabel, importedValue);
++    provenance.append(sourceRow, importedRow);
++    heading.append(provenance);
++
++    const body = document.createElement("section");
++    body.className = "article-body";
++    body.setAttribute("aria-label", "资料正文");
++    body.append(safeBody(item.body_html));
++    const parts = [heading, body];
++    if (item.attachments?.length) parts.push(renderAttachments(item.attachments));
++    if (item.missing_resources?.length) parts.push(renderMissingResources(item.missing_resources));
++    reader.replaceChildren(...parts);
++    renderChapters(item);
++    reader.scrollIntoView({ block: "start" });
++    history.replaceState(null, "", `#doc-${encodeURIComponent(id)}`);
++  }
++
++  function renderAttachments(attachments) {
++    const section = document.createElement("section");
++    section.className = "attachments";
++    const title = document.createElement("h2");
++    title.textContent = "随包附件";
++    const list = document.createElement("ul");
++    attachments.forEach((attachment) => {
++      const row = document.createElement("li");
++      const link = document.createElement("a");
++      link.href = safeLocalPath(attachment.path) || "#";
++      link.textContent = attachment.name || attachment.path;
++      if (link.href !== "#") link.setAttribute("download", "");
++      row.append(link);
++      list.append(row);
++    });
++    section.append(title, list);
++    return section;
++  }
++
++  function renderMissingResources(resources) {
++    const section = document.createElement("section");
++    section.className = "missing-resources";
++    const title = document.createElement("h2");
++    title.textContent = "未包含的远程资源";
++    const note = document.createElement("p");
++    note.className = "missing-note";
++    note.textContent = "这些资源没有保存在应用中，因此未加入阅读包。联网后可回到原始来源查看。";
++    const list = document.createElement("ul");
++    resources.forEach((resource) => {
++      const row = document.createElement("li");
++      row.textContent = String(resource ?? "");
++      list.append(row);
++    });
++    section.append(title, note, list);
++    return section;
++  }
++
++  searchInput.addEventListener("input", () => {
++    const query = searchInput.value.trim().toLocaleLowerCase();
++    const visible = [...documentList.querySelectorAll(".document-link")].filter((link) => {
++      const matches = link.textContent.toLocaleLowerCase().includes(query);
++      link.hidden = !matches;
++      return matches;
++    });
++    documentList.querySelector(".no-results")?.remove();
++    if (!visible.length) {
++      const empty = document.createElement("p");
++      empty.className = "no-results";
++      empty.textContent = "没有找到匹配的资料标题";
++      documentList.append(empty);
++    } else if (activeId && !visible.some((link) => link.dataset.documentId === activeId)) {
++      showDocument(visible[0].dataset.documentId);
++    }
++  });
++
++  renderDocumentList();
++  if (documents.length) showDocument(activeId);
++  else reader.innerHTML = '<div class="empty-state">此阅读包中没有资料。</div>';
++})();
+-- 
+2.43.0
+
+
+From d14e77c46e869f391fece284c87caa4acd6b5e14 Mon Sep 17 00:00:00 2001
+From: root <root@ser588584575943.local>
+Date: Wed, 9 Dec 2026 08:18:13 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?feat:=20=E6=8E=A5=E5=85=A5=E7=A6=BB?=
+ =?UTF-8?q?=E7=BA=BF=E9=98=85=E8=AF=BB=E5=8C=85=E4=B8=8B=E8=BD=BD=E5=85=A5?=
+ =?UTF-8?q?=E5=8F=A3=E5=B9=B6=E8=A1=A5=E5=85=85=E4=B8=AD=E6=96=87=E6=B5=81?=
+ =?UTF-8?q?=E7=A8=8B?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ README.md                   |  7 ++++++
+ navigator/static/app.js     | 48 ++++++++++++++++++++++++++++++++++++-
+ navigator/static/index.html |  1 +
+ navigator/static/style.css  |  1 +
+ 4 files changed, 56 insertions(+), 1 deletion(-)
+
+diff --git a/README.md b/README.md
+index 5d4d607..8672238 100644
+--- a/README.md
++++ b/README.md
+@@ -8,6 +8,7 @@
+ 
+ - 导入 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料，按知识集合和项目入口限定检索范围，并以 BM25 与实体共现图谱查找相关内容。
+ - 从阅读器跨资料查找选中的词句，查看精确原文和可选关键词结果，在来源之间跳转后返回原位置继续阅读。
++- 勾选已导入资料即可下载离线阅读包，包内目录支持标题搜索、章节跳转和资料切换，并保留来源链接、导入时间及已保存的本地资源。
+ - 将摘录、读书笔记、阅读路径、引文板和主题资料夹保存在本机，随时回看原文并导出带出处的 Markdown。
+ - 保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。可配置真实向量嵌入与模型服务；未配置时不生成模拟向量。
+ 
+@@ -50,6 +51,12 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+ 11. 点资料旁的“阅读”，选中一段文字后点“收藏选中文字”，新建或选择主题资料夹并补充个人理解。打开“主题资料夹”后可按来源筛选、编辑笔记、调整顺序；点“回到原文”会高亮保存版本中的原句。资料夹可跨来源整理，并导出清楚区分原文与个人笔记、附来源链接的 Markdown。`examples/evidence_collections/` 提供两份原创示例资料。
+ 12. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
+ 
++## 离线阅读包
++
++将 `examples/offline_reading_pack/` 中的“雨水花园的观察记录.md”和“社区档案的扫描复核.md”通过左侧“导入文件”导入。勾选要带走的资料，点击“打包已选资料”，浏览器会下载 ZIP。解压后直接用浏览器打开 `index.html`，即可搜索标题、切换资料并按章节跳转；每篇资料会显示原始来源地址和导入时间，正文中的已保存图片与附件也随包提供。
++
++示例中的远程照片没有保存在知识库，因此阅读页会把它列在“未包含的远程资源”中。离线打包只使用应用已有内容，不会联网抓取资源，也不会绕过网站的登录或付费限制。联网后可通过阅读页保留的来源地址回到原网站。
++
+ ## 阅读进度与稍后阅读
+ 
+ 打开来源阅读器并向下阅读时，应用会自动保存当前段落位置。来源列表显示已读百分比和最近阅读段落；刷新页面或重新打开来源后，选择“继续阅读”即可回到上次保存的位置。用“未读”筛选可集中查看尚未读完的来源。阅读器中的“标记已读”会将来源标记为完成；选择“稍后阅读”可把来源留在阅读队列中，之后从保存的位置继续。
+diff --git a/navigator/static/app.js b/navigator/static/app.js
+index 56d0d0b..42e05b4 100644
+--- a/navigator/static/app.js
++++ b/navigator/static/app.js
+@@ -50,6 +50,11 @@ function visibleReadingDocuments() {
+     ? visibleDocuments().filter(doc => (readingProgressByDocument.get(doc.id)?.progress_percent || 0) < 100)
+     : visibleDocuments();
+ }
++function updateOfflinePackButton() {
++  const button = $('#download-offline-pack');
++  button.textContent = `打包已选资料（${selectedDocs.size}）`;
++  button.disabled = selectedDocs.size === 0;
++}
+ function collectionOptions(select, value = '', includeAll = false) {
+   const options = [];
+   if (includeAll) { const option = node('option', '全部资料'); option.value = 'all'; options.push(option); }
+@@ -72,7 +77,10 @@ function renderLibrary() {
+   }
+   for (const doc of visible) {
+     const row = node('div', '', 'document-row');
+-    row.append(checkbox(doc.id, doc.title, selectedDocs.has(doc.id), value => value ? selectedDocs.add(doc.id) : selectedDocs.delete(doc.id)));
++    row.append(checkbox(doc.id, doc.title, selectedDocs.has(doc.id), value => {
++      if (value) selectedDocs.add(doc.id); else selectedDocs.delete(doc.id);
++      updateOfflinePackButton();
++    }));
+     const edit = node('button', '编辑', 'edit-doc');
+     edit.setAttribute('aria-label', `编辑 ${doc.title}`);
+     edit.onclick = () => openEditor(doc);
+@@ -111,6 +119,7 @@ function renderLibrary() {
+   $('#entries').replaceChildren();
+   for (const entry of entries) $('#entries').append(checkbox(entry.id, entry.title, selectedEntries.has(entry.id), value => value ? selectedEntries.add(entry.id) : selectedEntries.delete(entry.id)));
+   $('#document-count').textContent = `${documents.length} 份文档 · ${collections.length} 个集合`;
++  updateOfflinePackButton();
+ }
+ window.addEventListener('reading-progress-updated', event => {
+   const progress = event.detail;
+@@ -1493,6 +1502,43 @@ $('#continue-record').onclick = () => {
+ $('#end-continuation').onclick = () => { continuationParentId = null; $('#continuation-banner').hidden = true; };
+ $('#search-form').onsubmit = search; $('#add-doc').onclick = () => openEditor(); $('#close-dialog').onclick = () => $('#document-dialog').close();
+ $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); }; $('#select-none').onclick = () => { selectedDocs.clear(); renderLibrary(); };
++$('#download-offline-pack').onclick = async () => {
++  const documentIds = [...selectedDocs].filter(id => documents.some(document => document.id === id));
++  if (!documentIds.length) return;
++  const button = $('#download-offline-pack');
++  const status = $('#offline-pack-status');
++  button.disabled = true;
++  status.textContent = '正在生成离线阅读包…';
++  try {
++    const response = await fetch('/api/offline-reading-pack', {
++      method: 'POST',
++      headers: { 'Content-Type': 'application/json' },
++      body: JSON.stringify({ document_ids: documentIds }),
++    });
++    if (!response.ok) {
++      let message = '无法生成离线阅读包。';
++      try {
++        const detail = await response.json();
++        if (typeof detail.detail === 'string') message = detail.detail;
++      } catch {}
++      throw new Error(message);
++    }
++    const blob = await response.blob();
++    const url = URL.createObjectURL(blob);
++    const link = document.createElement('a');
++    link.href = url;
++    link.download = '离线阅读包.zip';
++    document.body.append(link);
++    link.click();
++    link.remove();
++    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
++    status.textContent = `已下载 ${documentIds.length} 篇资料。`;
++  } catch (error) {
++    status.textContent = error.message;
++  } finally {
++    updateOfflinePackButton();
++  }
++};
+ document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
+ 
+ function setScreen(name) {
+diff --git a/navigator/static/index.html b/navigator/static/index.html
+index af38fe6..077aa45 100644
+--- a/navigator/static/index.html
++++ b/navigator/static/index.html
+@@ -12,6 +12,7 @@
+     <button id="import-directory" class="edit-doc">导入文件夹</button>
+     <p class="muted compact">选择本次检索的文档</p>
+     <div class="scope-actions"><button id="select-all">全选</button><span>·</span><button id="select-none">清空</button></div>
++    <div class="offline-pack-actions"><button id="download-offline-pack" class="entry-button" type="button">打包已选资料</button><p id="offline-pack-status" class="muted compact" role="status" aria-live="polite"></p></div>
+     <label class="reading-progress-filter" for="reading-progress-filter"><span>阅读进度</span><select id="reading-progress-filter"><option value="all">全部进度</option><option value="unread">仅看未读</option></select></label>
+     <div id="documents" class="document-list" aria-label="文档范围"></div>
+     <div class="concept-source-actions"><button id="concept-map-create" class="entry-button" type="button">从已选资料生成概念图 ↗</button></div>
+diff --git a/navigator/static/style.css b/navigator/static/style.css
+index e430cf2..d0e66dc 100644
+--- a/navigator/static/style.css
++++ b/navigator/static/style.css
+@@ -3,6 +3,7 @@
+ *{box-sizing:border-box}body{margin:0;display:flex;min-height:100vh}button,input,textarea,select{font:inherit}button,a,select{touch-action:manipulation}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #a2cbb7;outline-offset:3px}button:disabled{opacity:.55;cursor:wait}.sidebar{width:280px;flex-shrink:0;background:#edf0e9;border-right:1px solid var(--line);padding:34px 24px;display:flex;flex-direction:column;min-height:100vh}.brand{display:flex;gap:12px;align-items:center;font-size:25px;font-weight:700;letter-spacing:3px;margin-bottom:42px}.brand-mark{background:var(--ink);color:#f5f8ed;width:43px;height:43px;display:grid;place-items:center;border-radius:13px;font-size:23px;letter-spacing:0}.brand small{font-size:8px;display:block;letter-spacing:1.3px;color:var(--muted);margin-top:5px}.sidebar-title{display:flex;justify-content:space-between;align-items:center}.sidebar h2{font-size:14px;margin:0}.icon-button{border:0;background:transparent;color:var(--green);font-size:25px;line-height:1;width:30px;height:30px}.muted{color:var(--muted)}.compact{font-size:12px;margin:6px 0 0}.scope-actions{display:flex;gap:9px;color:var(--muted);font-size:11px;margin:20px 0 12px}.scope-actions button{background:none;border:0;padding:0;color:var(--muted)}.document-row{display:flex;align-items:flex-start;gap:9px;border-radius:10px;padding:11px 8px;margin:3px -8px}.document-row:hover{background:#e2e8dd}.document-row label{display:flex;align-items:flex-start;gap:8px;flex:1;font-size:13px;line-height:1.6;cursor:pointer;min-width:0}.document-row input,.entry-list input{accent-color:var(--green);margin-top:4px}.document-row label span{overflow-wrap:anywhere}.edit-doc{border:0;background:none;color:var(--muted);padding:0 2px;font-size:12px}.entry-heading{margin-top:32px;margin-bottom:16px}.entry-list label{display:flex;gap:9px;font-size:13px;line-height:2.5;align-items:center}.entry-list input{margin-top:0}.sidebar footer{font-size:11px;line-height:1.9;color:var(--muted);margin-top:auto;padding-top:48px}main{width:min(100%,1120px);padding:34px 6.2%;min-width:0}header{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:16px}.breadcrumb{color:var(--muted)}.breadcrumb span{margin:0 12px;color:#b2bdb1}.status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:20px;padding:7px 11px;background:#fff;white-space:nowrap}.status:before{content:"";height:6px;width:6px;background:#54856c;border-radius:50%}.intro{margin-top:68px}.eyebrow{font-size:10px;letter-spacing:2px;color:#7d8b7c;font-weight:600}h1{font-size:48px;line-height:1.25;letter-spacing:-2px;font-weight:500;margin:18px 0}.intro p{font-size:14px;color:var(--muted);line-height:1.9;margin-bottom:29px}.mobile-only{display:none}.search-card{background:white;border:1px solid #d5dfd0;border-radius:17px;padding:23px 25px;box-shadow:0 8px 32px #20392d06}.search-card label#search-title{font-size:12px;color:var(--muted)}#query{display:block;width:100%;resize:vertical;min-height:82px;max-height:230px;border:0;background:none;color:var(--ink);font-size:17px;line-height:1.7;padding:15px 0 12px;outline:none}#query::placeholder{color:#a3afa4}.search-bottom{border-top:1px solid #edf0e9;padding-top:17px;display:flex;align-items:center;justify-content:space-between;gap:8px}.mode-label{display:flex;align-items:center;gap:8px;min-width:0}.mode-dot{width:6px;height:6px;border-radius:50%;background:#78a58b;flex-shrink:0}select{border:0;background:transparent;color:var(--muted);font-size:11px;max-width:100%}.primary{border:0;background:var(--green);border-radius:8px;color:white;padding:12px 18px;font-size:12px;white-space:nowrap}.primary span{margin-left:18px}.primary:hover{background:#184c3e}.suggestions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:17px 0;font-size:11px;color:var(--muted)}.suggestions>span{margin-right:5px}.suggestions button{background:none;border:1px solid var(--line);color:#6f7d72;border-radius:20px;padding:6px 11px;font-size:11px}.suggestions button:hover{background:var(--mint)}.welcome{display:flex;gap:20px;align-items:center;margin:57px 0 70px;padding:20px 0;border-top:1px solid var(--line)}.welcome h2{font-size:15px;font-weight:500;margin:13px 0}.welcome p{font-size:12px;line-height:1.9;color:var(--muted);margin:0}.line-icon{font-size:42px;color:#8a9b84;margin-right:4px}.main-footer{border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;gap:12px;font-size:10px;color:#8b978b;margin-top:35px}.result-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:32px}.result-heading h2{font-size:20px;font-weight:500}.tag{font-size:10px;padding:6px 10px;border-radius:20px;background:var(--mint);color:var(--green)}#answer,#workspace-description{font-size:14px;line-height:1.9;white-space:pre-wrap}.citations{display:grid;gap:13px}.citation{padding:20px;background:white;border:1px solid var(--line);border-radius:11px}.citation header{font-weight:600;font-size:13px}.citation blockquote{margin:14px 0 0;padding-left:14px;border-left:2px solid #c6d6bd;color:#5d6f61;white-space:pre-wrap;font-size:13px;line-height:1.9}.citation small{font-size:10px;color:#96a18f}.source-meta{display:block;margin-top:10px;overflow-wrap:anywhere}#recommendations{margin-top:22px}.entry-button{border:1px solid #c5d9cb;background:#edf4ec;border-radius:9px;color:var(--green);padding:11px 14px;margin:0 8px 8px 0;font-size:12px}.trace{font-size:11px;color:var(--muted);margin:19px 0}.trace li{padding:6px 0}.trace summary{cursor:pointer}.error{background:#fff0ed;color:#9d3b31;border:1px solid #edc9c2;border-radius:9px;padding:13px;font-size:13px;line-height:1.7}dialog{border:1px solid var(--line);border-radius:16px;padding:28px;width:min(650px,92vw);max-height:90vh;color:var(--ink)}dialog::backdrop{background:#17352b55;backdrop-filter:blur(3px)}.dialog-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.dialog-heading h2{font-size:20px;margin:0}dialog label{display:block;font-size:12px;margin:13px 0 7px}dialog input,dialog textarea{border:1px solid #cdd8ca;border-radius:7px;padding:10px;width:100%;background:#fcfdf9;color:var(--ink)}dialog textarea{resize:vertical;line-height:1.7}dialog fieldset{border:0;padding:0;margin-top:14px}dialog legend{font-size:12px}#document-entry-options{display:flex;flex-wrap:wrap;gap:16px}#document-entry-options label{display:flex;gap:7px}#document-entry-options input{width:auto;accent-color:var(--green)}.dialog-actions{display:flex;justify-content:space-between;gap:15px;margin-top:20px}.danger{border:0;color:#a65c50;background:none;font-size:12px}
+ @media(min-width:1450px){main{margin:auto;padding-top:34px;align-self:flex-start}}@media(max-width:950px){.sidebar{width:235px;padding:28px 19px}main{padding:30px 4%}h1{font-size:42px}.intro{margin-top:48px}.search-card{padding:19px}}@media(max-width:680px){body{display:block}.sidebar{width:100%;min-height:0;padding:21px 22px;border-right:0;border-bottom:1px solid var(--line)}.brand{margin-bottom:19px;font-size:23px}.brand small{font-size:7px}.document-list{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}.entry-list{display:flex;flex-wrap:wrap;gap:0 14px}.entry-heading{margin-top:18px;margin-bottom:7px}.sidebar footer{display:none}main{padding:26px 22px}.intro{margin-top:37px}h1{font-size:38px}.intro p{font-size:13px}.search-card{padding:18px}.search-bottom{align-items:flex-end}.mode-label select{width:175px;font-size:10px}.primary{padding:11px 12px}.primary span{margin-left:8px}.welcome{margin:36px 0}.result-heading{flex-wrap:wrap}.citation{padding:17px}.main-footer{font-size:9px}.mobile-only{display:inline}}
+ .collection-picker{display:flex;gap:8px;align-items:center;margin:15px 0}.collection-picker select{flex:1;min-width:0;border:1px solid #cdd8ca;border-radius:7px;padding:9px;background:#f9fbf6;font-size:12px}.drop-zone{border:1px dashed #b4c8b8;border-radius:10px;padding:12px;text-align:center;margin:8px 0 16px;transition:background .15s}.drop-zone span{display:block;font-size:10px;color:var(--muted)}.drop-zone .entry-button{margin:0 0 5px;padding:8px 10px}.drop-zone.dragging{background:#d4e8d8;border-color:var(--green)}.intro{margin-top:38px}h1{font-size:36px;letter-spacing:-1px}.intro p{margin-bottom:22px}.document-list{max-height:420px;overflow:auto}.record-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:15px 0}.record-actions .entry-button{margin:0}.freshness{padding:10px 13px;border-radius:8px;background:#edf4ec;font-size:12px;line-height:1.7}.stale-note{color:#9a5a2e;font-size:12px;line-height:1.7}.freshness.stale-note{background:#fff2df}.citation.stale{border-color:#dcb98a}.history-section{margin-top:30px}.history-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;max-height:340px;overflow:auto;margin-top:14px}.history-item{display:flex;flex-direction:column;gap:8px;padding:14px;text-align:left;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);min-width:0}.history-item:hover{background:#eff5ed}.history-item strong{font-size:13px;font-weight:500;overflow-wrap:anywhere}.history-item small{font-size:10px;color:var(--muted)}.collection-form,.collection-row{display:flex;gap:9px;align-items:center;margin:15px 0}.collection-row input{min-width:0;flex:1}.collection-row span{white-space:nowrap}.collection-row button{margin:0;padding:9px}.collection-form input{flex:1;min-width:0}dialog select{display:block;width:100%;border:1px solid #cdd8ca;background:#fcfdf9;padding:10px;border-radius:7px;color:var(--ink);font-size:13px}#import-preview{max-height:250px;overflow:auto;padding-left:23px;font-size:12px;line-height:2;overflow-wrap:anywhere}.welcome{margin:30px 0}.sidebar{padding-top:28px}.brand{margin-bottom:28px}
++.offline-pack-actions{margin:4px 0 14px}.offline-pack-actions .entry-button{width:100%;margin:0;text-align:center}.offline-pack-actions p{min-height:0;line-height:1.5;overflow-wrap:anywhere}
+ @media(max-width:680px){h1{font-size:30px}.document-list{max-height:220px}.drop-zone{padding:9px}.history-list{grid-template-columns:1fr}.collection-row{flex-wrap:wrap}.collection-row input{flex-basis:65%}}
+ 
+ /* Research workspace */
+-- 
+2.43.0
+
