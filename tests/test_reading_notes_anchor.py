@@ -88,3 +88,31 @@ def test_moved_unique_excerpt_keeps_note_without_guessing_location(tmp_path):
         assert location["location_valid"] == ["0"]
         assert "start" not in location
         assert quote in client.get("/api/reading-notes/export.md").text
+
+
+def test_rendered_excerpt_without_offsets_is_not_relocated_after_source_change(tmp_path):
+    with TestClient(create_app(tmp_path / "rendered-reading-notes.sqlite3")) as client:
+        original = "第一段包含 **需要回看的句子**，并保留现场说明。\n\n另一段记录其他信息。"
+        source = client.post("/api/documents", json={"title": "现场记录", "body": original}).json()
+        quote = "需要回看的句子"
+        rendered_start = original.index(quote) - 2
+        saved = client.post("/api/reading-notes", json={
+            "document_id": source["id"], "quote": quote, "note": "对照纸本记录。",
+            "paragraph_id": "p0001", "start": rendered_start,
+            "end": rendered_start + len(quote),
+        })
+        assert saved.status_code == 201
+        assert saved.json()["start"] is None
+
+        changed = "第一段已改写。\n\n后来补入了需要回看的句子，位置已经变化。"
+        assert client.put(f"/api/documents/{source['id']}", json={
+            "title": "现场记录", "body": changed, "entry_ids": [],
+        }).status_code == 200
+
+        restored = client.get(f"/api/reading-notes/{saved.json()['id']}").json()
+        assert restored["quote"] == quote
+        assert restored["note"] == "对照纸本记录。"
+        assert restored["location_valid"] is False
+        location = parse_qs(urlsplit(restored["reader_url"]).query)
+        assert location["location_valid"] == ["0"]
+        assert "start" not in location

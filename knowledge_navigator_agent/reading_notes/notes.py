@@ -246,6 +246,13 @@ class ReadingNotes:
                 "end": row["end"],
             }
 
+        # Rendered Markdown selections can be verified against a paragraph but
+        # have no source-character offset. Without saved surrounding text there
+        # is no safe way to tell whether a later occurrence is the same passage.
+        if row["start"] is None and not row["context_before"] and not row["context_after"]:
+            return {"location_valid": False, "location_updated": False,
+                    "paragraph_id": None, "start": None, "end": None}
+
         # The stored offset is only trusted if it still points to the exact excerpt.
         if (row["start"] is not None and row["end"] is not None
                 and body[row["start"]:row["end"]] == row["quote"]
