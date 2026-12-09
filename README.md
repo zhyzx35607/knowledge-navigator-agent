@@ -49,6 +49,31 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 11. 点资料旁的“阅读”，选中一段文字后点“收藏选中文字”，新建或选择主题资料夹并补充个人理解。打开“主题资料夹”后可按来源筛选、编辑笔记、调整顺序；点“回到原文”会高亮保存版本中的原句。资料夹可跨来源整理，并导出清楚区分原文与个人笔记、附来源链接的 Markdown。`examples/evidence_collections/` 提供两份原创示例资料。
 12. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
 
+## 阅读进度与稍后阅读
+
+打开来源阅读器并向下阅读时，应用会自动保存当前段落位置。来源列表显示已读百分比和最近阅读段落；刷新页面或重新打开来源后，选择“继续阅读”即可回到上次保存的位置。用“未读”筛选可集中查看尚未读完的来源。阅读器中的“标记已读”会将来源标记为完成；选择“稍后阅读”可把来源留在阅读队列中，之后从保存的位置继续。
+
+可以导入仓库示例 `examples/reading_notes/community-rainfall.md` 体验完整流程。打开该来源，滚动到中间段落并稍作停留，确认来源列表中的进度和最近阅读位置更新；重新打开来源，再点“继续阅读”检查是否恢复到已保存位置。随后使用“稍后阅读”并从“阅读队列”重新打开，最后标记已读，确认来源进度显示完成。
+
+真实浏览器冒烟会导入上述示例，检查打开、滚动、保存进度、重新打开后的定位恢复，以及来源搜索、下载和术语表入口。先安装 Playwright Core 和 Chromium，文件保存在仓库的 `.tmp/` 目录：
+
+```bash
+npm install --prefix .tmp/reading-progress-browser playwright-core
+PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-progress-browser/browsers node .tmp/reading-progress-browser/node_modules/playwright-core/cli.js install chromium
+```
+
+在一个终端启动使用独立数据库的应用，再在另一个终端运行浏览器冒烟。将 Playwright Core 路径和 Chromium 浏览器目录传给脚本，并使用对应的服务地址：
+
+```bash
+KNOWLEDGE_DB=.tmp/reading-progress-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+```
+
+```bash
+PLAYWRIGHT_MODULE=./.tmp/reading-progress-browser/node_modules/playwright-core PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-progress-browser/browsers BASE_URL=http://127.0.0.1:8792 node scripts/smoke-reading-progress-browser.cjs
+```
+
+浏览器冒烟会操作真实阅读器，不需要模型服务。
+
 使用配置的真实模型服务完整演练主题脑图，包括核对来源链接、保存后重开和检查 SVG / Markdown 导出：
 
 ```bash

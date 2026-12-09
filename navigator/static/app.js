@@ -2234,40 +2234,277 @@ async function openSourcePassage(documentId, evidence) {
   }
 }
 
-function appendReadingParagraphs(body, sourceText, targetParagraphId) {
+const readingProgressStates = new Map();
+let readingProgressTimer = null;
+
+function readingProgressState(documentId, progress = null) {
+  const existing = readingProgressStates.get(documentId);
+  if (existing) return existing;
+  const state = {
+    currentParagraphId: progress?.current_paragraph_id || null,
+    readParagraphIds: new Set(progress?.read_paragraph_ids || []),
+    paragraphCount: progress?.paragraph_count || 0,
+    updatedAt: progress?.updated_at || null,
+    revision: 0,
+    savedRevision: 0,
+    savePromise: Promise.resolve(),
+  };
+  readingProgressStates.set(documentId, state);
+  return state;
+}
+
+function appendReadingProgressControls() {
+  if ($('#reading-progress-toolbar')) return;
+  const toolbar = node('div', '', 'dialog-actions reading-progress-toolbar');
+  toolbar.id = 'reading-progress-toolbar';
+  const summary = node('span', '', 'muted compact');
+  summary.id = 'reading-progress-summary';
+  const actions = node('div');
+  const save = node('button', '保存进度', 'entry-button');
+  save.type = 'button'; save.id = 'reading-save-progress';
+  const markRead = node('button', '标记本段已读', 'entry-button');
+  markRead.type = 'button'; markRead.id = 'reading-mark-read';
+  const snooze = node('button', '加入稍后阅读', 'entry-button');
+  snooze.type = 'button'; snooze.id = 'reading-snooze';
+  actions.append(save, markRead, snooze);
+  toolbar.append(summary, actions);
+  $('#reading-layout').before(toolbar);
+  save.onclick = () => saveCurrentReadingPosition(true);
+  markRead.onclick = () => markCurrentReadingParagraph();
+  snooze.onclick = () => addCurrentDocumentToLaterReading();
+}
+
+function readingParagraphs() {
+  return [...$('#reading-body').querySelectorAll('[data-paragraph-id]')];
+}
+
+function visibleReadingParagraph() {
+  const body = $('#reading-body');
+  const bodyTop = body.getBoundingClientRect().top + 8;
+  return readingParagraphs().find(paragraph => paragraph.getBoundingClientRect().bottom > bodyTop) || null;
+}
+
+function renderReadingProgress(documentId) {
+  const reader = $('#reading-dialog');
+  if (reader.dataset.documentId !== documentId) return;
+  const state = readingProgressState(documentId);
+  const count = state.readParagraphIds.size;
+  const percent = state.paragraphCount ? Math.round(count * 100 / state.paragraphCount) : 0;
+  const latestPosition = state.currentParagraphId ? `最近位置 ${state.currentParagraphId}` : '尚未记录位置';
+  $('#reading-progress-summary').textContent = `已读 ${count}/${state.paragraphCount} 段（${percent}%） · ${latestPosition}`;
+  $('#reading-mark-read').disabled = !state.currentParagraphId;
+}
+
+function setCurrentReadingParagraph(documentId, paragraphId) {
+  if (!paragraphId) return;
+  const state = readingProgressState(documentId);
+  if (state.currentParagraphId === paragraphId) return;
+  state.currentParagraphId = paragraphId;
+  state.revision += 1;
+  renderReadingProgress(documentId);
+}
+
+function persistReadingProgress(documentId) {
+  const state = readingProgressState(documentId);
+  state.savePromise = state.savePromise.catch(() => {}).then(async () => {
+    if (state.savedRevision === state.revision) return null;
+    const revision = state.revision;
+    const result = await api(`/api/reading-progress/${encodeURIComponent(documentId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        current_paragraph_id: state.currentParagraphId,
+        read_paragraph_ids: [...state.readParagraphIds],
+      }),
+    });
+    if (revision === state.revision) {
+      state.currentParagraphId = result.current_paragraph_id;
+      state.readParagraphIds = new Set(result.read_paragraph_ids);
+      state.paragraphCount = result.paragraph_count;
+      state.updatedAt = result.updated_at;
+      state.savedRevision = revision;
+      renderReadingProgress(documentId);
+      window.dispatchEvent(new CustomEvent('reading-progress-updated', { detail: result }));
+    }
+    return result;
+  });
+  return state.savePromise;
+}
+
+async function saveCurrentReadingPosition(showFeedback = false) {
+  const reader = $('#reading-dialog');
+  const documentId = reader.dataset.documentId;
+  const state = readingProgressState(documentId);
+  const paragraph = visibleReadingParagraph();
+  setCurrentReadingParagraph(documentId, paragraph?.dataset.paragraphId || state.currentParagraphId);
+  if (!state.currentParagraphId) {
+    $('#reading-status').textContent = '没有可保存的段落位置。';
+    return;
+  }
+  clearTimeout(readingProgressTimer);
+  try {
+    await persistReadingProgress(documentId);
+    if (showFeedback && reader.dataset.documentId === documentId) $('#reading-status').textContent = '阅读进度已保存。';
+  } catch (error) {
+    if (reader.dataset.documentId === documentId) $('#reading-status').textContent = `进度保存失败：${error.message}`;
+  }
+}
+
+async function markCurrentReadingParagraph() {
+  const reader = $('#reading-dialog');
+  const documentId = reader.dataset.documentId;
+  if (reader.dataset.progressEnabled !== 'true') {
+    $('#reading-status').textContent = '历史版本不支持保存阅读进度。';
+    return;
+  }
+  const paragraph = visibleReadingParagraph();
+  const state = readingProgressState(documentId);
+  const paragraphId = paragraph?.dataset.paragraphId || state.currentParagraphId;
+  if (!paragraphId) {
+    $('#reading-status').textContent = '当前没有可标记的段落。';
+    return;
+  }
+  state.currentParagraphId = paragraphId;
+  state.readParagraphIds.add(paragraphId);
+  state.revision += 1;
+  renderReadingProgress(documentId);
+  clearTimeout(readingProgressTimer);
+  try {
+    await persistReadingProgress(documentId);
+    if (reader.dataset.documentId === documentId) $('#reading-status').textContent = `已标记 ${paragraphId} 为已读。`;
+  } catch (error) {
+    if (reader.dataset.documentId === documentId) $('#reading-status').textContent = `进度保存失败：${error.message}`;
+  }
+}
+
+function tomorrowDate() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+}
+
+async function addCurrentDocumentToLaterReading() {
+  const reader = $('#reading-dialog');
+  const documentId = reader.dataset.documentId;
+  const dueDate = tomorrowDate();
+  const button = $('#reading-snooze');
+  button.disabled = true;
+  try {
+    await saveCurrentReadingPosition();
+    try {
+      await api('/api/reading-queue', {
+        method: 'POST',
+        body: JSON.stringify({ document_id: documentId, status: 'snoozed', due_date: dueDate }),
+      });
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      await api(`/api/reading-queue/${encodeURIComponent(documentId)}`, {
+        method: 'PATCH', body: JSON.stringify({ status: 'snoozed', due_date: dueDate }),
+      });
+    }
+    if (reader.dataset.documentId === documentId) $('#reading-status').textContent = `已加入稍后阅读，${dueDate} 再提醒。`;
+  } catch (error) {
+    if (reader.dataset.documentId === documentId) $('#reading-status').textContent = `稍后阅读添加失败：${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function appendReadingParagraphs(body, sourceText, targetParagraphId, highlightRange = null) {
   const parts = sourceText.split(/(\r?\n(?:[ \t]*\r?\n)+)/);
   let paragraphNumber = 0;
+  let characterOffset = 0;
   let target = null;
   for (let index = 0; index < parts.length; index += 1) {
     const part = parts[index];
+    const partLength = Array.from(part).length;
     if (index % 2 === 1 || !part.trim()) {
       body.append(document.createTextNode(part));
+      characterOffset += partLength;
       continue;
     }
     paragraphNumber += 1;
     const paragraphId = `p${String(paragraphNumber).padStart(4, '0')}`;
-    const paragraph = node('span', part, paragraphId === targetParagraphId ? 'reading-highlight' : '');
+    const paragraph = node('span', '', paragraphId === targetParagraphId ? 'reading-highlight' : '');
+    paragraph.dataset.paragraphId = paragraphId;
+    const partStart = characterOffset, partEnd = characterOffset + partLength;
+    if (highlightRange && highlightRange.start < partEnd && highlightRange.end > partStart) {
+      const markStart = Math.max(0, highlightRange.start - partStart);
+      const markEnd = Math.min(partLength, highlightRange.end - partStart);
+      const characters = Array.from(part);
+      if (markStart) paragraph.append(document.createTextNode(characters.slice(0, markStart).join('')));
+      const mark = node('mark', characters.slice(markStart, markEnd).join(''), 'reading-highlight');
+      paragraph.append(mark);
+      if (markEnd < partLength) paragraph.append(document.createTextNode(characters.slice(markEnd).join('')));
+      if (!target) target = mark;
+    } else {
+      paragraph.textContent = part;
+    }
     body.append(paragraph);
     if (paragraphId === targetParagraphId) target = paragraph;
+    characterOffset = partEnd;
   }
   return target;
 }
 
-async function openDocumentReader(documentId, evidence = null) {
+function scheduleReadingProgressSave() {
   const reader = $('#reading-dialog'), body = $('#reading-body');
+  if (reader.dataset.progressEnabled !== 'true' || reader.dataset.trackProgress !== 'true') return;
+  const documentId = reader.dataset.documentId;
+  const paragraphId = visibleReadingParagraph()?.dataset.paragraphId;
+  if (!paragraphId) return;
+  setCurrentReadingParagraph(documentId, paragraphId);
+  clearTimeout(readingProgressTimer);
+  readingProgressTimer = setTimeout(() => {
+    persistReadingProgress(documentId).then(() => {
+      if (reader.dataset.documentId === documentId) $('#reading-status').textContent = '阅读位置已自动保存。';
+    }).catch(error => {
+      if (reader.dataset.documentId === documentId) $('#reading-status').textContent = `进度保存失败：${error.message}`;
+    });
+  }, 450);
+}
+
+$('#reading-body').addEventListener('scroll', scheduleReadingProgressSave, { passive: true });
+for (const eventName of ['wheel', 'touchmove', 'pointerdown']) {
+  $('#reading-body').addEventListener(eventName, () => { $('#reading-dialog').dataset.trackProgress = 'true'; }, { passive: true });
+}
+$('#reading-body').addEventListener('keydown', event => {
+  if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
+    $('#reading-dialog').dataset.trackProgress = 'true';
+  }
+});
+
+async function openDocumentReader(documentId, evidence = null) {
+  appendReadingProgressControls();
+  const reader = $('#reading-dialog'), body = $('#reading-body');
+  const previousDocumentId = reader.dataset.documentId;
   const revision = (Number(reader.dataset.revision) || 0) + 1;
   reader.dataset.revision = String(revision);
+  reader.dataset.progressEnabled = 'false';
+  reader.dataset.trackProgress = 'false';
+  clearTimeout(readingProgressTimer);
+  if (previousDocumentId && previousDocumentId !== documentId) {
+    try { await persistReadingProgress(previousDocumentId); } catch (error) { /* The next open can retry this save. */ }
+  }
   reader.dataset.documentId = documentId;
   $('#reading-status').textContent = '正在载入原文…';
   $('#reading-error').hidden = true;
   body.replaceChildren();
   if (!reader.open) reader.showModal();
   try {
-    const versions = await api(`/api/documents/${encodeURIComponent(documentId)}/versions`);
+    const [versions, savedProgress] = await Promise.all([
+      api(`/api/documents/${encodeURIComponent(documentId)}/versions`),
+      api(`/api/reading-progress/${encodeURIComponent(documentId)}`),
+    ]);
     const version = Number.isInteger(evidence?.version) ? evidence.version : versions[0]?.version;
     if (!Number.isInteger(version)) throw new Error('没有可阅读的原文版本。');
     const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(version)}`);
     if (String(reader.dataset.revision) !== String(revision)) return;
+    const state = readingProgressState(documentId, savedProgress);
+    state.currentParagraphId = savedProgress.current_paragraph_id;
+    state.readParagraphIds = new Set(savedProgress.read_paragraph_ids);
+    state.paragraphCount = savedProgress.paragraph_count;
+    state.updatedAt = savedProgress.updated_at;
+    reader.dataset.progressEnabled = String(source.version === versions[0]?.version);
     reader.dataset.version = String(source.version);
     reader.dataset.digest = source.digest;
     $('#reading-title').textContent = source.title;
@@ -2278,29 +2515,51 @@ async function openDocumentReader(documentId, evidence = null) {
     const quotedTextMatches = !evidence?.quote || (hasCharacterRange && characters.slice(start, end).join('') === evidence.quote);
     const digestMatches = !evidence?.source_digest || evidence.source_digest === source.digest;
     const locationValid = evidence?.location_valid !== false && digestMatches;
-    if (locationValid && hasCharacterRange && quotedTextMatches && start >= 0 && end > start && end <= characters.length) {
-      body.append(document.createTextNode(characters.slice(0, start).join('')));
-      const mark = node('mark', characters.slice(start, end).join(''), 'reading-highlight');
-      body.append(mark, document.createTextNode(characters.slice(end).join('')));
+    const validCharacterRange = locationValid && hasCharacterRange && quotedTextMatches && start >= 0 && end > start && end <= characters.length;
+    const validParagraph = locationValid && !hasCharacterRange && evidence?.paragraph_id;
+    const paragraphTarget = validParagraph ? evidence.paragraph_id : null;
+    const mark = appendReadingParagraphs(body, source.body, paragraphTarget,
+      validCharacterRange ? { start, end } : null);
+    renderReadingProgress(documentId);
+    if (validCharacterRange && mark) {
       $('#reading-status').textContent = '已定位到摘录原文。';
       mark.scrollIntoView({ block: 'center' });
-    } else if (locationValid && !hasCharacterRange && evidence?.paragraph_id) {
-      const paragraph = appendReadingParagraphs(body, source.body, evidence.paragraph_id);
-      if (paragraph) {
-        $('#reading-status').textContent = '已回到摘录所在段落。';
-        paragraph.scrollIntoView({ block: 'center' });
-      } else {
-        body.textContent = source.body;
-        $('#reading-status').textContent = '原文段落位置已失效，已保留摘录；请重新查找，不会跳到其他段落。';
-      }
+    } else if (validParagraph && mark) {
+      $('#reading-status').textContent = '已回到摘录所在段落。';
+      mark.scrollIntoView({ block: 'center' });
+    } else if (validParagraph) {
+      $('#reading-status').textContent = '原文段落位置已失效，已保留摘录；请重新查找，不会跳到其他段落。';
+    } else if (evidence && (hasCharacterRange || evidence.paragraph_id || evidence.location_valid === false)) {
+      $('#reading-status').textContent = '原文位置已失效，已保留摘录；请重新查找，不会跳到其他段落。';
     } else {
-      body.textContent = source.body;
-      $('#reading-status').textContent = evidence && (hasCharacterRange || evidence.paragraph_id || evidence.location_valid === false)
-        ? '原文位置已失效，已保留摘录；请重新查找，不会跳到其他段落。'
+      const savedParagraph = state.currentParagraphId && body.querySelector(`[data-paragraph-id="${CSS.escape(state.currentParagraphId)}"]`);
+      const firstParagraph = readingParagraphs()[0];
+      const target = savedParagraph || firstParagraph;
+      if (target) {
+        if (!state.currentParagraphId && reader.dataset.progressEnabled === 'true') state.currentParagraphId = target.dataset.paragraphId;
+        requestAnimationFrame(() => {
+          if (String(reader.dataset.revision) === String(revision)) target.scrollIntoView({ block: 'start' });
+        });
+      }
+      $('#reading-status').textContent = state.currentParagraphId
+        ? `已恢复到 ${state.currentParagraphId}，滚动后会自动保存。`
         : '选中原文中的文字，再点击“写读书笔记”或“收藏选中文字”。';
     }
+    $('#reading-mark-read').disabled = reader.dataset.progressEnabled !== 'true';
+    $('#reading-save-progress').disabled = reader.dataset.progressEnabled !== 'true';
+    $('#reading-snooze').disabled = false;
+    if (reader.dataset.progressEnabled !== 'true') $('#reading-progress-summary').textContent = '历史版本不记录阅读进度。';
+    reader.dataset.trackProgress = 'false';
   } catch (error) { if (String(reader.dataset.revision) === String(revision)) showError(error, '#reading-error'); }
 }
+
+$('#reading-dialog').addEventListener('close', () => {
+  clearTimeout(readingProgressTimer);
+  const documentId = $('#reading-dialog').dataset.documentId;
+  if (documentId && $('#reading-dialog').dataset.progressEnabled === 'true') {
+    saveCurrentReadingPosition().catch(() => {});
+  }
+});
 
 function updateCrossSourceScope() {
   const scope = $('#cross-source-scope').value;

@@ -74,6 +74,11 @@ class Store:
                     cache_key TEXT PRIMARY KEY,
                     chunk_id TEXT NOT NULL REFERENCES chunks(id) ON DELETE CASCADE,
                     vector TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS reading_progress (
+                    document_id TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+                    current_paragraph_id TEXT,
+                    read_paragraph_ids TEXT NOT NULL DEFAULT '[]',
+                    updated_at TEXT NOT NULL);
             """)
             columns = {row[1] for row in conn.execute("PRAGMA table_info(documents)")}
             if "collection_id" not in columns:
@@ -126,6 +131,68 @@ class Store:
         with self.connection() as conn:
             row = conn.execute("SELECT * FROM documents WHERE id=?", (document_id,)).fetchone()
             return self._document(row) if row else None
+
+    def reading_progress(self, document_id: str, paragraph_ids: list[str]):
+        with self.connection() as conn:
+            if not conn.execute("SELECT 1 FROM documents WHERE id=?", (document_id,)).fetchone():
+                return None
+            row = conn.execute("""SELECT current_paragraph_id,read_paragraph_ids,updated_at
+                FROM reading_progress WHERE document_id=?""", (document_id,)).fetchone()
+        return self._reading_progress_result(document_id, paragraph_ids, row)
+
+    def reading_progresses(self, paragraph_ids_by_document: dict[str, list[str]]):
+        with self.connection() as conn:
+            rows = {
+                row["document_id"]: row
+                for row in conn.execute("""SELECT document_id,current_paragraph_id,
+                    read_paragraph_ids,updated_at FROM reading_progress""")
+            }
+        return [
+            self._reading_progress_result(document_id, paragraph_ids, rows.get(document_id))
+            for document_id, paragraph_ids in paragraph_ids_by_document.items()
+        ]
+
+    @staticmethod
+    def _reading_progress_result(document_id, paragraph_ids, row):
+        known_ids = set(paragraph_ids)
+        current = row["current_paragraph_id"] if row else None
+        read_ids = json.loads(row["read_paragraph_ids"]) if row else []
+        read_set = set(read_ids) & known_ids
+        return {
+            "document_id": document_id,
+            "current_paragraph_id": current if current in known_ids else None,
+            "read_paragraph_ids": [item for item in paragraph_ids if item in read_set],
+            "paragraph_count": len(paragraph_ids),
+            "progress_percent": round(len(read_set) * 100 / len(paragraph_ids)) if paragraph_ids else 0,
+            "updated_at": row["updated_at"] if row else None,
+        }
+
+    def save_reading_progress(self, document_id: str, paragraph_ids: list[str], changes: dict):
+        known_ids = set(paragraph_ids)
+        with self.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if not conn.execute("SELECT 1 FROM documents WHERE id=?", (document_id,)).fetchone():
+                return None
+            row = conn.execute("""SELECT current_paragraph_id,read_paragraph_ids
+                FROM reading_progress WHERE document_id=?""", (document_id,)).fetchone()
+            current = row["current_paragraph_id"] if row else None
+            read_ids = json.loads(row["read_paragraph_ids"]) if row else []
+            if "current_paragraph_id" in changes:
+                current = changes["current_paragraph_id"]
+            if "read_paragraph_ids" in changes:
+                read_ids = changes["read_paragraph_ids"]
+            current = current if current in known_ids else None
+            read_set = set(read_ids) & known_ids
+            read_ids = [item for item in paragraph_ids if item in read_set]
+            updated_at = datetime.now(timezone.utc).isoformat()
+            conn.execute("""INSERT INTO reading_progress
+                (document_id,current_paragraph_id,read_paragraph_ids,updated_at)
+                VALUES (?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET
+                current_paragraph_id=excluded.current_paragraph_id,
+                read_paragraph_ids=excluded.read_paragraph_ids,
+                updated_at=excluded.updated_at""", (
+                document_id, current, json.dumps(read_ids), updated_at))
+        return self.reading_progress(document_id, paragraph_ids)
 
     def put(self, id: str, title: str, body: str, entry_ids: list[str], expected_version=None,
             collection_id=UNCHANGED):

@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from knowledge_navigator_agent.bilingual_reader import (
     BilingualReader,
     TranslationFailure,
+    split_paragraphs,
 )
 from knowledge_navigator_agent.cross_source_lookup import lookup_sources
 from knowledge_navigator_agent.concept_map import ConceptMaps, create_router
@@ -80,6 +81,12 @@ class DocumentInput(BaseModel):
     entry_ids: list[str] = Field(default_factory=list, max_length=20)
     expected_version: int | None = Field(default=None, ge=0)
     collection_id: str | None = Field(default=None, max_length=64)
+
+
+class ReadingProgressInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_paragraph_id: str | None = Field(default=None, max_length=32)
+    read_paragraph_ids: list[str] = Field(default_factory=list, max_length=40000)
 
 
 class CollectionInput(BaseModel):
@@ -336,6 +343,35 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/documents")
     def documents():
         return store.documents()
+
+    def reading_progress(document_id):
+        document = store.get(document_id)
+        if document is None:
+            raise HTTPException(404, "文档不存在")
+        paragraph_ids = [item["id"] for item in split_paragraphs(document["body"])]
+        return paragraph_ids
+
+    @app.get("/api/reading-progress")
+    def list_reading_progress():
+        paragraph_ids_by_document = {
+            document["id"]: [item["id"] for item in split_paragraphs(document["body"])]
+            for document in store.documents()
+        }
+        return store.reading_progresses(paragraph_ids_by_document)
+
+    @app.get("/api/reading-progress/{document_id}")
+    def get_reading_progress(document_id: str):
+        paragraph_ids = reading_progress(document_id)
+        return store.reading_progress(document_id, paragraph_ids)
+
+    @app.patch("/api/reading-progress/{document_id}")
+    def update_reading_progress(document_id: str, value: ReadingProgressInput):
+        paragraph_ids = reading_progress(document_id)
+        result = store.save_reading_progress(
+            document_id, paragraph_ids, value.model_dump(exclude_unset=True))
+        if result is None:
+            raise HTTPException(404, "文档不存在")
+        return result
 
     @app.get("/api/bilingual/{document_id}")
     def bilingual_document(document_id: str, target_language: str = Query(default="Chinese", min_length=1, max_length=64)):
