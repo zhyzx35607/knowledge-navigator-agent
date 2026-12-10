@@ -18,6 +18,8 @@ from knowledge_navigator_agent.bilingual_reader import (
     TranslationFailure,
 )
 from knowledge_navigator_agent.reading_progress import split_paragraphs
+from knowledge_navigator_agent.reading_history import ReadingHistory
+from knowledge_navigator_agent.reading_history import create_router as create_reading_history_router
 from knowledge_navigator_agent.comparison_reading import ComparisonReading
 from knowledge_navigator_agent.comparison_reading import create_router as create_comparison_reading_router
 from knowledge_navigator_agent.cross_source_lookup import lookup_sources
@@ -249,6 +251,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     quote_boards = QuoteBoards(store)
     evidence_collections = EvidenceCollections(store)
     reading_queue = ReadingQueue(store)
+    reading_history = ReadingHistory(store)
     reading_notes = ReadingNotes(store)
     reading_summaries = ReadingSummaries(store, reading_notes)
     concept_maps = ConceptMaps(store)
@@ -269,6 +272,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         quote_boards.initialize()
         evidence_collections.initialize()
         reading_queue.initialize()
+        reading_history.initialize()
         reading_notes.initialize()
         reading_summaries.initialize()
         concept_maps.initialize()
@@ -285,6 +289,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.evidence_collections = evidence_collections
     app.state.highlight_notebooks = evidence_collections
     app.state.reading_queue = reading_queue
+    app.state.reading_history = reading_history
     app.state.reading_notes = reading_notes
     app.state.reading_summaries = reading_summaries
     app.state.concept_maps = concept_maps
@@ -294,6 +299,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.source_comparisons = source_comparisons
     app.include_router(create_router(store, model, concept_maps))
     app.include_router(create_reading_queue_router(reading_queue, store))
+    app.include_router(create_reading_history_router(reading_history))
     app.include_router(create_reading_notes_router(reading_notes))
     app.include_router(create_reading_summary_router(reading_summaries))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
@@ -458,11 +464,20 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.patch("/api/reading-progress/{document_id}")
     def update_reading_progress(document_id: str, value: ReadingProgressInput):
         paragraph_ids = reading_progress(document_id)
-        result = store.save_reading_progress(
-            document_id, paragraph_ids, value.model_dump(exclude_unset=True))
+        changes = value.model_dump(exclude_unset=True)
+        result = store.save_reading_progress(document_id, paragraph_ids, changes)
         if result is None:
             raise HTTPException(404, "文档不存在")
+        if "current_paragraph_id" in changes:
+            reading_history.update_position(document_id, result["current_paragraph_id"])
         return result
+
+    @app.post("/api/reading-history/{document_id}/open")
+    def record_reading_open(document_id: str):
+        item = reading_history.record_open(document_id)
+        if item is None:
+            raise HTTPException(404, "文档不存在")
+        return item
 
     @app.get("/api/bilingual/{document_id}")
     def bilingual_document(document_id: str, target_language: str = Query(default="Chinese", min_length=1, max_length=64)):

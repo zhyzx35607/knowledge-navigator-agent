@@ -45,6 +45,11 @@ function harness() {
     getComputedStyle: () => ({ lineHeight: '20px' }),
     fetch: (url, options = {}) => {
       if (url === '/api/research') return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+      if (url === '/api/reading-history' || /^\/api\/reading-history\/[^/]+\/open$/.test(url)) {
+        requests.set(url, options);
+        const data = url === '/api/reading-history' ? [] : {};
+        return Promise.resolve({ ok: true, status: 200, json: async () => data });
+      }
       requests.set(url, options);
       return new Promise(resolve => pending.set(url, data => resolve({ ok: true, status: 200,
         json: async () => data, blob: async () => data })));

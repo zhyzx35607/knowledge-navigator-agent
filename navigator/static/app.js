@@ -17,6 +17,8 @@ const selectedSummaryNoteIds = new Set();
 let readingSummaries = [], activeReadingSummary = null;
 let readingProgressByDocument = new Map();
 let queueItems = [];
+let readingHistoryItems = [];
+let readingHistoryRevision = 0;
 let crossSourceLookupState = { origin: null, revision: 0 };
 let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
@@ -455,10 +457,71 @@ window.addEventListener('reading-progress-updated', event => {
   if (!progress?.document_id) return;
   readingProgressByDocument.set(progress.document_id, progress);
   renderLibrary();
+  loadReadingHistory();
   if (!$('#reading-queue-screen').hidden && queueItems.some(item => item.document_id === progress.document_id)) {
     loadReadingQueue().catch(error => showError(error, '#queue-error'));
   }
 });
+
+function renderReadingHistory() {
+  const list = $('#recent-reading-list');
+  if (!list) return;
+  list.replaceChildren();
+  $('#reading-history-count').textContent = readingHistoryItems.length
+    ? `${readingHistoryItems.length} 篇` : '';
+  if (!readingHistoryItems.length) {
+    list.append(node('p', '还没有最近阅读的资料。打开一篇资料后，它会显示在这里。', 'reading-history-empty'));
+    return;
+  }
+  const dateFormatter = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
+  for (const item of readingHistoryItems) {
+    const card = node('article', '', 'reading-history-card');
+    card.dataset.documentId = item.document_id;
+    const heading = node('div', '', 'reading-history-heading');
+    const open = node('button', item.title || item.document_id, 'reading-history-open');
+    open.type = 'button';
+    open.setAttribute('aria-label', `继续阅读：${item.title || item.document_id}`);
+    open.onclick = () => openDocumentReader(item.document_id);
+    const remove = node('button', '移除', 'reading-history-remove danger');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `从最近阅读中移除：${item.title || item.document_id}`);
+    remove.onclick = () => removeReadingHistoryItem(item.document_id, remove);
+    heading.append(open, remove);
+    const time = node('time', `最后阅读：${dateFormatter.format(new Date(item.opened_at))}`, 'reading-history-time');
+    time.dateTime = item.opened_at;
+    const position = item.paragraph_number
+      ? `上次读到第 ${item.paragraph_number} 段（共 ${item.paragraph_count} 段）`
+      : '尚未记录阅读位置';
+    card.append(heading, time, node('p', position, 'reading-history-position'));
+    list.append(card);
+  }
+}
+
+async function loadReadingHistory() {
+  const revision = ++readingHistoryRevision;
+  try {
+    const items = await api('/api/reading-history');
+    if (revision !== readingHistoryRevision) return;
+    readingHistoryItems = items;
+    renderReadingHistory();
+    $('#reading-history-error').hidden = true;
+  } catch (error) {
+    if (revision === readingHistoryRevision) showError(error, '#reading-history-error');
+  }
+}
+
+async function removeReadingHistoryItem(documentId, button) {
+  button.disabled = true;
+  try {
+    await api(`/api/reading-history/${encodeURIComponent(documentId)}`, { method: 'DELETE' });
+    await loadReadingHistory();
+  } catch (error) {
+    showError(error, '#reading-history-error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function loadLibrary(initial = false) {
   const revision = ++libraryRevision;
   const data = await Promise.all([api('/api/documents'), api('/api/entries'), api('/api/collections'), api('/api/reading-progress'), api('/api/favorites')]);
@@ -2810,7 +2873,7 @@ async function initialize() {
     const health = await api('/api/health'); $('#health').textContent = '本地索引已就绪';
     if (!health.model_configured) $('#mode option[value=model]').textContent = '智能体检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
-    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections(), loadSourceComparisonList()]);
+    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections(), loadSourceComparisonList(), loadReadingHistory()]);
     await loadFlashcards();
     const parameters = new URLSearchParams(location.search || '');
     const trailId = parameters.get('trail_id'), stepId = parameters.get('step_id');
@@ -3189,10 +3252,12 @@ async function openDocumentReader(documentId, evidence = null) {
   body.replaceChildren();
   if (!reader.open) reader.showModal();
   try {
-    const [versions, savedProgress] = await Promise.all([
+    const [, versions, savedProgress] = await Promise.all([
+      api(`/api/reading-history/${encodeURIComponent(documentId)}/open`, { method: 'POST' }),
       api(`/api/documents/${encodeURIComponent(documentId)}/versions`),
       api(`/api/reading-progress/${encodeURIComponent(documentId)}`),
     ]);
+    await loadReadingHistory();
     const version = Number.isInteger(evidence?.version) ? evidence.version : versions[0]?.version;
     if (!Number.isInteger(version)) throw new Error('没有可阅读的原文版本。');
     const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(version)}`);

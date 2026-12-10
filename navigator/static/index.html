@@ -26,6 +26,11 @@
   <main>
     <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="source-comparisons-nav" class="nav-button" type="button">来源对照</button><button id="source-favorites-nav" class="nav-button" type="button">个人收藏</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button><button id="reading-summaries-nav" class="nav-button" type="button">学习摘要</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">个人研究工作台</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
+    <section id="reading-history-section" class="reading-history-section" aria-labelledby="reading-history-title">
+      <div class="result-heading"><h2 id="reading-history-title">最近阅读</h2><span id="reading-history-count" class="muted compact"></span></div>
+      <p id="reading-history-error" class="error" role="alert" hidden></p>
+      <div id="recent-reading-list" class="reading-history-list" aria-live="polite"></div>
+    </section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
         <p id="continuation-banner" class="freshness" hidden><span id="continuation-label"></span> <button id="end-continuation" type="button" class="edit-doc">结束续问</button></p>

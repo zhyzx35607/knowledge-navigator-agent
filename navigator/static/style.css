@@ -474,9 +474,21 @@ main { justify-self: center; margin: 0; }
 .source-comparison-toolbar, .source-comparison-actions, .source-comparison-dimension-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 12px 0; }
 .source-comparison-toolbar .entry-button, .source-comparison-actions .entry-button, .source-comparison-dimension-controls .entry-button, .source-comparison-create, .source-comparison-add-dimension { margin: 0; }
 .source-comparison-excerpt-picker { display: block; width: 100%; margin-top: 8px; border: 1px solid #cdd8ca; border-radius: 7px; padding: 7px 8px; background: white; color: var(--ink); font-size: 11px; }
+.reading-history-section { margin: 0 0 24px; }
+.reading-history-section .result-heading { margin-top: 0; }
+.reading-history-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; margin-top: 13px; }
+.reading-history-card { min-width: 0; padding: 14px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.reading-history-heading { display: flex; align-items: flex-start; gap: 10px; }
+.reading-history-open { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font-size: 14px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
+.reading-history-open:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.reading-history-remove { flex: none; padding: 3px 0 3px 6px; }
+.reading-history-time { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; }
+.reading-history-position { margin: 6px 0 0; color: #506459; font-size: 12px; line-height: 1.6; }
+.reading-history-empty { grid-column: 1 / -1; margin: 0; padding: 15px; border: 1px dashed #cbd7c9; border-radius: 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
 @media (max-width: 730px) {
   #source-comparisons-screen .result-heading { align-items: flex-start; }
   .source-comparison-layout { grid-template-columns: 1fr; }
   .source-comparison-list { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
   .source-comparison-table { min-width: 600px; }
+  .reading-history-list { grid-template-columns: 1fr; }
 }
