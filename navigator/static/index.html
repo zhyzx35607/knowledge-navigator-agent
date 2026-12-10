@@ -23,7 +23,7 @@
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="source-favorites-nav" class="nav-button" type="button">个人收藏</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题资料夹</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">个人研究工作台</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section class="search-card" aria-labelledby="search-title">
       <form id="search-form"><label id="search-title" for="query">你想找什么？</label><textarea id="query" rows="2" maxlength="400" required placeholder="例如：怎样安排每周复盘？"></textarea>
@@ -40,6 +40,14 @@
       <p id="queue-error" class="error" role="alert" hidden></p>
       <div class="queue-filters"><label>状态<select id="queue-status-filter"><option value="">全部状态</option><option value="queued">待阅读</option><option value="in_progress">阅读中</option><option value="snoozed">稍后阅读</option><option value="completed">已读</option></select></label><label>主题<input id="queue-topic-filter" type="search" placeholder="筛选主题"></label><label>排序<select id="queue-sort"><option value="position">手动顺序</option><option value="priority">优先级</option><option value="due_date">截止日期</option><option value="updated_at">最近更新</option><option value="title">标题</option></select></label></div>
       <div class="queue-layout"><section id="queue-list" class="queue-list" aria-label="队列资料"></section><section id="queue-reader" class="queue-reader" aria-live="polite"><div class="queue-reader-empty"><span class="eyebrow">下一步行动</span><h2>选择一份资料开始阅读</h2><p class="muted">阅读进度会按段落保存，稍后可从原位置继续。</p></div></section></div>
+    </section>
+    <section id="source-favorites-screen" hidden aria-labelledby="source-favorites-title">
+      <div class="result-heading"><div><div class="eyebrow">个人资料入口</div><h1 id="source-favorites-title">个人收藏</h1></div></div>
+      <p class="muted favorites-intro">收藏的来源会关联原始资料，随时搜索并继续阅读。</p>
+      <p id="source-favorites-error" class="error" role="alert" hidden></p>
+      <label class="favorites-search-label" for="source-favorites-search">搜索收藏</label>
+      <input id="source-favorites-search" class="favorites-search" type="search" placeholder="按标题或来源 ID 搜索" autocomplete="off">
+      <div id="source-favorites-list" class="source-favorites-list" aria-live="polite"></div>
     </section>
     <section id="trails-screen" hidden aria-labelledby="trails-title">
       <div class="result-heading"><div><div class="eyebrow">阅读路径</div><h1 id="trails-title">阅读路径</h1></div><button id="new-trail" class="primary" type="button">新建路径</button></div>
@@ -151,6 +159,7 @@
   <dialog id="save-excerpt-dialog"><form id="save-excerpt-form"><div class="dialog-heading"><h2>收藏原文摘录</h2><button type="button" id="close-save-excerpt" class="icon-button" aria-label="关闭收藏摘录">×</button></div><blockquote id="save-excerpt-preview"></blockquote><p id="save-excerpt-source" class="muted compact"></p><label for="save-excerpt-collection">保存到资料夹</label><select id="save-excerpt-collection" required></select><input id="save-excerpt-new-collection" maxlength="120" placeholder="输入新资料夹名称" hidden><label for="save-excerpt-note">个人理解</label><textarea id="save-excerpt-note" rows="3" maxlength="4000" placeholder="写下这段内容对你的启发或用途"></textarea><p id="save-excerpt-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-save-excerpt" class="entry-button">取消</button><button type="submit" class="primary">收藏摘录</button></div></form></dialog>
   <dialog id="reading-dialog" class="reading-dialog" aria-labelledby="reading-title">
     <div class="dialog-heading"><div><div class="eyebrow">原文阅读</div><h2 id="reading-title">原文阅读</h2></div><button id="reading-close" class="icon-button" type="button" aria-label="关闭原文阅读器">×</button></div>
+    <div class="reading-favorite-actions"><button id="reading-favorite" class="entry-button" type="button" aria-pressed="false">收藏来源</button></div>
     <p id="reading-meta" class="muted compact"></p><p id="reading-error" class="error" role="alert" hidden></p><p id="reading-status" class="muted compact" aria-live="polite"></p>
     <div id="reading-layout" class="reading-layout">
       <section class="reading-main" aria-label="资料原文">

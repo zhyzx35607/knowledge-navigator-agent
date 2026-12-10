@@ -109,6 +109,11 @@ class ReadingProgressInput(BaseModel):
     read_paragraph_ids: list[str] = Field(default_factory=list, max_length=40000)
 
 
+class SourceFavoriteInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_id: str = Field(min_length=1, max_length=64)
+
+
 class CollectionInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=80)
@@ -369,6 +374,22 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/documents")
     def documents():
         return store.documents()
+
+    @app.get("/api/favorites")
+    def list_favorites():
+        return store.favorites()
+
+    @app.post("/api/favorites", status_code=201)
+    def add_favorite(value: SourceFavoriteInput):
+        favorite = store.favorite(value.document_id)
+        if favorite is None:
+            raise HTTPException(404, "文档不存在")
+        return favorite
+
+    @app.delete("/api/favorites/{document_id}", status_code=204)
+    def remove_favorite(document_id: str):
+        store.unfavorite(document_id)
+        return Response(status_code=204)
 
     @app.post("/api/offline-reading-pack")
     def download_offline_reading_pack(value: OfflineReadingPackInput):

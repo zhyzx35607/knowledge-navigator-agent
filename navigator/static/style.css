@@ -368,3 +368,25 @@ main { justify-self: center; margin: 0; }
 .document-progress { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 7px; flex: 0 0 calc(100% - 26px); min-width: 0; margin: -4px 0 1px 26px; color: var(--muted); font-size: 10px; line-height: 1.4; }
 .document-progress-bar { grid-column: 1 / -1; display: block; width: 100%; height: 4px; overflow: hidden; border-radius: 4px; background: #dfe7dc; }
 .document-progress-bar > span { display: block; width: 0; height: 100%; border-radius: inherit; background: #54856c; }
+
+#source-favorites-screen { margin-top: 34px; }
+#source-favorites-screen .result-heading { margin-top: 0; }
+#source-favorites-screen h1 { margin: 8px 0; font-size: 34px; letter-spacing: -1px; }
+.favorites-intro { margin: 10px 0 18px; font-size: 13px; }
+.favorites-search-label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 11px; }
+.favorites-search { display: block; width: 100%; max-width: 520px; border: 1px solid #cdd8ca; border-radius: 8px; padding: 10px 12px; background: white; color: var(--ink); font-size: 13px; }
+.source-favorites-list { display: grid; gap: 10px; margin-top: 16px; }
+.source-favorite-card { min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.source-favorite-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.source-favorite-open { min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font-size: 14px; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
+.source-favorite-open:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.source-favorite-heading .danger { flex: none; padding: 5px 3px; }
+.source-favorite-meta { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.source-favorites-empty { padding: 17px; border: 1px dashed #cdd8ca; border-radius: 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.reading-favorite-actions { margin: 0 0 7px; }
+.reading-favorite-actions .entry-button { margin: 0; padding: 8px 11px; }
+@media (max-width: 730px) {
+  #source-favorites-screen .result-heading { align-items: flex-start; }
+  .source-favorite-card { padding: 12px; }
+  .document-row .edit-doc { font-size: 11px; }
+}

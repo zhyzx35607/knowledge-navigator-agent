@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
-let documents = [], entries = [], collections = [], editing = null, pendingFiles = [];
+let documents = [], entries = [], collections = [], sourceFavorites = [], editing = null, pendingFiles = [];
+const favoriteOperations = new Set();
 let activeRecord = null, resolveConfirmation = null, continuationParentId = null, searchRevision = 0;
 let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
@@ -64,6 +65,69 @@ function updateOfflinePackButton() {
   button.textContent = `打包已选资料（${selectedDocs.size}）`;
   button.disabled = selectedDocs.size === 0;
 }
+function renderReaderFavoriteButton() {
+  const button = $('#reading-favorite');
+  const documentId = $('#reading-dialog').dataset.documentId;
+  const isFavorite = sourceFavorites.some(item => item.document_id === documentId);
+  button.textContent = isFavorite ? '取消收藏' : '收藏来源';
+  button.setAttribute('aria-pressed', String(isFavorite));
+  button.disabled = !documentId || favoriteOperations.has(documentId);
+}
+function renderSourceFavorites() {
+  const list = $('#source-favorites-list');
+  if (!list) return;
+  const query = $('#source-favorites-search').value.trim().toLocaleLowerCase('zh-CN');
+  const matches = sourceFavorites.filter(item =>
+    !query || `${item.title} ${item.document_id}`.toLocaleLowerCase('zh-CN').includes(query));
+  list.replaceChildren();
+  if (!matches.length) {
+    list.append(node('p', sourceFavorites.length
+      ? '没有匹配的收藏来源。' : '还没有收藏来源。可在来源列表或阅读器中收藏资料。', 'source-favorites-empty'));
+    return;
+  }
+  for (const item of matches) {
+    const card = node('article', '', 'source-favorite-card');
+    const heading = node('div', '', 'source-favorite-heading');
+    const open = node('button', item.title || item.document_id, 'source-favorite-open');
+    open.type = 'button';
+    open.onclick = () => openDocumentReader(item.document_id);
+    const remove = node('button', '移除', 'danger');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `移除收藏：${item.title || item.document_id}`);
+    remove.disabled = favoriteOperations.has(item.document_id);
+    remove.onclick = () => toggleSourceFavorite(item.document_id);
+    heading.append(open, remove);
+    card.append(heading, node('p', `来源 ID：${item.document_id}`, 'source-favorite-meta'));
+    list.append(card);
+  }
+}
+async function loadSourceFavorites() {
+  sourceFavorites = await api('/api/favorites');
+  renderLibrary();
+  renderSourceFavorites();
+  renderReaderFavoriteButton();
+}
+async function toggleSourceFavorite(documentId) {
+  if (!documentId || favoriteOperations.has(documentId)) return;
+  favoriteOperations.add(documentId);
+  renderReaderFavoriteButton();
+  try {
+    const isFavorite = sourceFavorites.some(item => item.document_id === documentId);
+    if (isFavorite) await api(`/api/favorites/${encodeURIComponent(documentId)}`, { method: 'DELETE' });
+    else await api('/api/favorites', { method: 'POST', body: JSON.stringify({ document_id: documentId }) });
+    await loadSourceFavorites();
+    $('#source-favorites-error').hidden = true;
+  } catch (error) {
+    const errorSelector = $('#reading-dialog').open ? '#reading-error'
+      : ($('#source-favorites-screen').hidden ? '#error' : '#source-favorites-error');
+    showError(error, errorSelector);
+  } finally {
+    favoriteOperations.delete(documentId);
+    renderLibrary();
+    renderSourceFavorites();
+    renderReaderFavoriteButton();
+  }
+}
 function collectionOptions(select, value = '', includeAll = false) {
   const options = [];
   if (includeAll) { const option = node('option', '全部资料'); option.value = 'all'; options.push(option); }
@@ -102,10 +166,15 @@ function renderLibrary() {
     const read = node('button', '阅读', 'edit-doc');
     read.setAttribute('aria-label', `阅读 ${doc.title}`);
     read.onclick = () => openDocumentReader(doc.id);
+    const isFavorite = sourceFavorites.some(item => item.document_id === doc.id);
+    const favorite = node('button', isFavorite ? '取消收藏' : '收藏', 'edit-doc');
+    favorite.setAttribute('aria-label', `${isFavorite ? '取消收藏' : '收藏'} ${doc.title}`);
+    favorite.disabled = favoriteOperations.has(doc.id);
+    favorite.onclick = () => toggleSourceFavorite(doc.id);
     const enqueue = node('button', '加入队列', 'edit-doc');
     enqueue.setAttribute('aria-label', `将 ${doc.title} 加入阅读队列`);
     enqueue.onclick = () => openQueueEnqueue(doc);
-    row.append(edit, versions, bilingual, read, enqueue);
+    row.append(edit, versions, bilingual, read, favorite, enqueue);
     const progress = readingProgressByDocument.get(doc.id) || { progress_percent: 0, current_paragraph_id: null };
     const progressRow = node('div', '', 'document-progress');
     progressRow.dataset.documentId = doc.id;
@@ -146,9 +215,9 @@ window.addEventListener('reading-progress-updated', event => {
 });
 async function loadLibrary(initial = false) {
   const revision = ++libraryRevision;
-  const data = await Promise.all([api('/api/documents'), api('/api/entries'), api('/api/collections'), api('/api/reading-progress')]);
+  const data = await Promise.all([api('/api/documents'), api('/api/entries'), api('/api/collections'), api('/api/reading-progress'), api('/api/favorites')]);
   if (revision !== libraryRevision) return;
-  [documents, entries, collections] = data;
+  [documents, entries, collections, , sourceFavorites] = data;
   readingProgressByDocument = new Map(data[3].map(progress => [progress.document_id, progress]));
   collectionOptions($('#collection-filter'), $('#collection-filter').value || 'all', true);
   if (initial) { documents.forEach(doc => selectedDocs.add(doc.id)); entries.forEach(entry => selectedEntries.add(entry.id)); }
@@ -1502,8 +1571,9 @@ document.querySelectorAll('[data-query]').forEach(button => button.onclick = () 
 
 function setScreen(name) {
   const queue = name === 'reading-queue', reading = name === 'trails', cards = name === 'flashcards';
+  const favorites = name === 'source-favorites';
   const boards = name === 'quote-boards', evidence = name === 'evidence-collections', notes = name === 'reading-notes';
-  const secondary = queue || reading || cards || boards || evidence || notes;
+  const secondary = queue || favorites || reading || cards || boards || evidence || notes;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -1515,6 +1585,7 @@ function setScreen(name) {
     searchScreenState = null;
   }
   $('#reading-queue-screen').hidden = !queue;
+  $('#source-favorites-screen').hidden = !favorites;
   $('#trails-screen').hidden = !reading;
   $('#flashcards-screen').hidden = !cards;
   $('#quote-boards-screen').hidden = !boards;
@@ -1523,6 +1594,7 @@ function setScreen(name) {
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (queue) $('#reading-queue-nav').classList.add('active'); else $('#reading-queue-nav').classList.remove('active');
+  if (favorites) $('#source-favorites-nav').classList.add('active'); else $('#source-favorites-nav').classList.remove('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
   if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
@@ -2049,6 +2121,12 @@ $('#review-due').onclick = () => beginReview(dueFlashcards);
 $('#review-all').onclick = () => beginReview(flashcards);
 
 $('#search-nav').onclick = () => setScreen('search');
+$('#source-favorites-nav').onclick = () => {
+  setScreen('source-favorites');
+  $('#source-favorites-error').hidden = true;
+  loadSourceFavorites().catch(error => showError(error, '#source-favorites-error'));
+};
+$('#source-favorites-search').oninput = renderSourceFavorites;
 $('#trails-nav').onclick = () => { setScreen('trails'); loadTrails().catch(error => showError(error, '#trail-error')); };
 $('#reading-queue-nav').onclick = () => {
   setScreen('reading-queue');
@@ -2543,6 +2621,7 @@ async function openDocumentReader(documentId, evidence = null) {
   reader.dataset.progressEnabled = 'false';
   reader.dataset.trackProgress = 'false';
   reader.dataset.documentId = documentId;
+  renderReaderFavoriteButton();
   $('#reading-status').textContent = '正在载入原文…';
   $('#reading-error').hidden = true;
   body.replaceChildren();
@@ -2847,6 +2926,7 @@ $('#reading-note-form').onsubmit = async event => {
 };
 $('#close-reading-note').onclick = $('#cancel-reading-note').onclick = () => $('#reading-note-dialog').close();
 $('#reading-close').onclick = () => $('#reading-dialog').close();
+$('#reading-favorite').onclick = () => toggleSourceFavorite($('#reading-dialog').dataset.documentId);
 globalThis.sourceMindmapWorkspace = {
   api,
   getSelectedDocuments: () => visibleDocuments().filter(doc => selectedDocs.has(doc.id)),

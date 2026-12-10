@@ -10,6 +10,7 @@ from bisect import bisect_left, bisect_right
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from .chunking import code_blocks, hierarchy
 from .graph_index import index_chunk, ranking
@@ -79,6 +80,9 @@ class Store:
                     current_paragraph_id TEXT,
                     read_paragraph_ids TEXT NOT NULL DEFAULT '[]',
                     updated_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS source_favorites (
+                    document_id TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+                    created_at TEXT NOT NULL);
             """)
             columns = {row[1] for row in conn.execute("PRAGMA table_info(documents)")}
             if "collection_id" not in columns:
@@ -139,6 +143,31 @@ class Store:
         with self.connection() as conn:
             row = conn.execute("SELECT * FROM documents WHERE id=?", (document_id,)).fetchone()
             return self._document(row) if row else None
+
+    def favorites(self):
+        with self.connection() as conn:
+            rows = conn.execute("""SELECT f.document_id,d.title,f.created_at
+                FROM source_favorites f JOIN documents d ON d.id=f.document_id
+                ORDER BY f.created_at DESC,d.title COLLATE NOCASE""").fetchall()
+        return [{**dict(row), "source_url": f"/?document_id={quote(row['document_id'], safe='')}&read=1"}
+                for row in rows]
+
+    def favorite(self, document_id: str):
+        with self.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if not conn.execute("SELECT 1 FROM documents WHERE id=?", (document_id,)).fetchone():
+                return None
+            conn.execute("INSERT OR IGNORE INTO source_favorites VALUES (?,?)",
+                         (document_id, datetime.now(timezone.utc).isoformat()))
+            row = conn.execute("""SELECT f.document_id,d.title,f.created_at
+                FROM source_favorites f JOIN documents d ON d.id=f.document_id
+                WHERE f.document_id=?""", (document_id,)).fetchone()
+        return {**dict(row), "source_url": f"/?document_id={quote(document_id, safe='')}&read=1"}
+
+    def unfavorite(self, document_id: str) -> bool:
+        with self.connection() as conn:
+            return conn.execute("DELETE FROM source_favorites WHERE document_id=?",
+                                (document_id,)).rowcount > 0
 
     def reading_progress(self, document_id: str, paragraph_ids: list[str]):
         with self.connection() as conn:
