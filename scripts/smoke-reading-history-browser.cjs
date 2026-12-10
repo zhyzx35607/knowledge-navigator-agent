@@ -180,7 +180,20 @@ async function run() {
       await page.locator("#reading-dialog").waitFor({ state: "visible" });
       requireValue((await opened).ok(), `打开《${document.title}》没有记录最近阅读时间。`);
       report(`《${document.title}》已记录打开时间，等待原文加载。`);
-      await page.waitForFunction(id => document.querySelector("#reading-dialog")?.dataset.documentId === id, document.id);
+      await page.locator(`#reading-dialog[data-document-id="${document.id}"]`)
+        .waitFor({ state: "visible", timeout: 15000 });
+      try {
+        await page.locator(`#reading-body [data-paragraph-id="${paragraphId}"]`)
+          .waitFor({ state: "attached", timeout: 15000 });
+      } catch (error) {
+        const readerState = await page.locator("#reading-dialog").evaluate(reader => ({
+          documentId: reader.dataset.documentId,
+          error: document.querySelector("#reading-error")?.innerText,
+          status: document.querySelector("#reading-status")?.innerText,
+          paragraphCount: document.querySelectorAll("#reading-body [data-paragraph-id]").length,
+        }));
+        throw new Error(`《${document.title}》原文没有加载到目标段落 ${paragraphId}：${JSON.stringify(readerState)}；${error.message}`);
+      }
       await scrollToParagraph(page, paragraphId);
       report(`《${document.title}》已滚动到 ${paragraphId}。`);
       const saved = page.waitForResponse(response =>
@@ -249,15 +262,18 @@ async function run() {
       await page.waitForFunction(expected =>
         document.querySelector("#reading-dialog")?.dataset.documentId === expected.id
         && document.querySelector("#reading-status")?.innerText.includes(`已恢复到 ${expected.paragraphId}`),
-      { id: document.id, paragraphId });
+      { id: document.id, paragraphId }, { timeout: 15000 });
       await page.waitForFunction(expected => {
         const body = document.querySelector("#reading-body");
         const top = body.getBoundingClientRect().top + 8;
         return [...body.querySelectorAll("[data-paragraph-id]")]
           .find(element => element.getBoundingClientRect().bottom > top)?.dataset.paragraphId === expected;
-      }, paragraphId);
+      }, paragraphId, { timeout: 15000 });
       requireValue((await page.locator("#reading-title").innerText()) === document.title,
         `继续阅读打开了错误的资料，预期为《${document.title}》。`);
+      requireValue((await visibleParagraph(page)) === paragraphId,
+        `重启后《${document.title}》实际可见位置没有恢复到 ${paragraphId}。`);
+      report(`重启后《${document.title}》实际阅读位置已恢复到 ${paragraphId}。`);
       await page.locator("#reading-close").click();
       await page.locator("#reading-dialog").waitFor({ state: "hidden" });
     }
@@ -272,6 +288,7 @@ async function run() {
     const afterRemoval = await responseJson(await api.get("/api/reading-history"), "移除后读取最近阅读列表失败");
     requireValue(!afterRemoval.some(item => item.document_id === documents[0].id),
       "移除的资料仍保留在最近阅读 API 中。");
+    report(`《${documents[0].title}》的最近阅读历史已从首页和 API 移除。`);
     requireValue(pageErrors.length === 0, `重启后的浏览器运行时错误：${pageErrors.join("；")}`);
 
     process.stdout.write("最近阅读浏览器冒烟通过：三份仓库示例资料已分段阅读；应用重启后首页顺序、时间和位置保留，逐条继续阅读均恢复到正确段落，并可移除历史记录。\n");

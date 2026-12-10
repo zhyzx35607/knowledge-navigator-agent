@@ -101,6 +101,14 @@ PLAYWRIGHT_MODULE=./.tmp/reading-progress-browser/node_modules/playwright-core P
 
 浏览器冒烟会操作真实阅读器，不需要模型服务。
 
+最近阅读的重启恢复与历史移除也可通过真实 Chromium 验证。该脚本会自行使用临时 SQLite 数据库启动应用，不需要另行启动服务。安装 Playwright Core 和 Chromium 后运行：
+
+```bash
+npm install --prefix .tmp/reading-history-browser playwright-core
+PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-history-browser/browsers node .tmp/reading-history-browser/node_modules/playwright-core/cli.js install chromium
+PLAYWRIGHT_MODULE=./.tmp/reading-history-browser/node_modules/playwright-core PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-history-browser/browsers node scripts/smoke-reading-history-browser.cjs
+```
+
 ## 收藏常用资料来源
 
 在来源列表或打开资料阅读器后，点击“收藏来源”即可将资料加入个人收藏；再次点击可取消收藏。打开顶部“个人收藏”查看已收藏的资料，在“搜索收藏”框中按标题或来源 ID 查找，点击资料标题即可打开原始来源并继续阅读，或点击“移除”取消收藏。收藏数据保存在本机个人资料数据库中，只记录来源 ID，不会创建或复制来源正文；移除收藏也不会删除来源。
