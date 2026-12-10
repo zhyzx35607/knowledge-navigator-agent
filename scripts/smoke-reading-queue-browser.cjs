@@ -19,6 +19,24 @@ async function queueOrder(api) {
   return response.json();
 }
 
+async function verifyWorkspaceApi(api, baseUrl) {
+  let response;
+  try {
+    response = await api.get("/api/health");
+  } catch (error) {
+    throw new Error(`无法连接知径应用 ${baseUrl}：${error.message}`);
+  }
+  requireValue(response.ok(), `BASE_URL ${baseUrl} 不是知径应用：/api/health 返回 HTTP ${response.status()}`);
+
+  let health;
+  try {
+    health = await response.json();
+  } catch {
+    throw new Error(`BASE_URL ${baseUrl} 的 /api/health 未返回知径应用状态。`);
+  }
+  requireValue(health.status === "ok", `BASE_URL ${baseUrl} 未通过知径应用健康检查。`);
+}
+
 async function scrollToParagraph(page, paragraphId) {
   const body = page.locator("#reading-body");
   const paragraph = body.locator(`[data-paragraph-id="${paragraphId}"]`);
@@ -62,6 +80,8 @@ async function run(baseUrl) {
   let runError;
 
   try {
+    await verifyWorkspaceApi(api, base.href);
+
     for (const title of titles) {
       const response = await api.post("/api/documents", { data: { title, body } });
       const document = await responseJson(response, `创建测试资料《${title}》失败`, 201);
@@ -119,6 +139,7 @@ async function run(baseUrl) {
     const reader = page.locator("#reading-dialog");
     await reader.waitFor({ state: "visible" });
     await page.waitForFunction(id => document.querySelector("#reading-dialog")?.dataset.documentId === id, secondId);
+    await page.waitForFunction(expected => document.querySelector("#reading-title")?.innerText === expected, titles[1]);
     const readerTitle = await page.locator("#reading-title").innerText();
     requireValue(readerTitle === titles[1], `队列没有打开对应资料的来源阅读器，实际标题为“${readerTitle}”。`);
     await scrollToParagraph(page, "p0002");
@@ -182,7 +203,7 @@ async function run(baseUrl) {
   }
 }
 
-const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8000";
+const baseUrl = process.env.BASE_URL || process.argv[2] || "http://127.0.0.1:8792";
 run(baseUrl).catch(error => {
   process.stderr.write(`${error.message}\n`);
   process.exitCode = 1;
