@@ -102,6 +102,25 @@ PLAYWRIGHT_MODULE=./.tmp/reading-progress-browser/node_modules/playwright-core P
 
 可以导入 `examples/研究方法.md`，在来源列表点击“收藏来源”，刷新应用后打开顶部“个人收藏”，搜索“研究方法”并点击结果，确认阅读器打开同一份来源。回到收藏页移除该条目后，搜索结果中不再显示它，而来源仍保留在资料列表中。
 
+真实浏览器冒烟会创建临时资料，在知识导航页收藏，刷新应用后从个人收藏搜索并打开原始来源详情。先安装 Playwright Core 和 Chromium。
+
+```bash
+npm install --prefix .tmp/source-favorites-browser playwright-core
+PLAYWRIGHT_BROWSERS_PATH=.tmp/source-favorites-browser/browsers node .tmp/source-favorites-browser/node_modules/playwright-core/cli.js install chromium
+```
+
+在一个终端启动使用独立数据库的应用，再在另一个终端运行浏览器冒烟。
+
+```bash
+KNOWLEDGE_DB=.tmp/source-favorites-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8794
+```
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH=.tmp/source-favorites-browser/browsers PLAYWRIGHT_MODULE=./.tmp/source-favorites-browser/node_modules/playwright-core BASE_URL=http://127.0.0.1:8794 node scripts/smoke-source-favorites-browser.cjs
+```
+
+冒烟结束后会删除创建的临时资料和收藏。
+
 使用配置的真实模型服务完整演练主题脑图，包括核对来源链接、保存后重开和检查 SVG / Markdown 导出：
 
 ```bash
