@@ -286,7 +286,7 @@ test('reading trails restore the search view and continue at the next incomplete
 });
 
 test('flashcard review reveals evidence, records confidence, and completes the queue', async () => {
-  const { context, element, pending } = harness();
+  const { context, element, pending, requests } = harness();
   context.card = { id: 'card-1', prompt: 'What supports this answer?', answer: 'The source explains the idea.',
     passage: 'A useful card keeps the original source.', source_title: 'Learning notes',
     source_document_id: 'learning-notes', source_url: '/?document_id=learning-notes',
@@ -297,17 +297,22 @@ test('flashcard review reveals evidence, records confidence, and completes the q
   review = element('#flashcard-review');
   assert.equal(review.children[3].textContent, context.card.answer);
   assert.equal(review.children[5].textContent, context.card.passage);
+  assert.equal(review.children[6].children[0].href, context.card.source_url);
   assert.equal(review.children[6].children[1].href, context.card.trail_item_url);
 
   const submit = review.children[8].children[0].onclick();
   await tick();
   assert.equal(pending.has('/api/flashcards/card-1/review'), true);
-  pending.get('/api/flashcards/card-1/review')({ ...context.card, repetitions: 1, last_confidence: 'again' });
+  assert.equal(JSON.parse(requests.get('/api/flashcards/card-1/review').body).confidence, 'known');
+  pending.get('/api/flashcards/card-1/review')({ ...context.card, repetitions: 1, last_confidence: 'known' });
   await tick();
-  pending.get('/api/flashcards')([{ ...context.card, repetitions: 1 }]);
+  pending.get('/api/flashcards')([{ ...context.card, repetitions: 1, due_at: '2030-01-02T00:00:00Z' }]);
   pending.get('/api/flashcards/due')({ cards: [], due_count: 0, total_count: 1 });
   await submit;
   assert.match(element('#flashcard-review').children[0].textContent, /复习完成/);
+  const nextReview = element('#flashcard-due-groups').children[0].children[1].children[0].children[2];
+  assert.equal(nextReview.textContent, '尚未到期');
+  assert.equal(nextReview.disabled, true);
 });
 
 const versions = [{ version: 4, title: 'Current' }, { version: 3, title: 'Interim' }, { version: 1, title: 'Original' }];

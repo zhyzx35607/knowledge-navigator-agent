@@ -163,6 +163,12 @@ class FlashcardInput(BaseModel):
     prompt: str = Field(min_length=1, max_length=500)
     answer: str = Field(min_length=1, max_length=4000)
     passage: str = Field(min_length=1, max_length=4000)
+    source_title: str | None = Field(default=None, max_length=500)
+    source_version: int | None = Field(default=None, ge=1)
+    tags: list[str] = Field(default_factory=list, max_length=20)
+    start: int | None = Field(default=None, ge=0, le=80000)
+    end: int | None = Field(default=None, ge=0, le=80000)
+    paragraph_id: str | None = Field(default=None, max_length=32)
     source_document_id: str | None = Field(default=None, max_length=64)
     document_id: str | None = Field(default=None, max_length=64)
     trail_id: str | None = Field(default=None, max_length=64)
@@ -174,11 +180,12 @@ class FlashcardUpdate(BaseModel):
     prompt: str | None = Field(default=None, min_length=1, max_length=500)
     answer: str | None = Field(default=None, min_length=1, max_length=4000)
     passage: str | None = Field(default=None, min_length=1, max_length=4000)
+    tags: list[str] | None = Field(default=None, max_length=20)
 
 
 class FlashcardReviewInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    confidence: Literal["again", "hard", "good", "easy"]
+    confidence: Literal["again", "hard", "good", "easy", "known", "fuzzy", "unknown"]
 
 
 class TrailFlashcardGenerationInput(BaseModel):
@@ -698,12 +705,16 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
             raise HTTPException(422, str(exc)) from exc
 
     @app.get("/api/flashcards/due")
-    def due_flashcards(limit: int = 50):
-        if not 1 <= limit <= 100:
+    def due_flashcards(limit: int | None = None):
+        if limit is not None and not 1 <= limit <= 100:
             raise HTTPException(422, "limit 必须介于 1 和 100 之间")
         due = flashcards.due(limit=limit)
         cards = flashcards.list()
         return {"cards": due, "due_count": len(due), "total_count": len(cards)}
+
+    @app.get("/api/flashcards/stats")
+    def flashcard_stats():
+        return flashcards.stats()
 
     @app.get("/api/flashcards/export.md")
     def export_flashcards_markdown():
@@ -740,7 +751,9 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.post("/api/flashcards/{card_id}/review")
     def review_flashcard(card_id: str, value: FlashcardReviewInput):
         try:
-            card = flashcards.review(card_id, value.confidence)
+            confidence = {"known": "good", "fuzzy": "hard", "unknown": "again"}.get(
+                value.confidence, value.confidence)
+            card = flashcards.review(card_id, confidence)
         except LookupError as exc:
             raise HTTPException(404, str(exc)) from exc
         except ValueError as exc:

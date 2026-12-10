@@ -192,6 +192,22 @@ main { justify-self: center; margin: 0; }
 #flashcards-screen .result-heading { margin-top: 0; }
 #flashcards-screen h1 { margin: 8px 0; font-size: 34px; letter-spacing: -1px; }
 .flashcard-intro { margin: 10px 0 20px; font-size: 13px; }
+.flashcard-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.flashcard-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--muted); font-size: 12px; }
+.flashcard-stat strong { color: var(--green); font-size: 18px; font-weight: 600; white-space: nowrap; }
+.flashcard-schedule { padding: 16px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.flashcard-due-groups { display: grid; gap: 12px; margin-top: 14px; }
+.flashcard-due-group { padding: 12px; border: 1px solid #e8ede5; border-radius: 9px; background: #fcfdfb; }
+.flashcard-due-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.flashcard-due-heading h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+.flashcard-due-heading .entry-button { margin: 0; padding: 8px 10px; }
+.flashcard-due-list { display: grid; gap: 7px; margin-top: 10px; }
+.flashcard-due-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; padding: 9px 10px; border-radius: 7px; background: white; }
+.flashcard-due-item strong { min-width: 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.flashcard-due-source { color: var(--green); font-size: 11px; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.flashcard-tags { grid-column: 1 / 3; color: var(--muted); font-size: 10px; }
+.flashcard-due-card { justify-self: end; border: 0; border-radius: 7px; padding: 7px 9px; background: var(--mint); color: var(--green); font-size: 11px; white-space: nowrap; }
+.flashcard-due-card:disabled { background: #f0f2ed; color: #89938a; }
 .flashcard-toolbar, .flashcard-summary, .flashcard-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .flashcard-toolbar .entry-button, .flashcard-editor-actions .entry-button { margin: 0; }
 .flashcard-summary { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: white; margin-bottom: 16px; }
@@ -230,6 +246,11 @@ main { justify-self: center; margin: 0; }
   .flashcard-summary > span { flex-basis: 100%; }
   .flashcard-toolbar { justify-content: flex-start; }
   #flashcards-screen .result-heading { align-items: flex-start; }
+  .flashcard-stats { grid-template-columns: 1fr; }
+  .flashcard-due-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .flashcard-due-source { grid-column: 1; }
+  .flashcard-tags { grid-column: 1; }
+  .flashcard-due-card { grid-column: 2; grid-row: 1 / span 3; }
 }
 
 #bilingual-screen { margin-top: 34px; }

@@ -5,7 +5,7 @@ let activeRecord = null, resolveConfirmation = null, continuationParentId = null
 let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
 let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
-let flashcards = [], dueFlashcards = [], editingFlashcardId = null, flashcardRevision = 0;
+let flashcards = [], dueFlashcards = [], flashcardStats = null, editingFlashcardId = null, flashcardRevision = 0;
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
 let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
@@ -2147,6 +2147,92 @@ function renderFlashcardCount(dueCount = dueFlashcards.length, totalCount = flas
   $('#review-due').disabled = dueCount === 0;
   $('#review-all').disabled = totalCount === 0;
 }
+function flashcardDateKey(card) {
+  const date = new Date(card.due_at || card.next_review_at || '');
+  if (Number.isNaN(date.getTime())) return '未安排';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+function renderFlashcardStats() {
+  const stats = $('#flashcard-stats');
+  if (!stats) return;
+  const values = [
+    ['卡片总数', flashcardStats?.total_count ?? flashcards.length],
+    ['待复习', flashcardStats?.due_count ?? dueFlashcards.length],
+    ['今日已复习', flashcardStats?.reviewed_today ?? 0],
+  ];
+  stats.replaceChildren(...values.map(([label, value]) => {
+    const item = node('article', '', 'flashcard-stat');
+    item.append(node('span', label), node('strong', `${value} 张`));
+    return item;
+  }));
+}
+function dateGroupLabel(dateKey, today) {
+  if (dateKey === '未安排') return dateKey;
+  if (dateKey < today) return `逾期 · ${dateKey}`;
+  if (dateKey === today) return `今天 · ${dateKey}`;
+  const tomorrowDate = new Date(); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = `${tomorrowDate.getFullYear()}-${String(tomorrowDate.getMonth() + 1).padStart(2, '0')}-${String(tomorrowDate.getDate()).padStart(2, '0')}`;
+  return dateKey === tomorrow ? `明天 · ${dateKey}` : dateKey;
+}
+function renderFlashcardSchedule() {
+  const container = $('#flashcard-due-groups');
+  if (!container) return;
+  container.replaceChildren();
+  const groups = new Map();
+  for (const card of flashcards) {
+    const date = flashcardDateKey(card);
+    if (!groups.has(date)) groups.set(date, []);
+    groups.get(date).push(card);
+  }
+  if (!groups.size) {
+    container.append(node('p', '还没有待复习卡片。阅读资料并摘录重点，即可建立第一张卡片。', 'muted compact'));
+    return;
+  }
+  const todayDate = new Date();
+  const today = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
+  const dueIds = new Set(dueFlashcards.map(card => card.id || card.card_id));
+  const sortedDates = [...groups.keys()].sort((left, right) => {
+    if (left === '未安排') return 1;
+    if (right === '未安排') return -1;
+    return left.localeCompare(right);
+  });
+  for (const date of sortedDates) {
+    const cards = groups.get(date);
+    const group = node('section', '', 'flashcard-due-group');
+    group.dataset.date = date;
+    const heading = node('div', '', 'flashcard-due-heading');
+    const title = node('h3', dateGroupLabel(date, today));
+    const reviewable = date !== '未安排' && date <= today ? cards.filter(card => dueIds.has(card.id || card.card_id)) : [];
+    heading.append(title, node('span', `${cards.length} 张`, 'muted compact'));
+    if (reviewable.length) {
+      const review = node('button', `复习本组（${reviewable.length} 张）`, 'entry-button flashcard-group-review');
+      review.type = 'button'; review.dataset.date = date;
+      review.onclick = () => beginReview(reviewable);
+      heading.append(review);
+    }
+    group.append(heading);
+    const list = node('div', '', 'flashcard-due-list');
+    for (const card of cards) {
+      const row = node('article', '', 'flashcard-due-item');
+      const question = node('strong', card.prompt || '未命名卡片');
+      row.append(question);
+      const sourceId = cardSourceId(card);
+      const source = node('a', card.source_title || sourceId || '查看来源', 'flashcard-due-source');
+      source.href = card.source_url || `/?document_id=${encodeURIComponent(sourceId)}`;
+      row.append(source);
+      const tags = Array.isArray(card.tags) ? card.tags : (typeof card.tags === 'string' ? card.tags.split(',').map(tag => tag.trim()).filter(Boolean) : []);
+      if (tags.length) row.append(node('span', tags.join(' · '), 'flashcard-tags'));
+      const isDue = dueIds.has(card.id || card.card_id);
+      const open = node('button', isDue ? '复习此卡' : '尚未到期', 'flashcard-due-card');
+      open.type = 'button'; open.disabled = !isDue;
+      open.onclick = () => beginReview([card]);
+      row.append(open);
+      list.append(row);
+    }
+    group.append(list);
+    container.append(group);
+  }
+}
 async function loadFlashcards() {
   const revision = ++flashcardRevision;
   const [all, due] = await Promise.all([api('/api/flashcards'), api('/api/flashcards/due')]);
@@ -2155,8 +2241,15 @@ async function loadFlashcards() {
   dueFlashcards = Array.isArray(due) ? due : (due.cards || []);
   renderFlashcardList();
   renderFlashcardCount(due.due_count ?? dueFlashcards.length, due.total_count ?? flashcards.length);
+  renderFlashcardStats();
+  renderFlashcardSchedule();
   populateFlashcardSources($('#flashcard-document').value);
   populateFlashcardTrails($('#flashcard-trail').value, $('#flashcard-step').value);
+  api('/api/flashcards/stats').then(stats => {
+    if (revision !== flashcardRevision) return;
+    flashcardStats = stats;
+    renderFlashcardStats();
+  }).catch(() => {});
 }
 function renderReview() {
   const panel = $('#flashcard-review'); panel.replaceChildren(); panel.hidden = false;
@@ -2182,7 +2275,7 @@ function renderReview() {
   if (trailUrl) { const trail = node('a', card.trail_title || '查看阅读路径条目'); trail.href = trailUrl; links.append(trail); }
   panel.append(links);
   const ratings = node('div', '', 'review-ratings');
-  for (const [confidence, label] of [['again', '重来'], ['hard', '困难'], ['good', '记得'], ['easy', '轻松']]) {
+  for (const [confidence, label] of [['known', '认识'], ['fuzzy', '模糊'], ['unknown', '不认识']]) {
     const button = node('button', label, 'entry-button'); button.type = 'button';
     button.onclick = async () => {
       button.disabled = true;
@@ -3057,6 +3150,72 @@ $('#save-selected-excerpt').onclick = () => {
     title: $('#reading-title').textContent,
   });
 };
+function paragraphIdAtRangeStart(range) {
+  const start = range.startContainer;
+  const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
+  return element?.closest('[data-paragraph-id]')?.dataset.paragraphId || null;
+}
+$('#create-review-card').onmousedown = event => event.preventDefault();
+$('#create-review-card').onclick = () => {
+  const body = $('#reading-body'), selected = selectionIn(body);
+  if (!selected) { $('#reading-status').textContent = '先在原文中选中文字，再制作复习卡。'; return; }
+  const reader = $('#reading-dialog'), range = document.getSelection().getRangeAt(0);
+  const dialog = $('#review-card-dialog');
+  dialog.payload = {
+    document_id: reader.dataset.documentId,
+    source_version: Number(reader.dataset.version),
+    source_digest: reader.dataset.digest,
+    source_title: $('#reading-title').textContent,
+    start: selected.start,
+    end: selected.end,
+    paragraph_id: paragraphIdAtRangeStart(range),
+    quote: selected.quote,
+  };
+  $('#review-card-preview').textContent = selected.quote;
+  $('#review-card-source').textContent = `${dialog.payload.source_title} · 字符 ${selected.start}–${selected.end} · v${dialog.payload.source_version}`;
+  $('#review-card-prompt').value = '';
+  $('#review-card-answer').value = '';
+  $('#review-card-tags').value = '';
+  $('#review-card-error').hidden = true;
+  dialog.showModal();
+  $('#review-card-prompt').focus();
+};
+$('#review-card-form').onsubmit = async event => {
+  event.preventDefault();
+  const dialog = $('#review-card-dialog'), payload = dialog.payload;
+  if (!payload) return;
+  const currentText = Array.from($('#reading-body').textContent).slice(payload.start, payload.end).join('');
+  if (currentText !== payload.quote || !payload.document_id || !Number.isInteger(payload.source_version)) {
+    showError(new Error('原文位置已变化，请重新选中文字后制作复习卡。'), '#review-card-error');
+    return;
+  }
+  const submit = $('#save-review-card-submit');
+  const tags = $('#review-card-tags').value.split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
+  submit.disabled = true; $('#review-card-error').hidden = true;
+  try {
+    await api('/api/flashcards', {
+      method: 'POST',
+      body: JSON.stringify({
+        document_id: payload.document_id,
+        source_version: payload.source_version,
+        source_digest: payload.source_digest,
+        source_title: payload.source_title,
+        prompt: $('#review-card-prompt').value.trim(),
+        answer: $('#review-card-answer').value.trim(),
+        passage: payload.quote,
+        tags,
+        start: payload.start,
+        end: payload.end,
+        paragraph_id: payload.paragraph_id,
+      }),
+    });
+    dialog.close();
+    $('#reading-status').textContent = '复习卡已保存，可在“闪卡复习”中查看。';
+    loadFlashcards().catch(() => {});
+  } catch (error) { showError(error, '#review-card-error'); }
+  finally { submit.disabled = false; }
+};
+$('#close-review-card').onclick = $('#cancel-review-card').onclick = () => $('#review-card-dialog').close();
 $('#save-reading-note').onmousedown = event => event.preventDefault();
 $('#save-reading-note').onclick = () => {
   const selected = selectionIn($('#reading-body'));

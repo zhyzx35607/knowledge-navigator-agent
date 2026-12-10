@@ -50,6 +50,35 @@ def test_due_review_schedule_and_progress_survive_restart(tmp_path):
     assert datetime.fromisoformat(again["due_at"]) == reviewed_at + timedelta(days=1, minutes=10)
 
 
+def test_excerpt_tags_source_location_and_review_stats_survive_restart(tmp_path):
+    database = tmp_path / "cards.db"
+    _, _, cards = app_services(database)
+    card = cards.create({
+        "prompt": "摘录说明了什么？", "answer": "定期回顾帮助调整行动。",
+        "passage": "定期回顾帮助调整行动。", "document_id": "weekly-review",
+        "source_title": "每周回顾指南", "paragraph_id": "p0002", "start": 48, "end": 60,
+        "tags": ["复盘", "方法", "复盘"],
+    })
+    assert card["source_title"] == "每周回顾指南"
+    assert card["tags"] == ["复盘", "方法"]
+    assert card["source_position"] == {"paragraph_id": "p0002", "start": 48, "end": 60}
+    assert "paragraph_id=p0002" in card["source_url"]
+    assert "start=48" in card["source_url"] and "end=60" in card["source_url"]
+
+    reviewed_at = datetime.fromisoformat(card["created_at"])
+    reviewed = cards.review(card["id"], "known", reviewed_at)
+    assert reviewed["last_confidence"] == "good"
+    stats = cards.stats(reviewed_at)
+    assert stats["total_count"] == 1
+    assert stats["due_count"] == 0
+    assert stats["reviewed_today"] == 1
+    assert stats["due_by_date"] == {reviewed["due_at"][:10]: 1}
+
+    _, _, restarted = app_services(database)
+    assert restarted.get(card["id"])["source_url"] == card["source_url"]
+    assert restarted.get(card["id"])["tags"] == ["复盘", "方法"]
+
+
 def test_card_edit_and_exports_keep_source_and_trail_item_links(tmp_path):
     _, trails, cards = app_services(tmp_path / "cards.db")
     trail = trails.create("Review route", [SimpleNamespace(
