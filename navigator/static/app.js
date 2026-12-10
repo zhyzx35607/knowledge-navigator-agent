@@ -111,6 +111,8 @@ async function toggleSourceFavorite(documentId) {
   if (!documentId || favoriteOperations.has(documentId)) return;
   favoriteOperations.add(documentId);
   renderReaderFavoriteButton();
+  renderLibrary();
+  renderSourceFavorites();
   try {
     const isFavorite = sourceFavorites.some(item => item.document_id === documentId);
     if (isFavorite) await api(`/api/favorites/${encodeURIComponent(documentId)}`, { method: 'DELETE' });

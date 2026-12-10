@@ -98,9 +98,21 @@ PLAYWRIGHT_MODULE=./.tmp/reading-progress-browser/node_modules/playwright-core P
 
 ## 收藏常用资料来源
 
-在来源列表或打开资料阅读器后，点击“收藏来源”即可将资料加入个人收藏；再次点击可取消收藏。打开顶部“个人收藏”查看已收藏的资料，在搜索框中按标题查找，点击资料标题即可打开真实来源并继续阅读，或点击“移除”取消收藏。收藏数据保存在本机个人资料数据库中，只记录来源 ID，不会创建或复制来源正文；移除收藏也不会删除来源。
+在来源列表或打开资料阅读器后，点击“收藏来源”即可将资料加入个人收藏；再次点击可取消收藏。打开顶部“个人收藏”查看已收藏的资料，在“搜索收藏”框中按标题或来源 ID 查找，点击资料标题即可打开原始来源并继续阅读，或点击“移除”取消收藏。收藏数据保存在本机个人资料数据库中，只记录来源 ID，不会创建或复制来源正文；移除收藏也不会删除来源。
 
-可以导入 `examples/研究方法.md`，在来源列表点击“收藏来源”，刷新应用后打开顶部“个人收藏”，搜索“研究方法”并点击结果，确认阅读器打开同一份来源。回到收藏页移除该条目后，搜索结果中不再显示它，而来源仍保留在资料列表中。
+可以导入 `examples/研究方法.md`，在来源列表点击“收藏来源”，刷新应用后打开顶部“个人收藏”，搜索“研究方法”并点击结果，确认阅读器打开同一份来源。回到收藏页移除该条目后，搜索结果中不再显示它，而来源仍保留在资料列表中。也可以直接在来源阅读器中收藏或取消收藏。
+
+真实浏览器冒烟会通过 HTTP API 在当前应用中创建临时资料，再操作来源列表和阅读器：收藏、刷新、搜索、从收藏页打开原文，并移除收藏。先按上一节安装 Playwright Core 与 Chromium；在一个终端启动使用独立数据库的应用，在另一个终端运行脚本：
+
+```bash
+KNOWLEDGE_DB=.tmp/source-favorites-smoke.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+```
+
+```bash
+PLAYWRIGHT_MODULE=./.tmp/reading-progress-browser/node_modules/playwright-core PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-progress-browser/browsers BASE_URL=http://127.0.0.1:8792 node scripts/smoke-source-favorites-browser.cjs
+```
+
+脚本会清理它创建的临时资料；冒烟不需要模型服务。
 
 使用配置的真实模型服务完整演练主题脑图，包括核对来源链接、保存后重开和检查 SVG / Markdown 导出：
 
