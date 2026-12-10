@@ -93,7 +93,7 @@ def test_card_edit_and_exports_keep_source_and_trail_item_links(tmp_path):
     })
     assert card["card_id"] == card["id"]
     assert card["source_title"]
-    assert card["source_url"] == "/?document_id=learning-notes"
+    assert card["source_url"] == "/?read=1&document_id=learning-notes"
     assert card["trail_item_url"] == f"/?trail_id={trail['id']}&step_id={step['id']}"
 
     edited = cards.update(card["id"], {"answer": "One fact, with its evidence."})
