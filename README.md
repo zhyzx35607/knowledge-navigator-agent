@@ -201,6 +201,10 @@ python3 scripts/smoke_highlight_notebook.py
 python3 -m pytest -q tests/test_reading_notes_workflow.py
 ```
 
+## 阅读笔记主题摘要
+
+在主导航打开“读书笔记”，勾选要整理的多条笔记，输入主题名并点“整理为学习摘要”。打开同级导航“学习摘要”可查看摘要；编辑摘要正文时，笔记摘录和旁注仍会保留各自的“打开原文”链接，点击即可返回对应资料。点“下载 Markdown”可导出带回源链接的摘要，便于分享和归档。
+
 需要验证真实阅读器交互时，可用 Chromium 冒烟脚本实际检查选文、保存、筛选、搜索、原文定位、编辑、刷新、删除和 Markdown 导出。首次运行时将 Playwright 与 Chromium 保存在仓库的 `.tmp/` 目录：
 
 ```bash

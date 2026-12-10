@@ -136,6 +136,45 @@ async function openAndCheckLocation(page, document, record, quote) {
   await page.locator("#reading-dialog").waitFor({ state: "hidden" });
 }
 
+function checkReaderLocation(actualUrl, expectedUrl, baseUrl, label) {
+  const actual = new URL(actualUrl, baseUrl);
+  const expected = new URL(expectedUrl, baseUrl);
+  for (const key of ["document_id", "version", "paragraph_id", "start", "end"]) {
+    requireValue(actual.searchParams.get(key) === expected.searchParams.get(key),
+      `${label}没有保留来源 ${key}。`);
+  }
+}
+
+async function openSummary(page, title) {
+  await page.locator("#reading-summaries-nav").click();
+  const summaryButton = page.locator("#reading-summary-list .reading-summary-list-item").filter({ hasText: title });
+  await summaryButton.waitFor({ state: "visible" });
+  await summaryButton.click();
+  await page.locator("#reading-summary-editor").waitFor({ state: "visible" });
+}
+
+async function openSummarySource(page, baseUrl, source, document) {
+  const links = page.locator("#reading-summary-sources a.reading-summary-source-link");
+  const index = await links.evaluateAll((anchors, documentId) => anchors.findIndex(anchor => {
+    if (!anchor.getClientRects().length) return false;
+    return new URL(anchor.href, location.href).searchParams.get("document_id") === documentId;
+  }), document.id);
+  requireValue(index >= 0, `学习摘要没有显示返回《${document.title}》的来源链接。`);
+  const link = links.nth(index);
+  const href = await link.getAttribute("href");
+  checkReaderLocation(href, source.reader_url, baseUrl, `学习摘要中的《${document.title}》链接`);
+  await Promise.all([
+    page.waitForURL(url => url.searchParams.get("document_id") === document.id),
+    link.click(),
+  ]);
+  await page.locator("#reading-dialog").waitFor({ state: "visible" });
+  requireValue((await page.locator("#reading-title").innerText()) === document.title,
+    `学习摘要来源链接没有打开《${document.title}》。`);
+  await page.locator("#reading-body mark.reading-highlight").waitFor({ state: "visible" });
+  requireValue((await page.locator("#reading-body mark.reading-highlight").innerText()) === source.quote,
+    `学习摘要来源链接没有定位到《${document.title}》对应的摘录。`);
+}
+
 async function run(baseUrl) {
   let playwright;
   try {
@@ -165,6 +204,7 @@ async function run(baseUrl) {
   let browser;
   const createdDocuments = [];
   const createdNotes = [];
+  const createdSummaries = [];
   let exportDirectory;
   let downloadedPath;
 
@@ -268,7 +308,84 @@ async function run(baseUrl) {
       "刷新页面后没有保留已编辑的旁注。");
     await openAndCheckLocation(page, archive, editedArchiveRecord, editedArchiveQuote);
 
+    const summaryTitle = `资料交接与观察记录 ${runId}`;
+    const summaryBody = "先保留原始资料和版本变化，确保交接时可以复核。\n\n对异常读数同时保存原始记录，再核对设备时钟与维护日志。";
+    await page.locator(`#reading-notes-list .reading-note-card[data-note-id="${archiveRecord.id}"] [data-reading-summary-note-id]`).check();
+    await page.locator(`#reading-notes-list .reading-note-card[data-note-id="${rainRecord.id}"] [data-reading-summary-note-id]`).check();
+    await page.locator("#reading-summary-title").fill(summaryTitle);
+    const createSummaryPromise = page.waitForResponse(response =>
+      response.url() === new URL("/api/reading-summaries", base.href).href
+      && response.request().method() === "POST");
+    await page.locator("#create-reading-summary").click();
+    const createSummaryResponse = await createSummaryPromise;
+    requireValue(createSummaryResponse.status() === 201,
+      `创建主题学习摘要失败：HTTP ${createSummaryResponse.status()}`);
+    const createdSummary = await createSummaryResponse.json();
+    createdSummaries.push(createdSummary);
+    requireValue(createdSummary.title === summaryTitle && createdSummary.sources.length === 2,
+      "新建学习摘要没有保留主题或两条笔记来源。");
+    requireValue(createdSummary.body.includes(editedArchiveNote) && createdSummary.body.includes(rainfallNote),
+      "新建学习摘要没有把所选笔记整理进正文。");
+    requireValue(createdSummary.sources.some(source => source.document_id === archive.id
+      && source.quote === editedArchiveQuote && source.note === editedArchiveNote)
+      && createdSummary.sources.some(source => source.document_id === rain.id
+      && source.quote === rainfallQuote && source.note === rainfallNote),
+    "学习摘要没有保留两份资料对应的原文摘录和旁注。");
+    await page.locator("#reading-summary-editor").fill(summaryBody);
+    const saveSummaryPromise = page.waitForResponse(response =>
+      response.url() === new URL(`/api/reading-summaries/${encodeURIComponent(createdSummary.id)}`, base.href).href
+      && response.request().method() === "PATCH");
+    await page.locator("#reading-summary-save").click();
+    const saveSummaryResponse = await saveSummaryPromise;
+    requireValue(saveSummaryResponse.status() === 200, `保存学习摘要修改失败：HTTP ${saveSummaryResponse.status()}`);
+    const savedSummary = await saveSummaryResponse.json();
+    requireValue(savedSummary.body === summaryBody
+      && (await page.locator("#reading-summary-save-status").innerText()) === "已保存",
+    "网页没有保存编辑后的主题摘要正文。");
+    requireValue(await page.locator("#reading-summary-sources .reading-summary-source").count() === 2,
+      "学习摘要页面没有展示两条关联来源。");
+
+    const summaryExportDirectory = path.resolve(__dirname, "../.tmp/reading-notes-smoke");
+    fs.mkdirSync(summaryExportDirectory, { recursive: true });
+    const summaryDownloadPath = path.join(summaryExportDirectory, `reading-summary-${process.pid}.md`);
+    try {
+      const summaryDownloadPromise = page.waitForEvent("download");
+      await page.locator("#reading-summary-download").click();
+      const summaryDownload = await summaryDownloadPromise;
+      await summaryDownload.saveAs(summaryDownloadPath);
+      const summaryMarkdown = fs.readFileSync(summaryDownloadPath, "utf8");
+      requireValue(summaryMarkdown.includes(`# ${summaryTitle}`) && summaryMarkdown.includes(summaryBody),
+        "学习摘要 Markdown 下载没有包含已保存的主题和正文。");
+      for (const [source, document] of [[createdSummary.sources.find(item => item.document_id === archive.id), archive],
+        [createdSummary.sources.find(item => item.document_id === rain.id), rain]]) {
+        const sourceHeading = `### [${document === archive ? 1 : 2}] ${document.title}`;
+        const headingIndex = summaryMarkdown.indexOf(sourceHeading);
+        requireValue(headingIndex >= 0, `下载的 Markdown 缺少《${document.title}》的来源说明。`);
+        const provenanceLine = summaryMarkdown.slice(headingIndex).split(/\r?\n/)
+          .find(line => line.startsWith("出处："));
+        requireValue(provenanceLine, `下载的 Markdown 缺少《${document.title}》的出处链接。`);
+        const readerLink = provenanceLine.match(/\]\(([^)]+)\)/);
+        requireValue(readerLink, `下载的 Markdown 中《${document.title}》的出处链接格式不正确。`);
+        checkReaderLocation(readerLink[1], source.reader_url, base.href, `Markdown 中《${document.title}》的来源`);
+      }
+    } finally {
+      fs.rmSync(summaryDownloadPath, { force: true });
+      if (fs.existsSync(summaryExportDirectory) && fs.readdirSync(summaryExportDirectory).length === 0) {
+        fs.rmdirSync(summaryExportDirectory);
+      }
+    }
+
+    for (const [source, document] of [[createdSummary.sources.find(item => item.document_id === archive.id), archive],
+      [createdSummary.sources.find(item => item.document_id === rain.id), rain]]) {
+      await openSummary(page, summaryTitle);
+      await openSummarySource(page, base.href, source, document);
+      await page.goto(base.href, { waitUntil: "domcontentloaded" });
+      await page.locator("#health").filter({ hasText: "本地索引已就绪" }).waitFor({ state: "visible" });
+    }
+
     const rainCard = page.locator(`#reading-notes-list .reading-note-card[data-note-id="${rainRecord.id}"]`);
+    await page.locator("#reading-notes-nav").click();
+    await waitForQuotes(page, [editedArchiveQuote, rainfallQuote], "验证摘要来源后返回读书笔记页");
     await rainCard.getByRole("button", { name: "删除笔记", exact: true }).click();
     await waitForNoteToDisappear(page, rainRecord.id);
     requireValue((await page.locator("#reading-notes-list").locator(`[data-note-id="${rainRecord.id}"]`).count()) === 0,
@@ -337,12 +454,18 @@ async function run(baseUrl) {
       .includes("不会跳到其他段落"), "阅读器没有说明旧摘录位置已经失效。");
     requireValue(pageErrors.length === 0, `页面脚本出现异常：${pageErrors.join("；")}`);
 
-    console.log("读书笔记浏览器冒烟通过：完成两份资料的摘录、筛选、搜索、定位、编辑、删除、Markdown 下载和来源变更后的失效定位检查。");
+    console.log("读书笔记浏览器冒烟通过：完成两份资料的摘录、筛选、搜索、定位、编辑、主题摘要创建与修改、摘要来源回链、Markdown 下载、删除及来源变更后的失效定位检查。");
   } finally {
     if (browser) await browser.close();
     if (downloadedPath) fs.rmSync(downloadedPath, { force: true });
     if (exportDirectory && fs.existsSync(exportDirectory) && fs.readdirSync(exportDirectory).length === 0) {
       fs.rmdirSync(exportDirectory);
+    }
+    for (const summary of createdSummaries) {
+      const response = await api.delete(`/api/reading-summaries/${encodeURIComponent(summary.id)}`);
+      if (![204, 404].includes(response.status())) {
+        console.error(`清理冒烟摘要失败：HTTP ${response.status()}`);
+      }
     }
     for (const note of createdNotes) {
       const response = await api.delete(`/api/reading-notes/${encodeURIComponent(note.id)}`);

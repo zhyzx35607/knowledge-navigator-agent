@@ -11,6 +11,8 @@ let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteTo
 let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
 let readingNotes = [], readingNotesRevision = 0, readingNotesSearchTimer = null;
 const readingNoteSources = new Map();
+const selectedSummaryNoteIds = new Set();
+let readingSummaries = [], activeReadingSummary = null;
 let readingProgressByDocument = new Map();
 let queueItems = [];
 let crossSourceLookupState = { origin: null, revision: 0 };
@@ -1575,7 +1577,8 @@ function setScreen(name) {
   const queue = name === 'reading-queue', reading = name === 'trails', cards = name === 'flashcards';
   const favorites = name === 'source-favorites';
   const boards = name === 'quote-boards', evidence = name === 'evidence-collections', notes = name === 'reading-notes';
-  const secondary = queue || favorites || reading || cards || boards || evidence || notes;
+  const summaries = name === 'reading-summaries';
+  const secondary = queue || favorites || reading || cards || boards || evidence || notes || summaries;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -1593,6 +1596,7 @@ function setScreen(name) {
   $('#quote-boards-screen').hidden = !boards;
   $('#evidence-collections-screen').hidden = !evidence;
   $('#reading-notes-screen').hidden = !notes;
+  $('#reading-summaries-panel').hidden = !summaries;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (queue) $('#reading-queue-nav').classList.add('active'); else $('#reading-queue-nav').classList.remove('active');
@@ -1602,6 +1606,7 @@ function setScreen(name) {
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
   if (evidence) $('#evidence-collections-nav').classList.add('active'); else $('#evidence-collections-nav').classList.remove('active');
   if (notes) $('#reading-notes-nav').classList.add('active'); else $('#reading-notes-nav').classList.remove('active');
+  if (summaries) $('#reading-summaries-nav').classList.add('active'); else $('#reading-summaries-nav').classList.remove('active');
 }
 
 function updateReadingNoteSources(items = []) {
@@ -1627,6 +1632,19 @@ function renderReadingNotes(items = readingNotes) {
   for (const item of items) {
     const card = node('article', '', 'reading-note-card');
     card.dataset.noteId = item.id;
+    const selectLabel = node('label', '', 'reading-summary-note-select');
+    const selectNote = document.createElement('input');
+    selectNote.type = 'checkbox';
+    selectNote.dataset.readingSummaryNoteId = item.id;
+    selectNote.checked = selectedSummaryNoteIds.has(item.id);
+    selectNote.setAttribute('aria-label', `将《${item.document_title}》中的笔记加入学习摘要`);
+    selectNote.onchange = () => {
+      if (selectNote.checked) selectedSummaryNoteIds.add(item.id);
+      else selectedSummaryNoteIds.delete(item.id);
+      updateReadingSummarySelectionCount();
+    };
+    selectLabel.append(selectNote, node('span', '加入学习摘要'));
+    card.append(selectLabel);
     const heading = node('div', '', 'reading-note-heading');
     const quote = node('button', item.quote, 'reading-note-quote-link');
     quote.type = 'button';
@@ -1684,6 +1702,7 @@ function renderReadingNotes(items = readingNotes) {
       try {
         await api(`/api/reading-notes/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
         readingNotes = readingNotes.filter(note => note.id !== item.id);
+        selectedSummaryNoteIds.delete(item.id);
         renderReadingNotes();
       } catch (error) { showError(error, '#reading-notes-error'); remove.disabled = false; }
     };
@@ -1691,7 +1710,143 @@ function renderReadingNotes(items = readingNotes) {
     if (!item.location_valid) card.append(node('p', '原文位置已失效，摘录和旁注仍然保留；打开来源时不会跳到其他段落。', 'reading-note-invalid'));
     list.append(card);
   }
+  updateReadingSummarySelectionCount();
 }
+
+function updateReadingSummarySelectionCount() {
+  const count = selectedSummaryNoteIds.size;
+  $('#reading-summary-selection-count').textContent = count ? `已选择 ${count} 条笔记` : '选择要整理的笔记';
+  $('#create-reading-summary').disabled = count === 0;
+}
+
+function renderReadingSummaryList() {
+  const list = $('#reading-summary-list');
+  list.replaceChildren();
+  if (!readingSummaries.length) {
+    list.append(node('p', '还没有学习摘要。先在“读书笔记”中选择笔记并整理一个主题。', 'reading-summaries-empty'));
+    return;
+  }
+  for (const summary of readingSummaries) {
+    const button = node('button', '', 'reading-summary-list-item');
+    button.type = 'button';
+    button.classList.toggle('active', summary.id === activeReadingSummary?.id);
+    button.setAttribute('aria-current', summary.id === activeReadingSummary?.id ? 'true' : 'false');
+    button.setAttribute('aria-label', summary.title);
+    button.append(node('strong', summary.title), node('span', `${summary.source_count} 条来源笔记`));
+    button.onclick = () => openReadingSummary(summary.id).catch(error => showError(error, '#reading-summaries-error'));
+    list.append(button);
+  }
+}
+
+function renderReadingSummarySources(sources = []) {
+  const container = $('#reading-summary-sources');
+  container.replaceChildren();
+  if (!sources.length) {
+    container.append(node('p', '这份摘要没有关联来源。', 'muted compact'));
+    return;
+  }
+  for (const [index, source] of sources.entries()) {
+    const article = node('article', '', 'reading-summary-source');
+    article.append(node('h3', `[${index + 1}] ${source.document_title || source.title || '来源资料'}`));
+    article.append(node('blockquote', source.quote || ''));
+    if (source.note) article.append(node('p', source.note, 'reading-summary-source-note'));
+    const link = node('a', '回到对应资料 ↗');
+    link.href = source.reader_url || source.source_url || '/';
+    link.className = 'reading-summary-source-link';
+    link.setAttribute('aria-label', `回到《${source.document_title || source.title || '来源资料'}》`);
+    article.append(link);
+    container.append(article);
+  }
+}
+
+function renderActiveReadingSummary() {
+  const selected = Boolean(activeReadingSummary);
+  $('#reading-summary-edit-title').disabled = !selected;
+  $('#reading-summary-editor').disabled = !selected;
+  $('#reading-summary-save').disabled = !selected;
+  $('#reading-summary-download').disabled = !selected;
+  $('#reading-summary-edit-title').value = activeReadingSummary?.title || '';
+  $('#reading-summary-editor').value = activeReadingSummary?.body || '';
+  $('#reading-summary-save-status').textContent = '';
+  renderReadingSummarySources(activeReadingSummary?.sources || []);
+  renderReadingSummaryList();
+}
+
+async function loadReadingSummaries() {
+  readingSummaries = await api('/api/reading-summaries');
+  renderReadingSummaryList();
+  if (activeReadingSummary && !readingSummaries.some(item => item.id === activeReadingSummary.id)) {
+    activeReadingSummary = null;
+    renderActiveReadingSummary();
+  }
+}
+
+async function openReadingSummary(summaryId) {
+  activeReadingSummary = await api(`/api/reading-summaries/${encodeURIComponent(summaryId)}`);
+  renderActiveReadingSummary();
+}
+
+$('#create-reading-summary').onclick = async () => {
+  const button = $('#create-reading-summary');
+  const title = $('#reading-summary-title').value.trim();
+  const noteIds = [...selectedSummaryNoteIds];
+  if (!title) { showError(new Error('请先填写学习主题。'), '#reading-notes-error'); return; }
+  if (!noteIds.length) { showError(new Error('请至少选择一条要整理的读书笔记。'), '#reading-notes-error'); return; }
+  button.disabled = true;
+  $('#reading-notes-error').hidden = true;
+  try {
+    const summary = await api('/api/reading-summaries', {
+      method: 'POST', body: JSON.stringify({ title, note_ids: noteIds }),
+    });
+    selectedSummaryNoteIds.clear();
+    $('#reading-summary-title').value = '';
+    renderReadingNotes();
+    setScreen('reading-summaries');
+    await loadReadingSummaries();
+    await openReadingSummary(summary.id);
+  } catch (error) { showError(error, '#reading-notes-error'); }
+  finally { updateReadingSummarySelectionCount(); }
+};
+
+$('#reading-summary-save').onclick = async () => {
+  if (!activeReadingSummary) return;
+  const button = $('#reading-summary-save');
+  button.disabled = true;
+  $('#reading-summaries-error').hidden = true;
+  try {
+    activeReadingSummary = await api(`/api/reading-summaries/${encodeURIComponent(activeReadingSummary.id)}`, {
+      method: 'PATCH', body: JSON.stringify({
+        title: $('#reading-summary-edit-title').value.trim(),
+        body: $('#reading-summary-editor').value,
+      }),
+    });
+    const index = readingSummaries.findIndex(item => item.id === activeReadingSummary.id);
+    if (index >= 0) readingSummaries[index] = { ...readingSummaries[index], ...activeReadingSummary };
+    $('#reading-summary-save-status').textContent = '已保存';
+    renderReadingSummaryList();
+  } catch (error) { showError(error, '#reading-summaries-error'); }
+  finally { button.disabled = !activeReadingSummary; }
+};
+
+$('#reading-summary-download').onclick = async () => {
+  if (!activeReadingSummary) return;
+  const button = $('#reading-summary-download');
+  button.disabled = true;
+  $('#reading-summaries-error').hidden = true;
+  try {
+    const response = await fetch(`/api/reading-summaries/${encodeURIComponent(activeReadingSummary.id)}/export.md`);
+    if (!response.ok) throw new Error('下载学习摘要失败，请重试。');
+    const objectUrl = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = '学习摘要.md';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  } catch (error) { showError(error, '#reading-summaries-error'); }
+  finally { button.disabled = !activeReadingSummary; }
+};
 
 async function loadReadingNotes() {
   const revision = ++readingNotesRevision;
@@ -2137,6 +2292,14 @@ $('#reading-queue-nav').onclick = () => {
 $('#reading-notes-nav').onclick = () => {
   setScreen('reading-notes');
   loadReadingNotes();
+};
+$('#reading-summaries-nav').onclick = async () => {
+  setScreen('reading-summaries');
+  $('#reading-summaries-error').hidden = true;
+  try {
+    await loadReadingSummaries();
+    if (activeReadingSummary) await openReadingSummary(activeReadingSummary.id);
+  } catch (error) { showError(error, '#reading-summaries-error'); }
 };
 $('#reading-notes-source').onchange = () => loadReadingNotes();
 $('#reading-notes-search').oninput = () => {

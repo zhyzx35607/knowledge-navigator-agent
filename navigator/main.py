@@ -34,6 +34,10 @@ from knowledge_navigator_agent.reading_queue import (
     create_router as create_reading_queue_router,
 )
 from knowledge_navigator_agent.reading_notes import ReadingNotes, create_router as create_reading_notes_router
+from knowledge_navigator_agent.reading_summary import (
+    ReadingSummaries,
+    create_router as create_reading_summary_router,
+)
 from knowledge_navigator_agent.source_glossary import Glossaries
 from knowledge_navigator_agent.source_glossary import (
     create_router as create_source_glossary_router,
@@ -235,6 +239,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     evidence_collections = EvidenceCollections(store)
     reading_queue = ReadingQueue(store)
     reading_notes = ReadingNotes(store)
+    reading_summaries = ReadingSummaries(store, reading_notes)
     concept_maps = ConceptMaps(store)
     source_mindmaps = SourceMindmaps(store)
     source_glossaries = Glossaries(store)
@@ -253,6 +258,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         evidence_collections.initialize()
         reading_queue.initialize()
         reading_notes.initialize()
+        reading_summaries.initialize()
         concept_maps.initialize()
         source_mindmaps.initialize()
         source_glossaries.initialize()
@@ -267,6 +273,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.highlight_notebooks = evidence_collections
     app.state.reading_queue = reading_queue
     app.state.reading_notes = reading_notes
+    app.state.reading_summaries = reading_summaries
     app.state.concept_maps = concept_maps
     app.state.source_mindmaps = source_mindmaps
     app.state.source_glossaries = source_glossaries
@@ -274,6 +281,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.include_router(create_router(store, model, concept_maps))
     app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_reading_notes_router(reading_notes))
+    app.include_router(create_reading_summary_router(reading_summaries))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
     app.include_router(create_source_glossary_router(store, model, source_glossaries))
     app.include_router(create_evidence_collection_router(store, evidence_collections))
