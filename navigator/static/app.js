@@ -1,5 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 let documents = [], entries = [], collections = [], sourceFavorites = [], editing = null, pendingFiles = [];
+let sourceComparisons = [], activeSourceComparison = null;
+const sourceComparisonHighlights = new Map(), sourceComparisonSaveQueues = new Map();
 const favoriteOperations = new Set();
 let activeRecord = null, resolveConfirmation = null, continuationParentId = null, searchRevision = 0;
 let versionRevision = 0;
@@ -131,6 +133,246 @@ async function toggleSourceFavorite(documentId) {
     renderSourceFavorites();
     renderReaderFavoriteButton();
   }
+}
+function sourceComparisonPassageUrl(documentId, excerpt = null) {
+  const params = new URLSearchParams({ document_id: documentId, read: '1' });
+  if (excerpt && Number.isInteger(excerpt.version) && Number.isInteger(excerpt.start) && Number.isInteger(excerpt.end)) {
+    params.set('version', String(excerpt.version));
+    params.set('start', String(excerpt.start));
+    params.set('end', String(excerpt.end));
+  }
+  return `/?${params.toString()}`;
+}
+function comparisonHighlightKey(excerpt) {
+  const excerptId = excerpt?.excerpt_id || excerpt?.id;
+  return excerpt?.notebook_id && excerptId ? `${excerpt.notebook_id}:${excerptId}` : '';
+}
+function setSourceComparisonStatus(message) {
+  const status = $('#source-comparison-status');
+  if (status) status.textContent = message;
+}
+function renderSourceComparisonList() {
+  const list = $('#source-comparison-list');
+  list.replaceChildren();
+  if (!sourceComparisons.length) {
+    list.append(node('p', '还没有对照表。先在知识导航中勾选至少两份资料，再创建一张表。', 'muted compact'));
+    return;
+  }
+  for (const comparison of sourceComparisons) {
+    const button = node('button', '', activeSourceComparison?.id === comparison.id ? 'active' : '');
+    button.type = 'button';
+    button.append(node('strong', comparison.title || '未命名对照表'));
+    button.append(node('span', `${comparison.source_count} 份资料 · ${comparison.dimension_count} 个维度`, 'muted compact'));
+    button.onclick = () => openSourceComparison(comparison.id).catch(error => showError(error, '#source-comparison-error'));
+    list.append(button);
+  }
+}
+async function loadSourceComparisonList() {
+  sourceComparisons = await api('/api/source-comparisons');
+  renderSourceComparisonList();
+  return sourceComparisons;
+}
+function updateSourceComparisonCellEvidence(view, cell, source) {
+  const evidence = view.querySelector('.source-comparison-evidence');
+  evidence.replaceChildren();
+  if (cell.excerpt?.quote) {
+    evidence.append(node('blockquote', cell.excerpt.quote));
+    const link = node('a', `回到摘录位置 · ${cell.excerpt.title || source.title}`);
+    link.href = cell.excerpt.source_url || sourceComparisonPassageUrl(source.document_id, cell.excerpt);
+    evidence.append(link);
+  }
+}
+function saveSourceComparisonCell(comparisonId, dimensionId, source, fields, view) {
+  const key = `${comparisonId}:${dimensionId}:${source.document_id}`;
+  const previous = sourceComparisonSaveQueues.get(key) || Promise.resolve();
+  setSourceComparisonStatus('正在保存单元格…');
+  const saving = previous.catch(() => {}).then(() => api(
+    `/api/source-comparisons/${encodeURIComponent(comparisonId)}/cells/${encodeURIComponent(dimensionId)}/${encodeURIComponent(source.document_id)}`,
+    { method: 'PATCH', body: JSON.stringify(fields) },
+  ));
+  sourceComparisonSaveQueues.set(key, saving);
+  return saving.then(cell => {
+    if (activeSourceComparison?.id === comparisonId) {
+      const dimension = activeSourceComparison.dimensions.find(item => item.id === dimensionId);
+      if (dimension) dimension.cells[source.document_id] = cell;
+      updateSourceComparisonCellEvidence(view, cell, source);
+    }
+    setSourceComparisonStatus('已保存');
+    return cell;
+  }).catch(error => {
+    setSourceComparisonStatus('保存失败');
+    showError(error, '#source-comparison-error');
+    throw error;
+  }).finally(() => {
+    if (sourceComparisonSaveQueues.get(key) === saving) sourceComparisonSaveQueues.delete(key);
+  });
+}
+function renderSourceComparisonCell(comparison, dimension, source) {
+  const cell = dimension.cells[source.document_id] || { text: '', excerpt: null };
+  const view = node('div', '', 'source-comparison-source');
+  const textarea = document.createElement('textarea');
+  textarea.className = 'source-comparison-cell';
+  textarea.rows = 4;
+  textarea.maxLength = 8000;
+  textarea.value = cell.text || '';
+  textarea.placeholder = '填写你的摘要或判断…';
+  const openSource = node('a', `打开资料：${source.title || source.document_id}`);
+  openSource.href = source.source_url || sourceComparisonPassageUrl(source.document_id);
+  view.append(textarea, openSource);
+  const evidence = node('div', '', 'source-comparison-evidence');
+  view.append(evidence);
+  updateSourceComparisonCellEvidence(view, cell, source);
+
+  let saveTimer = null;
+  const persistText = () => saveSourceComparisonCell(comparison.id, dimension.id, source,
+    { text: textarea.value }, view).catch(() => {});
+  textarea.oninput = () => {
+    clearTimeout(saveTimer);
+    setSourceComparisonStatus('有未保存的修改…');
+    saveTimer = setTimeout(persistText, 450);
+  };
+  textarea.onblur = () => {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; persistText(); }
+  };
+
+  const picker = document.createElement('select');
+  picker.className = 'source-comparison-excerpt-picker';
+  picker.setAttribute('aria-label', `为“${source.title}”选择高亮摘录`);
+  const empty = node('option', '选择此资料的已有高亮（可选）'); empty.value = ''; picker.append(empty);
+  const highlights = sourceComparisonHighlights.get(source.document_id) || [];
+  for (const excerpt of highlights) {
+    const option = node('option', `${excerpt.notebook_name ? `${excerpt.notebook_name} · ` : ''}${excerpt.title || '高亮摘录'}：“${excerpt.quote.slice(0, 50)}${excerpt.quote.length > 50 ? '…' : ''}”`);
+    option.value = comparisonHighlightKey(excerpt);
+    picker.append(option);
+  }
+  const selectedKey = comparisonHighlightKey(cell.excerpt);
+  if (selectedKey && !highlights.some(excerpt => comparisonHighlightKey(excerpt) === selectedKey)) {
+    const option = node('option', `当前摘录：“${(cell.excerpt.quote || '').slice(0, 50)}”`);
+    option.value = selectedKey;
+    picker.append(option);
+  }
+  picker.value = selectedKey;
+  picker.onchange = () => {
+    const excerpt = highlights.find(item => comparisonHighlightKey(item) === picker.value)
+      || (selectedKey === picker.value ? cell.excerpt : null);
+    saveSourceComparisonCell(comparison.id, dimension.id, source,
+      { text: textarea.value, excerpt: excerpt ? {
+        notebook_id: excerpt.notebook_id, excerpt_id: excerpt.id || excerpt.excerpt_id,
+        document_id: source.document_id,
+      } : null }, view).then(saved => { cell.excerpt = saved.excerpt; }).catch(() => {});
+  };
+  view.append(picker);
+  return view;
+}
+function renderSourceComparisonTable(comparison) {
+  const table = $('#source-comparison-table');
+  const head = document.createElement('thead'), headRow = document.createElement('tr');
+  headRow.append(node('th', '比较维度'));
+  for (const source of comparison.sources) {
+    const th = document.createElement('th');
+    const link = node('a', source.title || source.document_id);
+    link.href = source.source_url || sourceComparisonPassageUrl(source.document_id);
+    th.append(link);
+    headRow.append(th);
+  }
+  head.append(headRow);
+  const body = document.createElement('tbody');
+  for (let index = 0; index < comparison.dimensions.length; index += 1) {
+    const dimension = comparison.dimensions[index];
+    const row = node('tr', '', 'source-comparison-dimension-row');
+    const label = document.createElement('th'), controls = node('div');
+    const name = document.createElement('input');
+    name.value = dimension.name;
+    name.maxLength = 80;
+    name.setAttribute('aria-label', '比较维度名称');
+    name.onchange = async () => {
+      const updatedName = name.value.trim();
+      if (!updatedName || updatedName === dimension.name) { name.value = dimension.name; return; }
+      try {
+        const updated = await api(`/api/source-comparisons/${encodeURIComponent(comparison.id)}/dimensions/${encodeURIComponent(dimension.id)}`, {
+          method: 'PATCH', body: JSON.stringify({ name: updatedName }),
+        });
+        activeSourceComparison = updated;
+        await loadSourceComparisonList();
+        renderSourceComparisonEditor(updated);
+        setSourceComparisonStatus('维度名称已保存');
+      } catch (error) { name.value = dimension.name; showError(error, '#source-comparison-error'); }
+    };
+    controls.append(name);
+    const move = (offset, labelText) => {
+      const button = node('button', labelText); button.type = 'button';
+      button.disabled = index + offset < 0 || index + offset >= comparison.dimensions.length;
+      button.setAttribute('aria-label', `${labelText}“${dimension.name}”`);
+      button.onclick = async () => {
+        const ids = comparison.dimensions.map(item => item.id);
+        const target = index + offset;
+        [ids[index], ids[target]] = [ids[target], ids[index]];
+        try {
+          activeSourceComparison = await api(`/api/source-comparisons/${encodeURIComponent(comparison.id)}/dimensions/order`, {
+            method: 'PUT', body: JSON.stringify({ dimension_ids: ids }),
+          });
+          await loadSourceComparisonList();
+          renderSourceComparisonEditor(activeSourceComparison);
+          setSourceComparisonStatus('维度顺序已保存');
+        } catch (error) { showError(error, '#source-comparison-error'); }
+      };
+      return button;
+    };
+    controls.append(move(-1, '↑'), move(1, '↓'));
+    label.append(controls);
+    row.append(label);
+    for (const source of comparison.sources) {
+      const td = document.createElement('td');
+      td.append(renderSourceComparisonCell(comparison, dimension, source));
+      row.append(td);
+    }
+    body.append(row);
+  }
+  table.replaceChildren(head, body);
+}
+function renderSourceComparisonEditor(comparison) {
+  activeSourceComparison = comparison;
+  $('#source-comparison-empty').hidden = true;
+  $('#source-comparison-detail').hidden = false;
+  const title = $('#source-comparison-title');
+  title.value = comparison.title;
+  renderSourceComparisonTable(comparison);
+  renderSourceComparisonList();
+}
+async function openSourceComparison(comparisonId) {
+  setScreen('source-comparisons');
+  $('#source-comparison-error').hidden = true;
+  const comparison = await api(`/api/source-comparisons/${encodeURIComponent(comparisonId)}`);
+  sourceComparisonHighlights.clear();
+  await Promise.all(comparison.sources.map(async source => {
+    sourceComparisonHighlights.set(source.document_id, await api(`/api/source-comparisons/highlights?document_id=${encodeURIComponent(source.document_id)}`));
+  }));
+  renderSourceComparisonEditor(comparison);
+  setSourceComparisonStatus('');
+  const url = new URL(location.href);
+  url.search = '';
+  url.searchParams.set('source_comparison_id', comparison.id);
+  history.replaceState(null, '', `${url.pathname}?${url.searchParams.toString()}${url.hash}`);
+  return comparison;
+}
+async function createSourceComparison() {
+  setScreen('source-comparisons');
+  const documentIds = [...selectedDocs].filter(id => documents.some(document => document.id === id));
+  if (documentIds.length < 2) {
+    showError(new Error('请先在知识导航的资料列表中勾选至少两份资料。'), '#source-comparison-error');
+    return;
+  }
+  $('#source-comparison-error').hidden = true;
+  const buttons = [$('#create-source-comparison'), $('#source-comparison-new')];
+  buttons.forEach(button => { if (button) button.disabled = true; });
+  try {
+    const comparison = await api('/api/source-comparisons', {
+      method: 'POST', body: JSON.stringify({ title: '', document_ids: documentIds, dimensions: ['结论', '数据', '风险'] }),
+    });
+    await loadSourceComparisonList();
+    await openSourceComparison(comparison.id);
+  } catch (error) { showError(error, '#source-comparison-error'); }
+  finally { buttons.forEach(button => { if (button) button.disabled = false; }); }
 }
 function collectionOptions(select, value = '', includeAll = false) {
   const options = [];
@@ -1576,9 +1818,10 @@ document.querySelectorAll('[data-query]').forEach(button => button.onclick = () 
 function setScreen(name) {
   const queue = name === 'reading-queue', reading = name === 'trails', cards = name === 'flashcards';
   const favorites = name === 'source-favorites';
+  const comparisons = name === 'source-comparisons';
   const boards = name === 'quote-boards', evidence = name === 'evidence-collections', notes = name === 'reading-notes';
   const summaries = name === 'reading-summaries';
-  const secondary = queue || favorites || reading || cards || boards || evidence || notes || summaries;
+  const secondary = queue || favorites || comparisons || reading || cards || boards || evidence || notes || summaries;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -1591,6 +1834,7 @@ function setScreen(name) {
   }
   $('#reading-queue-screen').hidden = !queue;
   $('#source-favorites-screen').hidden = !favorites;
+  $('#source-comparisons-screen').hidden = !comparisons;
   $('#trails-screen').hidden = !reading;
   $('#flashcards-screen').hidden = !cards;
   $('#quote-boards-screen').hidden = !boards;
@@ -1601,6 +1845,7 @@ function setScreen(name) {
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
   if (queue) $('#reading-queue-nav').classList.add('active'); else $('#reading-queue-nav').classList.remove('active');
   if (favorites) $('#source-favorites-nav').classList.add('active'); else $('#source-favorites-nav').classList.remove('active');
+  if (comparisons) $('#source-comparisons-nav').classList.add('active'); else $('#source-comparisons-nav').classList.remove('active');
   if (reading) $('#trails-nav').classList.add('active'); else $('#trails-nav').classList.remove('active');
   if (cards) $('#flashcards-nav').classList.add('active'); else $('#flashcards-nav').classList.remove('active');
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
@@ -2371,6 +2616,60 @@ $('#review-due').onclick = () => beginReview(dueFlashcards);
 $('#review-all').onclick = () => beginReview(flashcards);
 
 $('#search-nav').onclick = () => setScreen('search');
+$('#source-comparisons-nav').onclick = async () => {
+  setScreen('source-comparisons');
+  $('#source-comparison-error').hidden = true;
+  try {
+    await loadSourceComparisonList();
+    if (activeSourceComparison && sourceComparisons.some(item => item.id === activeSourceComparison.id)) {
+      await openSourceComparison(activeSourceComparison.id);
+    } else {
+      $('#source-comparison-detail').hidden = true;
+      $('#source-comparison-empty').hidden = false;
+    }
+  } catch (error) { showError(error, '#source-comparison-error'); }
+};
+$('#create-source-comparison').onclick = createSourceComparison;
+$('#source-comparison-new').onclick = createSourceComparison;
+$('#source-comparison-title').onchange = async () => {
+  if (!activeSourceComparison) return;
+  const title = $('#source-comparison-title').value.trim();
+  if (!title || title === activeSourceComparison.title) {
+    $('#source-comparison-title').value = activeSourceComparison.title;
+    return;
+  }
+  try {
+    activeSourceComparison = await api(`/api/source-comparisons/${encodeURIComponent(activeSourceComparison.id)}`, {
+      method: 'PATCH', body: JSON.stringify({ title }),
+    });
+    await loadSourceComparisonList();
+    renderSourceComparisonEditor(activeSourceComparison);
+    setSourceComparisonStatus('对照表名称已保存');
+  } catch (error) {
+    $('#source-comparison-title').value = activeSourceComparison.title;
+    showError(error, '#source-comparison-error');
+  }
+};
+async function addSourceComparisonDimension() {
+  if (!activeSourceComparison) return;
+  const input = $('#source-comparison-dimension-name'), name = input.value.trim();
+  if (!name) { input.focus(); setSourceComparisonStatus('请输入维度名称'); return; }
+  const button = $('#source-comparison-add-dimension'); button.disabled = true;
+  try {
+    activeSourceComparison = await api(`/api/source-comparisons/${encodeURIComponent(activeSourceComparison.id)}/dimensions`, {
+      method: 'POST', body: JSON.stringify({ name }),
+    });
+    input.value = '';
+    await loadSourceComparisonList();
+    renderSourceComparisonEditor(activeSourceComparison);
+    setSourceComparisonStatus('已新增比较维度');
+  } catch (error) { showError(error, '#source-comparison-error'); }
+  finally { button.disabled = false; }
+}
+$('#source-comparison-add-dimension').onclick = addSourceComparisonDimension;
+$('#source-comparison-dimension-name').onkeydown = event => {
+  if (event.key === 'Enter') { event.preventDefault(); addSourceComparisonDimension(); }
+};
 $('#source-favorites-nav').onclick = () => {
   setScreen('source-favorites');
   $('#source-favorites-error').hidden = true;
@@ -2511,7 +2810,7 @@ async function initialize() {
     const health = await api('/api/health'); $('#health').textContent = '本地索引已就绪';
     if (!health.model_configured) $('#mode option[value=model]').textContent = '智能体检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
-    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections()]);
+    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections(), loadSourceComparisonList()]);
     await loadFlashcards();
     const parameters = new URLSearchParams(location.search || '');
     const trailId = parameters.get('trail_id'), stepId = parameters.get('step_id');
@@ -2525,6 +2824,11 @@ async function initialize() {
     }
     const comparisonId = parameters.get('comparison_id');
     if (comparisonId) await openComparison(comparisonId);
+    const sourceComparisonId = parameters.get('source_comparison_id');
+    if (sourceComparisonId) {
+      try { await openSourceComparison(sourceComparisonId); }
+      catch (error) { setScreen('source-comparisons'); showError(error, '#source-comparison-error'); }
+    }
     const documentId = parameters.get('document_id');
     const readingLink = documentId && parameters.get('read') === '1';
     const passageLink = documentId && parameters.has('version') && parameters.has('start') && parameters.has('end');

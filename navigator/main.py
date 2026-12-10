@@ -46,6 +46,10 @@ from knowledge_navigator_agent.source_mindmap import SourceMindmaps
 from knowledge_navigator_agent.source_mindmap import (
     create_router as create_source_mindmap_router,
 )
+from knowledge_navigator_agent.source_comparison import (
+    SourceComparisons,
+    create_router as create_source_comparison_router,
+)
 
 from .agent import AgentFailure, run_agent
 from .exporting import tree_export
@@ -251,6 +255,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     source_mindmaps = SourceMindmaps(store)
     source_glossaries = Glossaries(store)
     comparisons = ComparisonReading(store)
+    source_comparisons = SourceComparisons(store, evidence_collections)
     model = model_client or ModelClient(ModelConfig.from_env())
     bilingual = BilingualReader(store, model)
     retriever = Retriever(store, embedding_client)
@@ -270,6 +275,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         source_mindmaps.initialize()
         source_glossaries.initialize()
         comparisons.initialize()
+        source_comparisons.initialize()
         yield
 
     app = FastAPI(title="知径 · Knowledge Navigator", version="2.0.0", lifespan=lifespan)
@@ -285,6 +291,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.source_mindmaps = source_mindmaps
     app.state.source_glossaries = source_glossaries
     app.state.comparisons = comparisons
+    app.state.source_comparisons = source_comparisons
     app.include_router(create_router(store, model, concept_maps))
     app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_reading_notes_router(reading_notes))
@@ -294,6 +301,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.include_router(create_evidence_collection_router(store, evidence_collections))
     app.include_router(create_highlight_notebook_router(store, evidence_collections))
     app.include_router(create_comparison_reading_router(store, comparisons))
+    app.include_router(create_source_comparison_router(store, source_comparisons))
 
     @app.get("/api/quote-boards")
     def quote_board_list():
