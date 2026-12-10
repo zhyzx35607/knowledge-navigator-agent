@@ -286,6 +286,12 @@ main { justify-self: center; margin: 0; }
 .queue-status.snoozed { background: #fff2df; color: #956528; }
 .queue-item-meta { margin: 7px 0 9px; color: var(--muted); font-size: 10px; line-height: 1.6; }
 .queue-item .entry-button { margin: 0 6px 7px 0; padding: 7px 9px; }
+.queue-item-progress { display: grid; gap: 5px; margin: 8px 0 10px; color: var(--muted); font-size: 10px; }
+.queue-progress-bar { display: block; height: 5px; overflow: hidden; border-radius: 99px; background: #e8eee5; }
+.queue-progress-bar > span { display: block; height: 100%; border-radius: inherit; background: #71a17e; transition: width .2s ease; }
+.queue-item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.queue-item-actions .entry-button, .queue-item-actions .danger { margin: 0; padding: 6px 9px; font-size: 10px; }
+.queue-item-actions button:disabled { cursor: default; opacity: .5; }
 .queue-source-link { display: inline-block; color: var(--green); font-size: 11px; text-underline-offset: 2px; }
 .queue-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border-top: 1px solid #edf0e9; margin-top: 9px; padding-top: 10px; }
 .queue-field textarea { grid-column: 1 / -1; resize: vertical; line-height: 1.6; }

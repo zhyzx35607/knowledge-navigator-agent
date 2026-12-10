@@ -55,6 +55,11 @@ class DailyQueueInput(BaseModel):
     limit: int = Field(default=5, ge=1, le=20)
 
 
+class QueueMove(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    direction: Literal["up", "down"]
+
+
 class ReadingQueue:
     """Queue metadata and reader position stored alongside the document store."""
 
@@ -72,16 +77,27 @@ class ReadingQueue:
                 estimated_minutes INTEGER NOT NULL DEFAULT 20,
                 notes TEXT NOT NULL DEFAULT '',
                 paragraph_id TEXT,
+                position INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 CHECK(priority BETWEEN 1 AND 5),
                 CHECK(status IN ('queued','in_progress','snoozed','completed')),
                 CHECK(estimated_minutes BETWEEN 1 AND 480)
             )""")
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(reading_queue)")}
+            if "position" not in columns:
+                conn.execute("ALTER TABLE reading_queue ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+                rows = conn.execute("""SELECT document_id FROM reading_queue
+                    ORDER BY priority ASC,due_date IS NULL,due_date ASC,updated_at ASC""").fetchall()
+                for position, row in enumerate(rows):
+                    conn.execute("UPDATE reading_queue SET position=? WHERE document_id=?",
+                                 (position, row["document_id"]))
             conn.execute("CREATE INDEX IF NOT EXISTS reading_queue_status_due ON reading_queue(status,due_date)")
+            conn.execute("CREATE INDEX IF NOT EXISTS reading_queue_position ON reading_queue(position)")
 
-    def list(self, status=None, topic=None, sort="priority"):
+    def list(self, status=None, topic=None, sort="position"):
         sort_sql = {
+            "position": "q.position ASC,q.document_id ASC",
             "priority": "q.priority ASC,q.due_date IS NULL,q.due_date ASC,q.updated_at ASC",
             "due_date": "q.due_date IS NULL,q.due_date ASC,q.priority ASC,q.updated_at ASC",
             "updated_at": "q.updated_at DESC,q.priority ASC",
@@ -96,15 +112,15 @@ class ReadingQueue:
             values.append(f"%{topic.strip()}%")
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
         with self.store.connection() as conn:
-            rows = conn.execute(f"""SELECT q.*,d.title FROM reading_queue q
+            rows = conn.execute(f"""SELECT q.*,d.title,d.body AS document_body FROM reading_queue q
                 JOIN documents d ON d.id=q.document_id{where} ORDER BY {sort_sql}""", values).fetchall()
-            return [self._item(row) for row in rows]
+            return self._items(rows)
 
     def get(self, document_id):
         with self.store.connection() as conn:
-            row = conn.execute("""SELECT q.*,d.title FROM reading_queue q
+            row = conn.execute("""SELECT q.*,d.title,d.body AS document_body FROM reading_queue q
                 JOIN documents d ON d.id=q.document_id WHERE q.document_id=?""", (document_id,)).fetchone()
-            return self._item(row) if row else None
+            return self._items([row])[0] if row else None
 
     def enqueue(self, payload):
         now = _now()
@@ -115,13 +131,36 @@ class ReadingQueue:
                 raise LookupError("文档不存在")
             if conn.execute("SELECT 1 FROM reading_queue WHERE document_id=?", (payload.document_id,)).fetchone():
                 raise ValueError("该资料已在阅读队列中")
+            position = conn.execute("SELECT COALESCE(MAX(position),-1)+1 FROM reading_queue").fetchone()[0]
             conn.execute("""INSERT INTO reading_queue
-                (document_id,priority,topic,due_date,status,estimated_minutes,notes,paragraph_id,created_at,updated_at)
-                VALUES (?,?,?,?,?,?,?,NULL,?,?)""", (
+                (document_id,priority,topic,due_date,status,estimated_minutes,notes,paragraph_id,position,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,NULL,?,?,?)""", (
                 payload.document_id, payload.priority, payload.topic.strip(),
                 payload.due_date.isoformat() if payload.due_date else None,
-                payload.status, payload.estimated_minutes, payload.notes.strip(), now, now))
+                payload.status, payload.estimated_minutes, payload.notes.strip(), position, now, now))
         return self.get(payload.document_id)
+
+    def move(self, document_id, direction):
+        with self.store.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute("SELECT document_id,position FROM reading_queue ORDER BY position,document_id").fetchall()
+            index = next((index for index, row in enumerate(rows) if row["document_id"] == document_id), None)
+            if index is None:
+                return None
+            neighbor = index - 1 if direction == "up" else index + 1
+            if 0 <= neighbor < len(rows):
+                current_position = rows[index]["position"]
+                neighbor_position = rows[neighbor]["position"]
+                conn.execute("UPDATE reading_queue SET position=? WHERE document_id=?",
+                             (neighbor_position, document_id))
+                conn.execute("UPDATE reading_queue SET position=? WHERE document_id=?",
+                             (current_position, rows[neighbor]["document_id"]))
+        return self.get(document_id)
+
+    def remove(self, document_id):
+        with self.store.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            return conn.execute("DELETE FROM reading_queue WHERE document_id=?", (document_id,)).rowcount > 0
 
     def update(self, document_id, changes):
         if not changes:
@@ -173,14 +212,14 @@ class ReadingQueue:
     def daily(self, limit=5):
         today = date.today().isoformat()
         with self.store.connection() as conn:
-            rows = conn.execute("""SELECT q.*,d.title FROM reading_queue q
+            rows = conn.execute("""SELECT q.*,d.title,d.body AS document_body FROM reading_queue q
                 JOIN documents d ON d.id=q.document_id
                 WHERE q.status!='completed' AND (q.due_date IS NULL OR q.due_date<=?)
                 AND (q.status!='snoozed' OR q.due_date<=?)
                 ORDER BY CASE WHEN q.due_date IS NOT NULL AND q.due_date<? THEN 0 ELSE 1 END,
                     q.priority ASC,q.due_date IS NULL,q.due_date ASC,q.updated_at ASC
                 LIMIT ?""", (today, today, today, limit)).fetchall()
-            return [self._item(row) for row in rows]
+            return self._items(rows)
 
     def export_markdown(self):
         completed = self.list(status="completed", sort="title")
@@ -202,10 +241,33 @@ class ReadingQueue:
             ])
         return "\n".join(lines).rstrip() + "\n"
 
-    @staticmethod
-    def _item(row):
-        result = dict(row)
-        result["source_url"] = f"/?document_id={quote(row['document_id'], safe='')}"
+    def _items(self, rows):
+        if not rows:
+            return []
+        paragraph_ids = {
+            row["document_id"]: [item["id"] for item in split_paragraphs(row["document_body"])]
+            for row in rows
+        }
+        progress_by_document = {
+            item["document_id"]: item
+            for item in self.store.reading_progresses(paragraph_ids)
+        }
+        result = []
+        for row in rows:
+            item = dict(row)
+            body = item.pop("document_body")
+            ids = paragraph_ids[row["document_id"]]
+            progress = progress_by_document[row["document_id"]]
+            resume_index = ids.index(row["paragraph_id"]) + 1 if row["paragraph_id"] in ids else 0
+            current_index = ids.index(progress["current_paragraph_id"]) + 1 if progress["current_paragraph_id"] in ids else 0
+            percent = max(progress["progress_percent"], round(max(resume_index, current_index) * 100 / len(ids)) if ids else 0)
+            if row["status"] == "completed":
+                percent = 100
+            item["source_url"] = f"/?document_id={quote(row['document_id'], safe='')}"
+            item["paragraph_count"] = len(ids)
+            item["read_paragraph_count"] = len(progress["read_paragraph_ids"])
+            item["progress_percent"] = percent
+            result.append(item)
         return result
 
     @staticmethod
@@ -219,7 +281,7 @@ def create_router(queue: ReadingQueue, store) -> APIRouter:
     @router.get("")
     def list_queue(status: QueueStatus | None = None,
                    topic: str | None = Query(default=None, max_length=120),
-                   sort: Literal["priority", "due_date", "updated_at", "title"] = "priority"):
+                   sort: Literal["position", "priority", "due_date", "updated_at", "title"] = "position"):
         return queue.list(status, topic, sort)
 
     @router.post("", status_code=201)
@@ -246,6 +308,19 @@ def create_router(queue: ReadingQueue, store) -> APIRouter:
         if result is None:
             raise HTTPException(404, "阅读队列资料不存在")
         return result
+
+    @router.post("/{document_id}/move")
+    def move_queue_item(document_id: str, value: QueueMove):
+        result = queue.move(document_id, value.direction)
+        if result is None:
+            raise HTTPException(404, "阅读队列资料不存在")
+        return result
+
+    @router.delete("/{document_id}", status_code=204)
+    def remove_queue_item(document_id: str):
+        if not queue.remove(document_id):
+            raise HTTPException(404, "阅读队列资料不存在")
+        return Response(status_code=204)
 
     @router.patch("/{document_id}")
     def update_queue(document_id: str, value: QueueUpdate):

@@ -46,12 +46,39 @@ def run_workflow(database: Path) -> dict:
                 "notes": notes,
             }), 201)
 
+        initial_order = require(client.get("/api/reading-queue"))
+        assert [item["document_id"] for item in initial_order] == [
+            ids["focused-reading.md"], ids["review-practice.md"],
+        ]
+        require(client.post(f"/api/reading-queue/{ids['review-practice.md']}/move",
+                             json={"direction": "up"}))
+        moved_order = require(client.get("/api/reading-queue"))
+        assert [item["document_id"] for item in moved_order] == [
+            ids["review-practice.md"], ids["focused-reading.md"],
+        ]
+        require(client.post(f"/api/reading-queue/{ids['review-practice.md']}/move",
+                             json={"direction": "up"}))
+        assert [item["document_id"] for item in require(client.get("/api/reading-queue"))] == [
+            ids["review-practice.md"], ids["focused-reading.md"],
+        ]
+        require(client.post(f"/api/reading-queue/{ids['review-practice.md']}/move",
+                             json={"direction": "down"}))
+
         first = require(client.get(f"/api/reading-queue/{ids['focused-reading.md']}/reader"))
         assert [item["id"] for item in first["paragraphs"]] == ["p0001", "p0002", "p0003", "p0004"]
         saved = require(client.patch(f"/api/reading-queue/{ids['focused-reading.md']}", json={
             "paragraph_id": "p0003", "status": "in_progress",
         }))
         assert saved["paragraph_id"] == "p0003" and saved["status"] == "in_progress"
+        progress = require(client.patch(f"/api/reading-progress/{ids['focused-reading.md']}", json={
+            "current_paragraph_id": "p0003", "read_paragraph_ids": ["p0001", "p0002"],
+        }))
+        assert progress["progress_percent"] == 50
+        focused = next(item for item in require(client.get("/api/reading-queue"))
+                       if item["document_id"] == ids["focused-reading.md"])
+        assert focused["paragraph_count"] == 4
+        assert focused["read_paragraph_count"] == 2
+        assert focused["progress_percent"] == 75
 
         daily = require(client.post("/api/reading-queue/daily", json={"limit": 1}))
         assert len(daily) == 1 and daily[0]["document_id"] in ids.values()
@@ -81,6 +108,10 @@ def run_workflow(database: Path) -> dict:
         assert resumed["paragraphs"][2]["original"].startswith("Read one paragraph at a time")
         completed_items = require(client.get("/api/reading-queue", params={"status": "completed"}))
         assert [item["document_id"] for item in completed_items] == [ids["focused-reading.md"]]
+        assert completed_items[0]["progress_percent"] == 100
+        require(client.delete(f"/api/reading-queue/{ids['review-practice.md']}"), 204)
+        remaining = require(client.get("/api/reading-queue"))
+        assert [item["document_id"] for item in remaining] == [ids["focused-reading.md"]]
 
         exported = client.get("/api/reading-queue/export.md")
         if exported.status_code != 200:
@@ -92,7 +123,8 @@ def run_workflow(database: Path) -> dict:
                  for link in re.findall(r"\[[^\]]+\]\(([^)]+)\)", markdown)]
         assert ids["focused-reading.md"] in links
         return {"document_ids": ids, "resume_paragraph": resumed["queue"]["paragraph_id"],
-                "completed_count": len(completed_items), "export": markdown}
+                "completed_count": len(completed_items), "export": markdown,
+                "remaining_count": len(remaining)}
 
 
 def main() -> None:
@@ -105,8 +137,9 @@ def main() -> None:
     else:
         with TemporaryDirectory(prefix="reading-queue-smoke-") as temporary:
             result = run_workflow(Path(temporary) / "knowledge.sqlite3")
-    print(f"Reading queue smoke passed: {len(result['document_ids'])} fixture sources, "
-          f"resumed at {result['resume_paragraph']} after reopen, completed-note export verified.")
+    print(f"Reading queue smoke passed: {len(result['document_ids'])} fixture sources added, order moved, "
+          f"progress displayed, resumed at {result['resume_paragraph']} after reopen, "
+          f"removed one source, completed-note export verified.")
 
 
 if __name__ == "__main__":
