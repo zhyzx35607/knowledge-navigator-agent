@@ -18,6 +18,8 @@ from knowledge_navigator_agent.bilingual_reader import (
     TranslationFailure,
 )
 from knowledge_navigator_agent.reading_progress import split_paragraphs
+from knowledge_navigator_agent.reading_quiz import QuizService
+from knowledge_navigator_agent.reading_quiz import create_router as create_reading_quiz_router
 from knowledge_navigator_agent.reading_history import ReadingHistory
 from knowledge_navigator_agent.reading_history import create_router as create_reading_history_router
 from knowledge_navigator_agent.comparison_reading import ComparisonReading
@@ -264,6 +266,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     reading_notes = ReadingNotes(store)
     reading_export = ReadingExport(store, reading_notes)
     reading_summaries = ReadingSummaries(store, reading_notes)
+    reading_quizzes = QuizService(store)
     concept_maps = ConceptMaps(store)
     source_mindmaps = SourceMindmaps(store)
     source_glossaries = Glossaries(store)
@@ -285,6 +288,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         reading_history.initialize()
         reading_notes.initialize()
         reading_summaries.initialize()
+        reading_quizzes.initialize()
         concept_maps.initialize()
         source_mindmaps.initialize()
         source_glossaries.initialize()
@@ -303,6 +307,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.reading_notes = reading_notes
     app.state.reading_export = reading_export
     app.state.reading_summaries = reading_summaries
+    app.state.reading_quizzes = reading_quizzes
     app.state.concept_maps = concept_maps
     app.state.source_mindmaps = source_mindmaps
     app.state.source_glossaries = source_glossaries
@@ -314,6 +319,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.include_router(create_reading_notes_router(reading_notes))
     app.include_router(create_reading_export_router(reading_export))
     app.include_router(create_reading_summary_router(reading_summaries))
+    app.include_router(create_reading_quiz_router(reading_quizzes))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
     app.include_router(create_source_glossary_router(store, model, source_glossaries))
     app.include_router(create_evidence_collection_router(store, evidence_collections))

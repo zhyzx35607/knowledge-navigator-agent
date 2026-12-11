@@ -195,7 +195,7 @@
     <div id="reading-layout" class="reading-layout">
       <section class="reading-main" aria-label="资料原文">
         <div id="reading-body" class="reading-body" tabindex="0"></div>
-        <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料、保存到主题笔记、制作复习卡或写读书笔记。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="entry-button" type="button">保存为重点</button><button id="create-review-card" class="entry-button" type="button">制作复习卡</button><button id="save-reading-note" class="primary" type="button">写读书笔记</button></div></div>
+        <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料、保存到主题笔记、制作复习卡、生成小测验或写读书笔记。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="entry-button" type="button">保存为重点</button><button id="create-review-card" class="entry-button" type="button">制作复习卡</button><button id="create-reading-quiz" class="entry-button" type="button">生成小测验</button><button id="save-reading-note" class="primary" type="button">写读书笔记</button></div></div>
         <section id="reading-highlights" class="reading-highlights" aria-label="本资料已保存的主题摘录"></section>
       </section>
       <aside id="cross-source-panel" class="cross-source-panel" aria-label="跨资料查找" hidden>
@@ -215,6 +215,31 @@
         <div id="cross-source-results" class="cross-source-results" aria-live="polite"></div>
       </aside>
     </div>
+  </dialog>
+  <dialog id="reading-quiz-dialog" aria-labelledby="reading-quiz-dialog-title">
+    <section id="reading-quiz-create-panel">
+      <div class="dialog-heading"><div><div class="eyebrow">从原文自测</div><h2 id="reading-quiz-dialog-title">创建阅读小测验</h2></div><button id="reading-quiz-close" class="icon-button" type="button" aria-label="关闭小测验">×</button></div>
+      <p class="muted compact">测验会引用当前资料的已保存版本和所选原文，答题后可回到出处复习。</p>
+      <form id="reading-quiz-create-form">
+        <label for="reading-quiz-title-input">测验名称</label><input id="reading-quiz-title-input" maxlength="160" required>
+        <label for="reading-quiz-count">题目数量</label><input id="reading-quiz-count" type="number" min="1" max="10" value="3" required>
+        <label>所选原文</label><blockquote id="reading-quiz-selection-preview"></blockquote>
+        <p id="reading-quiz-create-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button id="reading-quiz-cancel" class="entry-button" type="button">取消</button><button id="reading-quiz-create-submit" class="primary" type="submit">创建并开始</button></div>
+      </form>
+    </section>
+    <section id="reading-quiz-question-panel" hidden>
+      <div class="dialog-heading"><div><div class="eyebrow">阅读小测验</div><h2 id="reading-quiz-title"></h2></div><button id="reading-quiz-close-question" class="icon-button" type="button" aria-label="关闭小测验">×</button></div>
+      <p id="reading-quiz-progress" class="muted compact"></p>
+      <h3 id="reading-quiz-prompt"></h3>
+      <form id="reading-quiz-answer-form"><div id="reading-quiz-options"></div><p id="reading-quiz-answer-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button id="reading-quiz-answer-submit" class="primary" type="submit">确认答案</button></div></form>
+      <section id="reading-quiz-feedback" hidden aria-live="polite"><p id="reading-quiz-feedback-status" role="status"></p><p id="reading-quiz-explanation"></p><blockquote id="reading-quiz-answer-quote"></blockquote><button id="reading-quiz-answer-source" class="entry-button" type="button">定位到原文出处</button><div class="dialog-actions"><button id="reading-quiz-next" class="primary" type="button">下一题</button></div></section>
+    </section>
+    <section id="reading-quiz-result-panel" hidden>
+      <div class="dialog-heading"><div><div class="eyebrow">完成测验</div><h2 id="reading-quiz-result-title">测验结果</h2></div><button id="reading-quiz-close-result" class="icon-button" type="button" aria-label="关闭测验结果">×</button></div>
+      <p id="reading-quiz-score" aria-live="polite"></p><h3>错题回看</h3><div id="reading-quiz-mistakes"></div>
+      <div class="dialog-actions"><button id="reading-quiz-done" class="primary" type="button">完成复习</button></div>
+    </section>
   </dialog>
   <dialog id="reading-note-dialog" aria-labelledby="reading-note-title">
     <form id="reading-note-form">

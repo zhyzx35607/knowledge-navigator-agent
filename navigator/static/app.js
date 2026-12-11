@@ -3743,6 +3743,193 @@ function pageNumberAtRangeStart(range) {
   const pageNumber = Number(element?.closest('[data-page-number]')?.dataset.pageNumber);
   return Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : null;
 }
+function setReadingQuizPanel(panelId) {
+  for (const id of ['reading-quiz-create-panel', 'reading-quiz-question-panel', 'reading-quiz-result-panel']) {
+    $(`#${id}`).hidden = id !== panelId;
+  }
+  const titleId = {
+    'reading-quiz-create-panel': 'reading-quiz-dialog-title',
+    'reading-quiz-question-panel': 'reading-quiz-title',
+    'reading-quiz-result-panel': 'reading-quiz-result-title',
+  }[panelId];
+  if (titleId) $('#reading-quiz-dialog').setAttribute('aria-labelledby', titleId);
+}
+function openReadingQuizDialog(payload) {
+  const dialog = $('#reading-quiz-dialog');
+  dialog.payload = payload;
+  dialog.quiz = null;
+  dialog.position = 0;
+  dialog.feedback = null;
+  setReadingQuizPanel('reading-quiz-create-panel');
+  $('#reading-quiz-title-input').value = `${payload.source_title}小测验`;
+  $('#reading-quiz-count').value = '3';
+  $('#reading-quiz-selection-preview').textContent = payload.quote;
+  $('#reading-quiz-create-error').hidden = true;
+  dialog.showModal();
+  $('#reading-quiz-title-input').focus();
+}
+function quizSourceButton(source, label = '定位到原文出处') {
+  const button = node('button', label, 'entry-button');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    $('#reading-quiz-dialog').close();
+    openDocumentReader(source.document_id, {
+      version: source.version,
+      start: source.start,
+      end: source.end,
+      quote: source.quote,
+      source_digest: source.digest,
+    });
+  });
+  return button;
+}
+function renderReadingQuizQuestion() {
+  const dialog = $('#reading-quiz-dialog'), quiz = dialog.quiz;
+  const question = quiz.questions[dialog.position];
+  if (!question) return;
+  $('#reading-quiz-title').textContent = quiz.title;
+  $('#reading-quiz-progress').textContent = `第 ${dialog.position + 1} 题，共 ${quiz.total} 题`;
+  $('#reading-quiz-prompt').textContent = question.prompt;
+  $('#reading-quiz-answer-error').hidden = true;
+  $('#reading-quiz-feedback').hidden = true;
+  $('#reading-quiz-answer-form').hidden = false;
+  $('#reading-quiz-answer-submit').disabled = false;
+  $('#reading-quiz-answer-submit').textContent = '确认答案';
+  $('#reading-quiz-options').replaceChildren(...question.options.map((option, index) => {
+    const label = node('label', '', 'reading-quiz-option');
+    const input = document.createElement('input');
+    input.type = 'radio'; input.name = 'reading-quiz-answer'; input.value = String(index); input.required = true;
+    label.append(input, node('span', option));
+    return label;
+  }));
+}
+async function showReadingQuizResult(result) {
+  const dialog = $('#reading-quiz-dialog');
+  setReadingQuizPanel('reading-quiz-result-panel');
+  $('#reading-quiz-result-title').textContent = result.title;
+  $('#reading-quiz-score').textContent = `得分 ${result.score} 分 · 答对 ${result.correct_count}/${result.total} 题`;
+  const mistakes = result.incorrect || [];
+  if (!mistakes.length) {
+    $('#reading-quiz-mistakes').replaceChildren(node('p', '全部答对了，可以回到原文继续阅读。', 'muted compact'));
+    return;
+  }
+  $('#reading-quiz-mistakes').replaceChildren(...mistakes.map(question => {
+    const card = node('article', '', 'reading-quiz-mistake');
+    card.append(node('h4', `${question.number}. ${question.prompt}`));
+    card.append(node('p', `你的答案：${question.options[question.selected_index]}`));
+    card.append(node('p', `正确答案：${question.options[question.correct_index]}`));
+    if (question.explanation) card.append(node('p', `解析：${question.explanation}`));
+    card.append(node('blockquote', question.source.quote));
+    card.append(quizSourceButton(question.source));
+    return card;
+  }));
+}
+$('#create-reading-quiz').onmousedown = event => event.preventDefault();
+$('#create-reading-quiz').onclick = () => {
+  const body = $('#reading-body'), selected = selectionIn(body);
+  if (!selected) { $('#reading-status').textContent = '先在原文中选中一段内容，再生成小测验。'; return; }
+  const reader = $('#reading-dialog'), range = document.getSelection().getRangeAt(0);
+  openReadingQuizDialog({
+    document_id: reader.dataset.documentId,
+    source_version: Number(reader.dataset.version),
+    source_digest: reader.dataset.digest,
+    source_title: $('#reading-title').textContent,
+    start: selected.start,
+    end: selected.end,
+    paragraph_id: paragraphIdAtRangeStart(range),
+    quote: selected.quote,
+  });
+};
+$('#reading-quiz-create-form').onsubmit = async event => {
+  event.preventDefault();
+  const dialog = $('#reading-quiz-dialog'), payload = dialog.payload;
+  if (!payload) return;
+  const currentText = Array.from($('#reading-body').textContent).slice(payload.start, payload.end).join('');
+  if (currentText !== payload.quote || !payload.document_id || !Number.isInteger(payload.source_version)) {
+    showError(new Error('原文位置已变化，请重新选中文字后创建测验。'), '#reading-quiz-create-error');
+    return;
+  }
+  const submit = $('#reading-quiz-create-submit');
+  submit.disabled = true; $('#reading-quiz-create-error').hidden = true;
+  try {
+    const quiz = await api('/api/reading-quizzes', {
+      method: 'POST',
+      body: JSON.stringify({
+        document_id: payload.document_id,
+        title: $('#reading-quiz-title-input').value.trim(),
+        selection: payload.quote,
+        source_version: payload.source_version,
+        source_digest: payload.source_digest,
+        start: payload.start,
+        end: payload.end,
+        paragraph_id: payload.paragraph_id,
+        question_count: Number($('#reading-quiz-count').value),
+      }),
+    });
+    dialog.quiz = quiz;
+    dialog.position = 0;
+    setReadingQuizPanel('reading-quiz-question-panel');
+    renderReadingQuizQuestion();
+  } catch (error) { showError(error, '#reading-quiz-create-error'); }
+  finally { submit.disabled = false; }
+};
+$('#reading-quiz-answer-form').onsubmit = async event => {
+  event.preventDefault();
+  const dialog = $('#reading-quiz-dialog'), quiz = dialog.quiz;
+  if (!quiz) return;
+  const question = quiz.questions[dialog.position];
+  const selected = $('#reading-quiz-options input:checked');
+  if (!selected) { showError(new Error('请选择一个答案。'), '#reading-quiz-answer-error'); return; }
+  const submit = $('#reading-quiz-answer-submit');
+  submit.disabled = true; $('#reading-quiz-answer-error').hidden = true;
+  try {
+    const feedback = await api(`/api/reading-quizzes/${encodeURIComponent(quiz.id)}/answers`, {
+      method: 'POST', body: JSON.stringify({ question_id: question.id, selected_index: Number(selected.value) }),
+    });
+    dialog.feedback = feedback;
+    $('#reading-quiz-answer-form').hidden = true;
+    $('#reading-quiz-feedback-status').textContent = feedback.correct ? '回答正确。' : `回答错误，正确答案是：${question.options[feedback.correct_index]}`;
+    $('#reading-quiz-explanation').textContent = feedback.explanation || '请结合原文出处复习这一题。';
+    $('#reading-quiz-answer-quote').textContent = feedback.source.quote;
+    $('#reading-quiz-answer-source').onclick = () => {
+      $('#reading-quiz-dialog').close();
+      openDocumentReader(feedback.source.document_id, {
+        version: feedback.source.version,
+        start: feedback.source.start,
+        end: feedback.source.end,
+        quote: feedback.source.quote,
+        source_digest: feedback.source.digest,
+      });
+    };
+    $('#reading-quiz-next').textContent = dialog.position + 1 === quiz.total ? '查看成绩与错题' : '下一题';
+    $('#reading-quiz-feedback').hidden = false;
+    $('#reading-quiz-feedback-status').className = feedback.correct ? 'quiz-correct' : 'quiz-incorrect';
+  } catch (error) {
+    showError(error, '#reading-quiz-answer-error');
+    submit.disabled = false;
+  }
+};
+$('#reading-quiz-next').onclick = async () => {
+  const dialog = $('#reading-quiz-dialog'), quiz = dialog.quiz;
+  if (!quiz) return;
+  if (dialog.position + 1 < quiz.total) {
+    dialog.position++;
+    renderReadingQuizQuestion();
+    return;
+  }
+  const next = $('#reading-quiz-next');
+  next.disabled = true;
+  try {
+    await api(`/api/reading-quizzes/${encodeURIComponent(quiz.id)}/submit`, { method: 'POST', body: '{}' });
+    const result = await api(`/api/reading-quizzes/${encodeURIComponent(quiz.id)}/review`);
+    await showReadingQuizResult(result);
+  } catch (error) {
+    $('#reading-quiz-feedback-status').textContent = `提交测验失败：${error.message}`;
+  } finally { next.disabled = false; }
+};
+for (const id of ['reading-quiz-close', 'reading-quiz-close-question', 'reading-quiz-close-result', 'reading-quiz-cancel', 'reading-quiz-done']) {
+  $(`#${id}`).onclick = () => $('#reading-quiz-dialog').close();
+}
 $('#create-review-card').onmousedown = event => event.preventDefault();
 $('#create-review-card').onclick = async () => {
   const body = $('#reading-body'), selected = selectionIn(body);
