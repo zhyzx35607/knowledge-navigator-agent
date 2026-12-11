@@ -3373,7 +3373,7 @@ async function openDocumentReader(documentId, evidence = null) {
     const validParagraph = locationValid && !hasCharacterRange && evidence?.paragraph_id;
     const paragraphTarget = validParagraph ? evidence.paragraph_id : null;
     const mark = appendReadingParagraphs(body, source.body, paragraphTarget,
-      validCharacterRange ? { start, end } : null);
+      validCharacterRange ? { start, end, active: true } : null);
     renderReadingProgress(documentId);
     if (validCharacterRange && mark) {
       $('#reading-status').textContent = '已定位到摘录原文。';
