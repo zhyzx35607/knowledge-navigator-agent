@@ -82,7 +82,7 @@
         <div class="flashcard-section-heading"><div><h2 id="flashcard-schedule-title">待复习计划</h2><p id="flashcard-count" class="muted compact">正在载入卡片…</p></div><button id="review-due" class="primary" type="button">复习所有到期卡片</button></div>
         <div id="flashcard-due-groups" class="flashcard-due-groups" aria-live="polite"></div>
       </section>
-      <div class="flashcard-summary"><span>卡片库</span><button id="review-all" class="entry-button" type="button">浏览全部卡片</button></div>
+      <div class="flashcard-summary"><span>卡片库</span><label for="flashcard-set-filter">卡片集</label><select id="flashcard-set-filter"><option value="">全部卡片集</option></select><button id="review-unmastered" class="entry-button" type="button">只复习未掌握</button><button id="review-all" class="entry-button" type="button">浏览全部卡片</button></div>
       <section id="flashcard-review" class="review-panel" aria-live="polite" hidden></section>
       <div class="flashcard-layout">
         <section class="flashcard-library" aria-labelledby="flashcard-library-title"><div class="flashcard-section-heading"><h2 id="flashcard-library-title">我的卡片</h2><button id="generate-selected-cards" class="entry-button" type="button">从已选资料生成卡片</button></div><p class="muted compact">先在左侧知识库勾选资料；也可以从一条阅读路径生成。</p><div id="flashcard-list" class="flashcard-list"></div></section>
@@ -91,6 +91,7 @@
           <label for="flashcard-document">来源资料</label><select id="flashcard-document" required></select>
           <label for="flashcard-trail">阅读路径</label><select id="flashcard-trail"><option value="">不关联路径</option></select>
           <label for="flashcard-step">阅读路径条目（可选）</label><select id="flashcard-step"><option value="">不关联具体条目</option></select>
+          <label for="flashcard-set">所属卡片集</label><select id="flashcard-set"></select><button id="new-flashcard-set" class="edit-doc" type="button">新建卡片集</button>
           <button id="use-trail-note" class="edit-doc" type="button">用路径问题和笔记填充</button>
           <button id="generate-trail-cards" class="entry-button" type="button">从所选路径全部步骤生成卡片</button>
           <label for="flashcard-prompt">正面 · 提示</label><textarea id="flashcard-prompt" rows="3" maxlength="500" required placeholder="例如：这段资料提出了什么核心观点？"></textarea>
@@ -230,9 +231,18 @@
       <blockquote id="review-card-preview"></blockquote><p id="review-card-source" class="muted compact"></p>
       <label for="review-card-prompt">问题</label><textarea id="review-card-prompt" rows="2" maxlength="500" required placeholder="写一个能帮助你回忆重点的问题"></textarea>
       <label for="review-card-answer">答案</label><textarea id="review-card-answer" rows="3" maxlength="4000" required placeholder="用自己的话写下答案"></textarea>
+      <label for="review-card-set">所属卡片集</label><select id="review-card-set"></select><button id="new-review-card-set" class="edit-doc" type="button">新建卡片集</button>
       <label for="review-card-tags">标签</label><input id="review-card-tags" maxlength="300" placeholder="用逗号分隔，例如：记忆, 学习">
       <p id="review-card-error" class="error" role="alert" hidden></p>
       <div class="dialog-actions"><button id="cancel-review-card" type="button" class="entry-button">取消</button><button id="save-review-card-submit" type="submit" class="primary">保存复习卡</button></div>
+    </form>
+  </dialog>
+  <dialog id="flashcard-set-dialog" aria-labelledby="flashcard-set-dialog-title">
+    <form id="flashcard-set-form">
+      <div class="dialog-heading"><h2 id="flashcard-set-dialog-title">新建卡片集</h2><button id="close-flashcard-set" type="button" class="icon-button" aria-label="关闭新建卡片集">×</button></div>
+      <label for="flashcard-set-title">卡片集名称</label><input id="flashcard-set-title" maxlength="120" required placeholder="例如：雨量观察复习">
+      <p id="flashcard-set-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel-flashcard-set" type="button" class="entry-button">取消</button><button id="save-flashcard-set" type="submit" class="primary">创建卡片集</button></div>
     </form>
   </dialog>
   <dialog id="save-quote-dialog"><form id="save-quote-form"><div class="dialog-heading"><h2>保存原文引句</h2><button type="button" id="close-save-quote" class="icon-button" aria-label="关闭保存引文">×</button></div><blockquote id="save-quote-preview"></blockquote><p id="save-quote-source" class="muted compact"></p><label for="save-quote-board">保存到引文板</label><select id="save-quote-board" required></select><input id="save-quote-new-board" maxlength="120" placeholder="输入新引文板主题" hidden><label for="save-quote-annotation">个人注释</label><textarea id="save-quote-annotation" rows="3" maxlength="1000" placeholder="这段引文为什么重要？"></textarea><label for="save-quote-tags">标签</label><input id="save-quote-tags" maxlength="300" placeholder="用逗号分隔，例如：检索, 设计"><p id="save-quote-error" class="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-save-quote" class="entry-button">取消</button><button type="submit" class="primary">保存引文</button></div></form></dialog>

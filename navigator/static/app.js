@@ -7,7 +7,8 @@ let activeRecord = null, resolveConfirmation = null, continuationParentId = null
 let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
 let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
-let flashcards = [], dueFlashcards = [], flashcardStats = null, editingFlashcardId = null, flashcardRevision = 0;
+let flashcards = [], dueFlashcards = [], flashcardStats = null, flashcardSets = [], editingFlashcardId = null, flashcardRevision = 0;
+let flashcardSetCreateTarget = '#review-card-set';
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
 let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
@@ -2437,6 +2438,31 @@ function populateFlashcardSources(selectedId = '') {
   }));
   select.value = documents.some(doc => doc.id === selectedId) ? selectedId : (documents[0]?.id || '');
 }
+function populateFlashcardSets(selectedId = '') {
+  for (const selector of ['#flashcard-set', '#review-card-set']) {
+    const select = $(selector);
+    if (!select) continue;
+    const previous = selectedId || select.value || 'default';
+    select.replaceChildren(...flashcardSets.map(set => {
+      const option = node('option', `${set.title}（${set.card_count}）`); option.value = set.id; return option;
+    }));
+    select.value = flashcardSets.some(set => set.id === previous) ? previous : (flashcardSets[0]?.id || 'default');
+  }
+  const filter = $('#flashcard-set-filter'), filterValue = filter.value;
+  filter.replaceChildren(node('option', '全部卡片集'));
+  filter.options[0].value = '';
+  for (const set of flashcardSets) {
+    const option = node('option', set.title); option.value = set.id; filter.append(option);
+  }
+  filter.value = flashcardSets.some(set => set.id === filterValue) ? filterValue : '';
+}
+function openFlashcardSetDialog(target) {
+  flashcardSetCreateTarget = target;
+  $('#flashcard-set-title').value = '';
+  $('#flashcard-set-error').hidden = true;
+  $('#flashcard-set-dialog').showModal();
+  $('#flashcard-set-title').focus();
+}
 function populateFlashcardTrails(selectedTrailId = '', selectedStepId = '') {
   const select = $('#flashcard-trail');
   select.replaceChildren(node('option', '不关联路径'));
@@ -2464,6 +2490,7 @@ function startNewFlashcard(documentId = '') {
   $('#flashcard-form-title').textContent = '创建卡片';
   $('#flashcard-document').disabled = false; $('#flashcard-trail').disabled = false; $('#flashcard-step').disabled = false;
   $('#flashcard-prompt').value = ''; $('#flashcard-answer').value = ''; $('#flashcard-passage').value = '';
+  $('#flashcard-set').value = $('#review-card-set').value || 'default';
   populateFlashcardSources(documentId);
   populateFlashcardTrails();
   $('#flashcard-prompt').focus();
@@ -2484,6 +2511,7 @@ function editFlashcard(card) {
   $('#flashcard-prompt').value = card.prompt || '';
   $('#flashcard-answer').value = card.answer || '';
   $('#flashcard-passage').value = card.passage || '';
+  $('#flashcard-set').value = card.set_id || 'default';
   $('#flashcard-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function renderFlashcardList() {
@@ -2503,13 +2531,14 @@ function renderFlashcardList() {
     links.append(source);
     const trailUrl = card.trail_item_url || card.trail_url;
     if (trailUrl) { const trail = node('a', card.trail_title || '阅读路径条目'); trail.href = trailUrl; links.append(trail); }
-    row.append(links); list.append(row);
+    row.append(node('p', card.set_title || '默认卡片集', 'muted compact'), links); list.append(row);
   }
 }
 function renderFlashcardCount(dueCount = dueFlashcards.length, totalCount = flashcards.length) {
   $('#flashcard-count').textContent = `${dueCount} 张到期 · 共 ${totalCount} 张卡片`;
   $('#review-due').disabled = dueCount === 0;
   $('#review-all').disabled = totalCount === 0;
+  $('#review-unmastered').disabled = !flashcards.some(card => !card.mastered);
 }
 function flashcardDateKey(card) {
   const date = new Date(card.due_at || card.next_review_at || '');
@@ -2599,8 +2628,14 @@ function renderFlashcardSchedule() {
 }
 async function loadFlashcards() {
   const revision = ++flashcardRevision;
-  const [all, due] = await Promise.all([api('/api/flashcards'), api('/api/flashcards/due')]);
+  const filter = $('#flashcard-set-filter').value;
+  const query = filter ? `?set_id=${encodeURIComponent(filter)}` : '';
+  const [sets, all, due] = await Promise.all([
+    api('/api/flashcard-sets'), api(`/api/flashcards${query}`), api(`/api/flashcards/due${query}`),
+  ]);
   if (revision !== flashcardRevision) return;
+  flashcardSets = Array.isArray(sets) ? sets : [];
+  populateFlashcardSets();
   flashcards = Array.isArray(all) ? all : (all.cards || []);
   dueFlashcards = Array.isArray(due) ? due : (due.cards || []);
   renderFlashcardList();
@@ -2639,7 +2674,7 @@ function renderReview() {
   if (trailUrl) { const trail = node('a', card.trail_title || '查看阅读路径条目'); trail.href = trailUrl; links.append(trail); }
   panel.append(links);
   const ratings = node('div', '', 'review-ratings');
-  for (const [confidence, label] of [['known', '认识'], ['fuzzy', '模糊'], ['unknown', '不认识']]) {
+  for (const [confidence, label] of [['good', '掌握'], ['again', '需要再看']]) {
     const button = node('button', label, 'entry-button'); button.type = 'button';
     button.onclick = async () => {
       button.disabled = true;
@@ -2673,8 +2708,8 @@ $('#flashcard-form').onsubmit = async event => {
     prompt: $('#flashcard-prompt').value.trim(), answer: $('#flashcard-answer').value.trim(),
     passage: $('#flashcard-passage').value.trim(),
   };
-  const payload = editingFlashcardId ? content : {
-    ...content, source_document_id: sourceId,
+  const payload = editingFlashcardId ? { ...content, set_id: $('#flashcard-set').value } : {
+    ...content, source_document_id: sourceId, set_id: $('#flashcard-set').value,
     ...(trailId && trailStepId ? { trail_id: trailId, trail_step_id: trailStepId } : {}),
   };
   const button = $('#save-flashcard'); button.disabled = true;
@@ -2686,6 +2721,25 @@ $('#flashcard-form').onsubmit = async event => {
   finally { button.disabled = false; }
 };
 $('#reset-flashcard').onclick = () => startNewFlashcard($('#flashcard-document').value);
+$('#flashcard-set-filter').onchange = () => loadFlashcards().catch(error => showError(error, '#flashcard-error'));
+$('#new-flashcard-set').onclick = () => openFlashcardSetDialog('#flashcard-set');
+$('#new-review-card-set').onclick = () => openFlashcardSetDialog('#review-card-set');
+$('#flashcard-set-form').onsubmit = async event => {
+  event.preventDefault();
+  const button = $('#save-flashcard-set'); button.disabled = true;
+  try {
+    const set = await api('/api/flashcard-sets', {
+      method: 'POST', body: JSON.stringify({ title: $('#flashcard-set-title').value.trim() }),
+    });
+    flashcardSets.push(set);
+    populateFlashcardSets(set.id);
+    $(flashcardSetCreateTarget).value = set.id;
+    $('#flashcard-set-dialog').close();
+    await loadFlashcards();
+  } catch (error) { showError(error, '#flashcard-set-error'); }
+  finally { button.disabled = false; }
+};
+$('#close-flashcard-set').onclick = $('#cancel-flashcard-set').onclick = () => $('#flashcard-set-dialog').close();
 $('#flashcard-trail').onchange = () => populateFlashcardSteps();
 $('#flashcard-step').onchange = () => populateFlashcardSteps($('#flashcard-step').value);
 $('#use-trail-note').onclick = () => {
@@ -2733,6 +2787,13 @@ $('#generate-trail-cards').onclick = async () => {
 };
 $('#review-due').onclick = () => beginReview(dueFlashcards);
 $('#review-all').onclick = () => beginReview(flashcards);
+$('#review-unmastered').onclick = async () => {
+  const filter = $('#flashcard-set-filter').value;
+  const query = new URLSearchParams({ unmastered: 'true' });
+  if (filter) query.set('set_id', filter);
+  try { beginReview(await api(`/api/flashcards?${query.toString()}`)); }
+  catch (error) { showError(error, '#flashcard-error'); }
+};
 
 $('#search-nav').onclick = () => setScreen('search');
 $('#source-comparisons-nav').onclick = async () => {
@@ -3673,7 +3734,7 @@ function paragraphIdAtRangeStart(range) {
   return element?.closest('[data-paragraph-id]')?.dataset.paragraphId || null;
 }
 $('#create-review-card').onmousedown = event => event.preventDefault();
-$('#create-review-card').onclick = () => {
+$('#create-review-card').onclick = async () => {
   const body = $('#reading-body'), selected = selectionIn(body);
   if (!selected) { $('#reading-status').textContent = '先在原文中选中文字，再制作复习卡。'; return; }
   const reader = $('#reading-dialog'), range = document.getSelection().getRangeAt(0);
@@ -3681,17 +3742,24 @@ $('#create-review-card').onclick = () => {
   dialog.payload = {
     document_id: reader.dataset.documentId,
     source_version: Number(reader.dataset.version),
-    source_digest: reader.dataset.digest,
     source_title: $('#reading-title').textContent,
     start: selected.start,
     end: selected.end,
     paragraph_id: paragraphIdAtRangeStart(range),
     quote: selected.quote,
   };
+  try {
+    flashcardSets = await api('/api/flashcard-sets');
+    populateFlashcardSets($('#review-card-set').value || 'default');
+  } catch (error) {
+    showError(error, '#review-card-error');
+    dialog.showModal();
+    return;
+  }
   $('#review-card-preview').textContent = selected.quote;
   $('#review-card-source').textContent = `${dialog.payload.source_title} · 字符 ${selected.start}–${selected.end} · v${dialog.payload.source_version}`;
   $('#review-card-prompt').value = '';
-  $('#review-card-answer').value = '';
+  $('#review-card-answer').value = selected.quote;
   $('#review-card-tags').value = '';
   $('#review-card-error').hidden = true;
   dialog.showModal();
@@ -3715,12 +3783,12 @@ $('#review-card-form').onsubmit = async event => {
       body: JSON.stringify({
         document_id: payload.document_id,
         source_version: payload.source_version,
-        source_digest: payload.source_digest,
         source_title: payload.source_title,
         prompt: $('#review-card-prompt').value.trim(),
         answer: $('#review-card-answer').value.trim(),
         passage: payload.quote,
         tags,
+        set_id: $('#review-card-set').value,
         start: payload.start,
         end: payload.end,
         paragraph_id: payload.paragraph_id,
@@ -3728,6 +3796,7 @@ $('#review-card-form').onsubmit = async event => {
     });
     dialog.close();
     $('#reading-status').textContent = '复习卡已保存，可在“闪卡复习”中查看。';
+    $('#flashcard-set-filter').value = $('#review-card-set').value;
     loadFlashcards().catch(() => {});
   } catch (error) { showError(error, '#review-card-error'); }
   finally { submit.disabled = false; }

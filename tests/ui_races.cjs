@@ -310,9 +310,10 @@ test('flashcard review reveals evidence, records confidence, and completes the q
   const submit = review.children[8].children[0].onclick();
   await tick();
   assert.equal(pending.has('/api/flashcards/card-1/review'), true);
-  assert.equal(JSON.parse(requests.get('/api/flashcards/card-1/review').body).confidence, 'known');
-  pending.get('/api/flashcards/card-1/review')({ ...context.card, repetitions: 1, last_confidence: 'known' });
+  assert.equal(JSON.parse(requests.get('/api/flashcards/card-1/review').body).confidence, 'good');
+  pending.get('/api/flashcards/card-1/review')({ ...context.card, repetitions: 1, last_confidence: 'good', mastered: true });
   await tick();
+  pending.get('/api/flashcard-sets')([{ id: 'default', title: '默认卡片集', card_count: 1 }]);
   pending.get('/api/flashcards')([{ ...context.card, repetitions: 1, due_at: '2030-01-02T00:00:00Z' }]);
   pending.get('/api/flashcards/due')({ cards: [], due_count: 0, total_count: 1 });
   await submit;

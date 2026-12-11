@@ -180,6 +180,12 @@ class FlashcardInput(BaseModel):
     document_id: str | None = Field(default=None, max_length=64)
     trail_id: str | None = Field(default=None, max_length=64)
     trail_step_id: str | None = Field(default=None, max_length=64)
+    set_id: str | None = Field(default=None, max_length=64)
+
+
+class FlashcardSetInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=120)
 
 
 class FlashcardUpdate(BaseModel):
@@ -188,6 +194,7 @@ class FlashcardUpdate(BaseModel):
     answer: str | None = Field(default=None, min_length=1, max_length=4000)
     passage: str | None = Field(default=None, min_length=1, max_length=4000)
     tags: list[str] | None = Field(default=None, max_length=20)
+    set_id: str | None = Field(default=None, max_length=64)
 
 
 class FlashcardReviewInput(BaseModel):
@@ -683,9 +690,22 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         if not trails.delete(trail_id):
             raise HTTPException(404, "阅读路径不存在")
 
+    @app.get("/api/flashcard-sets")
+    def list_flashcard_sets():
+        return flashcards.sets()
+
+    @app.post("/api/flashcard-sets", status_code=201)
+    def create_flashcard_set(value: FlashcardSetInput):
+        try:
+            return flashcards.create_set(value.title)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.get("/api/flashcards")
-    def list_flashcards():
-        return flashcards.list()
+    def list_flashcards(set_id: str | None = None, unmastered: bool = False):
+        if unmastered:
+            return flashcards.unmastered(set_id=set_id)
+        return flashcards.list(set_id=set_id)
 
     @app.post("/api/flashcards", status_code=201)
     def create_flashcard(value: FlashcardInput):
@@ -732,11 +752,11 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
             raise HTTPException(422, str(exc)) from exc
 
     @app.get("/api/flashcards/due")
-    def due_flashcards(limit: int | None = None):
+    def due_flashcards(limit: int | None = None, set_id: str | None = None):
         if limit is not None and not 1 <= limit <= 100:
             raise HTTPException(422, "limit 必须介于 1 和 100 之间")
-        due = flashcards.due(limit=limit)
-        cards = flashcards.list()
+        due = flashcards.due(limit=limit, set_id=set_id)
+        cards = flashcards.list(set_id=set_id)
         return {"cards": due, "due_count": len(due), "total_count": len(cards)}
 
     @app.get("/api/flashcards/stats")
