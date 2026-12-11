@@ -97,13 +97,22 @@ def test_reading_trail_generates_deck_review_persists_and_exports(tmp_path):
                         if item["id"] == "learning-notes")
         selected_text = "知识卡片的结构是"
         start = document["body"].index(selected_text)
+        source_locator = {
+            "document_id": document["id"], "selected_text": selected_text,
+            "start": start, "end": start + len(selected_text),
+            "paragraph_id": "p0002", "page_number": None,
+            "source_version": document["version"],
+        }
         status, located_card = _request(base, "/api/flashcards", {
             "prompt": "知识卡片包含哪些内容？", "answer": "问题、解释、例子和出处。",
             "passage": selected_text, "source_document_id": document["id"],
             "source_version": document["version"], "paragraph_id": "p0002",
             "start": start, "end": start + len(selected_text),
+            "source_locator": source_locator,
         })
         assert status == 201
+        assert located_card["passage"] == selected_text
+        assert located_card["source_locator"] == source_locator
         assert located_card["source_position"] == {
             "paragraph_id": "p0002", "start": start, "end": start + len(selected_text),
         }
@@ -118,6 +127,8 @@ def test_reading_trail_generates_deck_review_persists_and_exports(tmp_path):
         assert restored["trail_item_url"] == card["trail_item_url"]
         restored_location = _request(base, f"/api/flashcards/{located_card['id']}")[1]
         assert restored_location["source_version"] == document["version"]
+        assert restored_location["passage"] == selected_text
+        assert restored_location["source_locator"] == source_locator
         assert restored_location["source_position"] == located_card["source_position"]
         assert restored_location["source_url"] == located_card["source_url"]
         assert _request(base, restored_location["source_url"])[0] == 200
@@ -155,6 +166,11 @@ def test_reading_trail_generates_deck_review_persists_and_exports(tmp_path):
         assert restored_location["last_confidence"] == "easy"
         assert restored_location["source_url"] == located_card["source_url"]
         assert _request(base, "/api/flashcards/due")[1]["due_count"] == 0
+        assert _request(base, f"/api/documents/{document['id']}", method="DELETE")[0] == 204
+        assert _request(base, restored_location["source_url"])[0] == 404
+        unavailable_source_card = _request(base, f"/api/flashcards/{located_card['id']}")[1]
+        assert unavailable_source_card["answer"] == "问题、解释、例子和出处。"
+        assert unavailable_source_card["source_locator"] == source_locator
 
 
 def test_set_scoped_review_filter_persists_over_http_restart(tmp_path):

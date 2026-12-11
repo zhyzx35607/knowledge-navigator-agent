@@ -6,7 +6,7 @@ import re
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -172,6 +172,7 @@ class FlashcardInput(BaseModel):
     passage: str = Field(min_length=1, max_length=4000)
     source_title: str | None = Field(default=None, max_length=500)
     source_version: int | None = Field(default=None, ge=1)
+    source_locator: dict[str, Any] | None = None
     tags: list[str] = Field(default_factory=list, max_length=20)
     start: int | None = Field(default=None, ge=0, le=80000)
     end: int | None = Field(default=None, ge=0, le=80000)

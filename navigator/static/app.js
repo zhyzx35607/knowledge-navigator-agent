@@ -3281,6 +3281,7 @@ function appendReadingParagraphs(body, sourceText, targetParagraphId, highlightR
   const parts = sourceText.split(/(\r?\n(?:[ \t]*\r?\n)+)/);
   const ranges = (Array.isArray(highlightRange) ? highlightRange : [highlightRange]).filter(Boolean);
   let paragraphNumber = 0;
+  let pageNumber = null;
   let characterOffset = 0;
   let target = null;
   for (let index = 0; index < parts.length; index += 1) {
@@ -3293,8 +3294,11 @@ function appendReadingParagraphs(body, sourceText, targetParagraphId, highlightR
     }
     paragraphNumber += 1;
     const paragraphId = `p${String(paragraphNumber).padStart(4, '0')}`;
+    const pageHeading = /^\s*#{1,6}\s*第\s*(\d+)\s*页\s*$/.exec(part);
+    if (pageHeading) pageNumber = Number(pageHeading[1]);
     const paragraph = node('span', '', paragraphId === targetParagraphId ? 'reading-highlight' : '');
     paragraph.dataset.paragraphId = paragraphId;
+    if (pageNumber !== null) paragraph.dataset.pageNumber = String(pageNumber);
     const partStart = characterOffset, partEnd = characterOffset + partLength;
     const characters = Array.from(part);
     const overlapping = ranges.filter(range => range.start < partEnd && range.end > partStart);
@@ -3733,6 +3737,12 @@ function paragraphIdAtRangeStart(range) {
   const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
   return element?.closest('[data-paragraph-id]')?.dataset.paragraphId || null;
 }
+function pageNumberAtRangeStart(range) {
+  const start = range.startContainer;
+  const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
+  const pageNumber = Number(element?.closest('[data-page-number]')?.dataset.pageNumber);
+  return Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : null;
+}
 $('#create-review-card').onmousedown = event => event.preventDefault();
 $('#create-review-card').onclick = async () => {
   const body = $('#reading-body'), selected = selectionIn(body);
@@ -3746,6 +3756,7 @@ $('#create-review-card').onclick = async () => {
     start: selected.start,
     end: selected.end,
     paragraph_id: paragraphIdAtRangeStart(range),
+    page_number: pageNumberAtRangeStart(range),
     quote: selected.quote,
   };
   try {
@@ -3758,7 +3769,8 @@ $('#create-review-card').onclick = async () => {
   }
   $('#review-card-preview').textContent = selected.quote;
   $('#review-card-source').textContent = `${dialog.payload.source_title} · 字符 ${selected.start}–${selected.end} · v${dialog.payload.source_version}`;
-  $('#review-card-prompt').value = '';
+  const promptExcerpt = Array.from(selected.quote).slice(0, 240).join('');
+  $('#review-card-prompt').value = `关于“${promptExcerpt}”，需要记住什么？`;
   $('#review-card-answer').value = selected.quote;
   $('#review-card-tags').value = '';
   $('#review-card-error').hidden = true;
@@ -3776,6 +3788,15 @@ $('#review-card-form').onsubmit = async event => {
   }
   const submit = $('#save-review-card-submit');
   const tags = $('#review-card-tags').value.split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
+  const sourceLocator = {
+    document_id: payload.document_id,
+    selected_text: payload.quote,
+    source_version: payload.source_version,
+    start: payload.start,
+    end: payload.end,
+    paragraph_id: payload.paragraph_id,
+    page_number: payload.page_number,
+  };
   submit.disabled = true; $('#review-card-error').hidden = true;
   try {
     await api('/api/flashcards', {
@@ -3792,6 +3813,7 @@ $('#review-card-form').onsubmit = async event => {
         start: payload.start,
         end: payload.end,
         paragraph_id: payload.paragraph_id,
+        source_locator: sourceLocator,
       }),
     });
     dialog.close();

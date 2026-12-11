@@ -37,6 +37,7 @@ class Flashcards:
                     source_document_id TEXT NOT NULL,
                     source_title_snapshot TEXT NOT NULL DEFAULT '',
                     source_version INTEGER,
+                    source_locator TEXT,
                     paragraph_id TEXT,
                     start INTEGER,
                     end INTEGER,
@@ -61,6 +62,7 @@ class Flashcards:
             for name, declaration in (
                 ("source_title_snapshot", "TEXT NOT NULL DEFAULT ''"),
                 ("source_version", "INTEGER"),
+                ("source_locator", "TEXT"),
                 ("paragraph_id", "TEXT"), ("start", "INTEGER"), ("end", "INTEGER"),
                 ("tags", "TEXT NOT NULL DEFAULT '[]'"),
                 ("set_id", "TEXT"), ("mastered", "INTEGER NOT NULL DEFAULT 0"),
@@ -125,19 +127,20 @@ class Flashcards:
                 return None
             values = {name: card[name] for name in (
                 "prompt", "answer", "passage", "source_document_id", "source_title",
-                "source_version", "paragraph_id", "start", "end", "tags", "trail_id", "trail_step_id",
+                "source_version", "source_locator", "paragraph_id", "start", "end", "tags", "trail_id", "trail_step_id",
                 "set_id")}
             values.update(fields)
             values = self._validated_card(conn, values)
             now = self._now()
             conn.execute("""UPDATE flashcards SET prompt=?,answer=?,passage=?,source_document_id=?,
                 source_title_snapshot=?,paragraph_id=?,start=?,end=?,tags=?,trail_id=?,trail_step_id=?,
-                source_version=?,set_id=?,
+                source_version=?,source_locator=?,set_id=?,
                 updated_at=? WHERE id=?""", (
                 values["prompt"], values["answer"], values["passage"],
                 values["source_document_id"], values["source_title"], values["paragraph_id"],
                 values["start"], values["end"], json.dumps(values["tags"], ensure_ascii=False),
                 values["trail_id"], values["trail_step_id"], values["source_version"],
+                json.dumps(values["source_locator"], ensure_ascii=False) if values["source_locator"] else None,
                 values["set_id"], now, card_id))
             return self._read(conn, card_id)
 
@@ -274,6 +277,82 @@ class Flashcards:
                              card["trail_title"], card["trail_url"]])
         return output.getvalue()
 
+    @staticmethod
+    def _source_locator(raw, source_id, source_version, paragraph_id, start, end):
+        if raw is None:
+            return None
+        if not isinstance(raw, dict):
+            raise ValueError("来源定位必须为对象")
+        allowed = {"document_id", "selected_text", "source_version", "start", "end",
+                   "paragraph_id", "page_number", "page"}
+        if set(raw) - allowed:
+            raise ValueError("来源定位包含不支持的字段")
+
+        locator_document_id = str(raw.get("document_id") or source_id).strip()
+        if locator_document_id != source_id:
+            raise ValueError("来源定位必须关联来源资料")
+        selected_text = raw.get("selected_text")
+        if not isinstance(selected_text, str) or not selected_text.strip():
+            raise ValueError("来源定位必须包含选中文字")
+        if len(selected_text) > 4000:
+            raise ValueError("选中文字不能超过 4000 个字符")
+
+        page_number = raw.get("page_number")
+        page_alias = raw.get("page")
+        if page_number is not None and page_alias is not None and page_number != page_alias:
+            raise ValueError("来源页码不能冲突")
+        page_number = page_number if page_number is not None else page_alias
+
+        locator_values = {
+            "source_version": raw.get("source_version", source_version),
+            "paragraph_id": raw.get("paragraph_id", paragraph_id),
+            "start": raw.get("start", start),
+            "end": raw.get("end", end),
+        }
+        flat_values = {"source_version": source_version, "paragraph_id": paragraph_id,
+                       "start": start, "end": end}
+        for name, value in locator_values.items():
+            flat_value = flat_values[name]
+            if name in raw and flat_value is not None and value != flat_value:
+                raise ValueError("来源定位与来源位置字段不一致")
+
+        locator_start, locator_end = locator_values["start"], locator_values["end"]
+        if (locator_start is None) != (locator_end is None):
+            raise ValueError("来源定位请同时提供原文起止位置")
+        if locator_start is not None and (
+            isinstance(locator_start, bool) or isinstance(locator_end, bool)
+            or not isinstance(locator_start, int) or not isinstance(locator_end, int)
+            or locator_start < 0 or locator_end < locator_start
+        ):
+            raise ValueError("来源定位字符偏移必须为有效的非负整数")
+
+        locator_paragraph = locator_values["paragraph_id"]
+        if locator_paragraph is not None and (
+            not isinstance(locator_paragraph, str) or not locator_paragraph.strip()
+            or len(locator_paragraph) > 32
+        ):
+            raise ValueError("来源定位段落标识无效")
+        locator_version = locator_values["source_version"]
+        if locator_version is not None and (
+            isinstance(locator_version, bool) or not isinstance(locator_version, int)
+            or locator_version < 1
+        ):
+            raise ValueError("来源定位版本必须为正整数")
+        if page_number is not None and (
+            isinstance(page_number, bool) or not isinstance(page_number, int) or page_number < 1
+        ):
+            raise ValueError("来源定位页码必须为正整数")
+
+        return {
+            "document_id": source_id,
+            "selected_text": selected_text,
+            "source_version": locator_version,
+            "start": locator_start,
+            "end": locator_end,
+            "paragraph_id": locator_paragraph,
+            "page_number": page_number,
+        }
+
     def _validated_card(self, conn, card):
         values = {name: (card.get(name) or "").strip() for name in ("prompt", "answer", "passage")}
         if any(not value for value in values.values()):
@@ -324,18 +403,27 @@ class Flashcards:
         if source_version is not None:
             if isinstance(source_version, bool) or not isinstance(source_version, int) or source_version < 1:
                 raise ValueError("来源版本必须为正整数")
+        source_locator = self._source_locator(
+            card.get("source_locator"), source_id, source_version, paragraph_id, start, end)
+        if source_locator:
+            source_version = source_locator["source_version"]
+            paragraph_id = source_locator["paragraph_id"]
+            start = source_locator["start"]
+            end = source_locator["end"]
         return {**values, "source_document_id": source_id, "source_title": source_title,
                 "source_version": source_version, "paragraph_id": paragraph_id, "start": start, "end": end, "tags": tags,
-                "trail_id": trail_id, "trail_step_id": step_id, "set_id": set_id}
+                "source_locator": source_locator, "trail_id": trail_id, "trail_step_id": step_id, "set_id": set_id}
 
     def _insert(self, conn, values, now):
         card_id = uuid.uuid4().hex
         conn.execute("""INSERT INTO flashcards
             (id,prompt,answer,passage,source_document_id,source_title_snapshot,source_version,
-             paragraph_id,start,end,tags,trail_id,trail_step_id,created_at,updated_at,due_at,set_id)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+             source_locator,paragraph_id,start,end,tags,trail_id,trail_step_id,created_at,updated_at,due_at,set_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
             card_id, values["prompt"], values["answer"], values["passage"],
-            values["source_document_id"], values["source_title"], values["source_version"], values["paragraph_id"],
+            values["source_document_id"], values["source_title"], values["source_version"],
+            json.dumps(values["source_locator"], ensure_ascii=False) if values["source_locator"] else None,
+            values["paragraph_id"],
             values["start"], values["end"], json.dumps(values["tags"], ensure_ascii=False),
             values["trail_id"], values["trail_step_id"],
             now, now, now, values["set_id"]))
@@ -358,10 +446,14 @@ class Flashcards:
             source_params["paragraph_id"] = card["paragraph_id"]
         if card.get("start") is not None:
             source_params.update({"start": card["start"], "end": card["end"]})
+        if card.get("source_locator") and card["source_locator"].get("page_number") is not None:
+            source_params["page_number"] = card["source_locator"]["page_number"]
         source_query = urlencode(source_params)
         card["source_url"] = f"/?{source_query}"
         card["source_title"] = card["source_title"] or "来源资料暂不可用"
         card["tags"] = json.loads(card.get("tags") or "[]")
+        card["source_locator"] = (json.loads(card["source_locator"])
+                                  if card.get("source_locator") else None)
         card["mastered"] = bool(card.get("mastered"))
         card["needs_review"] = not card["mastered"]
         card["source_position"] = ({"paragraph_id": card["paragraph_id"],
