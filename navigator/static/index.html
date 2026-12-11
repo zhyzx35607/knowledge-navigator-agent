@@ -28,6 +28,12 @@
     <section class="intro"><div class="eyebrow">个人研究工作台</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section id="reading-history-section" class="reading-history-section" aria-labelledby="reading-history-title">
       <div class="result-heading"><h2 id="reading-history-title">最近阅读</h2><span id="reading-history-count" class="muted compact"></span></div>
+      <div class="reading-export-controls" aria-label="筛选并导出阅读记录">
+        <label>开始日期<input id="reading-export-from-date" type="date"></label>
+        <label>结束日期<input id="reading-export-to-date" type="date"></label>
+        <label>来源<select id="reading-export-source-filter"><option value="">全部来源</option></select></label>
+        <a id="reading-export-download" class="entry-button" href="/api/reading-export.md" download>导出 Markdown</a>
+      </div>
       <p id="reading-history-error" class="error" role="alert" hidden></p>
       <div id="recent-reading-list" class="reading-history-list" aria-live="polite"></div>
     </section>

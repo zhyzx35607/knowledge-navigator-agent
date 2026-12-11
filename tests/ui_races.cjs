@@ -45,9 +45,11 @@ function harness() {
     getComputedStyle: () => ({ lineHeight: '20px' }),
     fetch: (url, options = {}) => {
       if (url === '/api/research') return Promise.resolve({ ok: true, status: 200, json: async () => [] });
-      if (url === '/api/reading-history' || /^\/api\/reading-history\/[^/]+\/open$/.test(url)) {
+      if (url === '/api/reading-history' || url.startsWith('/api/reading-history?') ||
+          url === '/api/reading-export/sources' || /^\/api\/reading-history\/[^/]+\/open$/.test(url)) {
         requests.set(url, options);
-        const data = url === '/api/reading-history' ? [] : {};
+        const data = url === '/api/reading-export/sources' || url === '/api/reading-history' ||
+          url.startsWith('/api/reading-history?') ? [] : {};
         return Promise.resolve({ ok: true, status: 200, json: async () => data });
       }
       requests.set(url, options);

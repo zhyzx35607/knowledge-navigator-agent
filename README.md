@@ -9,6 +9,7 @@
 - 导入 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料，按知识集合和项目入口限定检索范围，并以 BM25 与实体共现图谱查找相关内容。
 - 从阅读器跨资料查找选中的词句，查看精确原文和可选关键词结果，在来源之间跳转后返回原位置继续阅读。
 - 阅读长文时自动保存段落位置，可标记已读或加入稍后阅读；来源列表显示阅读百分比和最近位置，并可筛选未读资料。
+- 按最近阅读日期和资料来源筛选记录，并导出包含资料标题、可点击来源链接、阅读进度及个人笔记的 Markdown 学习记录。
 - 收藏常用资料来源，在个人收藏页搜索、移除并直接回到原来源继续阅读；收藏仅保存来源标识，不会复制资料正文。
 - 从已保存资料中多选来源建立对照表，自定义结论、数据、优点、风险等维度；单元格可写自己的摘要或引用高亮摘录，并保留回到原资料位置的链接。
 - 阅读来源时可选中原文创建问题、答案和标签；卡片保留来源标题、链接及字符位置，可在复习时回到原文核对。
@@ -132,6 +133,12 @@ npm install --prefix .tmp/reading-history-browser playwright-core
 PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-history-browser/browsers node .tmp/reading-history-browser/node_modules/playwright-core/cli.js install chromium
 PLAYWRIGHT_MODULE=./.tmp/reading-history-browser/node_modules/playwright-core PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-history-browser/browsers node scripts/smoke-reading-history-browser.cjs
 ```
+
+## 导出阅读学习记录
+
+先打开资料阅读，使它出现在首页“最近阅读”中。可选填开始日期和结束日期，按最后阅读日期筛选，日期范围包含首尾两天；来源下拉框可保留“全部来源”，也可选一份资料。日期留空表示不限制该端。点击“导出 Markdown”后，浏览器会下载符合当前筛选条件的学习记录文件。
+
+每条记录包含资料标题、可点击的资料链接、阅读进度和该资料关联的个人笔记。阅读进度依据已读段落计算，保存的阅读位置也会显示在记录中；点击资料链接可回到来源阅读器继续阅读。没有符合筛选条件的记录时，下载文件会说明当前无匹配记录。
 
 ## 收藏常用资料来源
 

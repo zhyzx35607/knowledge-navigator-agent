@@ -476,6 +476,10 @@ main { justify-self: center; margin: 0; }
 .source-comparison-excerpt-picker { display: block; width: 100%; margin-top: 8px; border: 1px solid #cdd8ca; border-radius: 7px; padding: 7px 8px; background: white; color: var(--ink); font-size: 11px; }
 .reading-history-section { margin: 0 0 24px; }
 .reading-history-section .result-heading { margin-top: 0; }
+.reading-export-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; margin: 10px 0; }
+.reading-export-controls label { display: grid; gap: 4px; color: var(--muted); font-size: 11px; }
+.reading-export-controls input, .reading-export-controls select { min-height: 31px; border: 1px solid #cdd8ca; border-radius: 6px; padding: 5px 7px; background: white; color: var(--ink); font-size: 11px; }
+.reading-export-controls a { margin: 0; }
 .reading-history-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; margin-top: 13px; }
 .reading-history-card { min-width: 0; padding: 14px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .reading-history-heading { display: flex; align-items: flex-start; gap: 10px; }

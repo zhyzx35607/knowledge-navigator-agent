@@ -19,6 +19,8 @@ let readingProgressByDocument = new Map();
 let queueItems = [];
 let readingHistoryItems = [];
 let readingHistoryRevision = 0;
+let readingExportSources = [];
+let readingExportSourcesRevision = 0;
 let crossSourceLookupState = { origin: null, revision: 0 };
 let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
@@ -466,6 +468,7 @@ window.addEventListener('reading-progress-updated', event => {
 function renderReadingHistory() {
   const list = $('#recent-reading-list');
   if (!list) return;
+  renderReadingExportSources();
   list.replaceChildren();
   $('#reading-history-count').textContent = readingHistoryItems.length
     ? `${readingHistoryItems.length} 篇` : '';
@@ -497,10 +500,59 @@ function renderReadingHistory() {
   }
 }
 
+function renderReadingExportSources() {
+  const select = $('#reading-export-source-filter');
+  const selectedDocumentId = select.value;
+  select.replaceChildren(new Option('全部来源', ''));
+  for (const item of readingExportSources) {
+    const option = new Option(item.title || item.document_id, item.document_id);
+    select.add(option);
+  }
+  if (readingExportSources.some(item => item.document_id === selectedDocumentId)) {
+    select.value = selectedDocumentId;
+  }
+  updateReadingExportLink();
+}
+
+async function loadReadingExportSources() {
+  const revision = ++readingExportSourcesRevision;
+  try {
+    const sources = await api('/api/reading-export/sources');
+    if (revision !== readingExportSourcesRevision) return;
+    readingExportSources = sources;
+    renderReadingExportSources();
+  } catch (error) {
+    if (revision === readingExportSourcesRevision) showError(error, '#reading-history-error');
+  }
+}
+
+function localDateBoundary(value, addDays = 0) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day + addDays).toISOString();
+}
+
+function updateReadingExportLink() {
+  const params = new URLSearchParams();
+  const fromDate = $('#reading-export-from-date').value;
+  const toDate = $('#reading-export-to-date').value;
+  const documentId = $('#reading-export-source-filter').value;
+  if (fromDate) {
+    params.set('from_date', fromDate);
+    params.set('from_at', localDateBoundary(fromDate));
+  }
+  if (toDate) {
+    params.set('to_date', toDate);
+    params.set('before_at', localDateBoundary(toDate, 1));
+  }
+  if (documentId) params.set('document_id', documentId);
+  const query = params.toString();
+  $('#reading-export-download').href = `/api/reading-export.md${query ? `?${query}` : ''}`;
+}
+
 async function loadReadingHistory() {
   const revision = ++readingHistoryRevision;
   try {
-    const items = await api('/api/reading-history');
+    const items = await api('/api/reading-history?limit=100');
     if (revision !== readingHistoryRevision) return;
     readingHistoryItems = items;
     renderReadingHistory();
@@ -515,6 +567,7 @@ async function removeReadingHistoryItem(documentId, button) {
   try {
     await api(`/api/reading-history/${encodeURIComponent(documentId)}`, { method: 'DELETE' });
     await loadReadingHistory();
+    await loadReadingExportSources();
   } catch (error) {
     showError(error, '#reading-history-error');
   } finally {
@@ -1809,6 +1862,9 @@ $('#manage-collections').onclick = () => { $('#collection-error').hidden = true;
 $('#close-collections').onclick = () => $('#collections-dialog').close();
 $('#collection-filter').onchange = () => { selectedDocs.clear(); visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); };
 $('#reading-progress-filter').onchange = renderLibrary;
+$('#reading-export-from-date').onchange = updateReadingExportLink;
+$('#reading-export-to-date').onchange = updateReadingExportLink;
+$('#reading-export-source-filter').onchange = updateReadingExportLink;
 $('#import-files').onclick = $('#choose-files').onclick = () => $('#file-input').click();
 $('#import-directory').onclick = () => $('#directory-input').click();
 $('#directory-input').onchange = event => {
@@ -2874,7 +2930,7 @@ async function initialize() {
     const health = await api('/api/health'); $('#health').textContent = '本地索引已就绪';
     if (!health.model_configured) $('#mode option[value=model]').textContent = '智能体检索 · 尚未配置服务';
     if (!health.embedding_configured) $('#retrieval-method option[value=hybrid]').textContent = '混合检索 · 未配置向量时仅 BM25';
-    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections(), loadSourceComparisonList(), loadReadingHistory()]);
+    await Promise.all([loadLibrary(true), loadHistory(), loadTrails(), loadQuoteBoards(), loadEvidenceCollections(), loadSourceComparisonList(), loadReadingHistory(), loadReadingExportSources()]);
     await loadFlashcards();
     const parameters = new URLSearchParams(location.search || '');
     const trailId = parameters.get('trail_id'), stepId = parameters.get('step_id');
@@ -3349,6 +3405,7 @@ async function openDocumentReader(documentId, evidence = null) {
       api(`/api/reading-progress/${encodeURIComponent(documentId)}`),
     ]);
     await loadReadingHistory();
+    loadReadingExportSources();
     const version = Number.isInteger(evidence?.version) ? evidence.version : versions[0]?.version;
     if (!Number.isInteger(version)) throw new Error('没有可阅读的原文版本。');
     const source = await api(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(version)}`);
