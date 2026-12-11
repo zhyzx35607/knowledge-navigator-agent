@@ -13,6 +13,8 @@ let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
 let quoteBoards = [], activeQuoteBoardId = null, quoteBoardRevision = 0, quoteToSave = null, quoteSaveButton = null;
 let evidenceCollections = [], activeEvidenceCollectionId = null, evidenceCollectionRevision = 0, excerptToSave = null;
 let readingNotes = [], readingNotesRevision = 0, readingNotesSearchTimer = null;
+let readingGlossaryEntries = [], readingGlossaryRevision = 0, readingGlossarySearchTimer = null;
+let readingGlossaryDraftSource = null, readingGlossaryDraftTitle = '', editingReadingGlossary = null;
 const readingNoteSources = new Map();
 const selectedSummaryNoteIds = new Set();
 let readingSummaries = [], activeReadingSummary = null;
@@ -1940,8 +1942,8 @@ function setScreen(name) {
   const favorites = name === 'source-favorites';
   const comparisons = name === 'source-comparisons';
   const boards = name === 'quote-boards', evidence = name === 'evidence-collections', notes = name === 'reading-notes';
-  const summaries = name === 'reading-summaries';
-  const secondary = queue || favorites || comparisons || reading || cards || boards || evidence || notes || summaries;
+  const summaries = name === 'reading-summaries', glossary = name === 'reading-glossary';
+  const secondary = queue || favorites || comparisons || reading || cards || boards || evidence || notes || summaries || glossary;
   const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
@@ -1960,6 +1962,7 @@ function setScreen(name) {
   $('#quote-boards-screen').hidden = !boards;
   $('#evidence-collections-screen').hidden = !evidence;
   $('#reading-notes-screen').hidden = !notes;
+  $('#reading-glossary-screen').hidden = !glossary;
   $('#reading-summaries-panel').hidden = !summaries;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
@@ -1971,6 +1974,7 @@ function setScreen(name) {
   if (boards) $('#quote-boards-nav').classList.add('active'); else $('#quote-boards-nav').classList.remove('active');
   if (evidence) $('#evidence-collections-nav').classList.add('active'); else $('#evidence-collections-nav').classList.remove('active');
   if (notes) $('#reading-notes-nav').classList.add('active'); else $('#reading-notes-nav').classList.remove('active');
+  if (glossary) $('#reading-glossary-nav').classList.add('active'); else $('#reading-glossary-nav').classList.remove('active');
   if (summaries) $('#reading-summaries-nav').classList.add('active'); else $('#reading-summaries-nav').classList.remove('active');
 }
 
@@ -1985,6 +1989,204 @@ function updateReadingNoteSources(items = []) {
   }
   select.replaceChildren(...options);
   select.value = options.some(option => option.value === selected) ? selected : 'all';
+}
+
+function updateReadingGlossarySources(items = []) {
+  const sources = new Map(documents.map(source => [source.id, source.title]));
+  for (const item of items) sources.set(item.document_id, item.document_title || '来源资料');
+  const select = $('#reading-glossary-source'), selected = select.value || 'all';
+  const options = [node('option', '全部资料')];
+  options[0].value = 'all';
+  for (const [id, title] of [...sources].sort((left, right) => left[1].localeCompare(right[1], 'zh-CN'))) {
+    const option = node('option', title);
+    option.value = id;
+    options.push(option);
+  }
+  select.replaceChildren(...options);
+  select.value = options.some(option => option.value === selected) ? selected : 'all';
+}
+
+function renderReadingGlossary(items = readingGlossaryEntries) {
+  const list = $('#reading-glossary-list');
+  list.replaceChildren();
+  $('#reading-glossary-empty').hidden = items.length > 0;
+  for (const item of items) {
+    const card = node('article', '', 'reading-glossary-card');
+    const heading = node('div', '', 'reading-glossary-card-heading');
+    heading.append(
+      node('h2', item.term, 'reading-glossary-term'),
+      node('p', item.document_title || '来源资料', 'reading-glossary-card-source'),
+    );
+    const location = item.location_valid
+      ? `${item.paragraph_id ? `第 ${Number.parseInt(item.paragraph_id.slice(1), 10)} 段` : '原文'}${item.start !== null && item.start !== undefined ? ` · 字符 ${item.start}–${item.end}` : ''}`
+      : '原文位置已失效';
+    const meta = node('p', location, 'reading-glossary-card-location');
+    const actions = node('div', '', 'reading-glossary-card-actions');
+    const locate = node('button', '回到原文', 'entry-button reading-glossary-locate');
+    locate.type = 'button';
+    locate.disabled = !item.location_valid;
+    locate.onclick = () => openReadingGlossarySource(item).catch(error => showError(error, '#reading-glossary-error'));
+    const edit = node('button', '编辑', 'entry-button');
+    edit.type = 'button';
+    edit.onclick = () => openReadingGlossaryEditor(item);
+    actions.append(locate, edit);
+    card.append(
+      heading,
+      node('p', item.explanation, 'reading-glossary-card-explanation'),
+      node('blockquote', item.quote, 'reading-glossary-card-quote'),
+      meta,
+      actions,
+    );
+    list.append(card);
+  }
+}
+
+async function loadReadingGlossary() {
+  const revision = ++readingGlossaryRevision;
+  const params = new URLSearchParams();
+  const query = $('#reading-glossary-search').value.trim();
+  const documentId = $('#reading-glossary-source').value;
+  if (query) params.set('query', query);
+  if (documentId && documentId !== 'all') params.set('document_id', documentId);
+  $('#reading-glossary-error').hidden = true;
+  try {
+    const suffix = params.toString();
+    const items = await api(`/api/reading-glossary${suffix ? `?${suffix}` : ''}`);
+    if (revision !== readingGlossaryRevision) return;
+    readingGlossaryEntries = items;
+    updateReadingGlossarySources(items);
+    renderReadingGlossary(items);
+  } catch (error) {
+    if (revision === readingGlossaryRevision) showError(error, '#reading-glossary-error');
+  }
+}
+
+function openReadingGlossaryEditor(entry) {
+  const dialog = $('#reading-glossary-dialog');
+  editingReadingGlossary = entry || null;
+  if (entry) {
+    readingGlossaryDraftSource = null;
+    readingGlossaryDraftTitle = '';
+  }
+  const isEditing = Boolean(entry);
+  $('#reading-glossary-dialog-title').textContent = isEditing ? '编辑术语' : '新增术语';
+  $('#reading-glossary-term').value = entry?.term || '';
+  $('#reading-glossary-explanation').value = entry?.explanation || '';
+  $('#reading-glossary-quote').textContent = entry?.quote || '';
+  const source = entry
+    ? `${entry.document_title || '来源资料'} · ${entry.location_valid ? (entry.paragraph_id || '原文') : '原文位置已失效'}`
+    : `${readingGlossaryDraftTitle || '来源资料'} · 字符 ${readingGlossaryDraftSource?.start}–${readingGlossaryDraftSource?.end}`;
+  $('#reading-glossary-source-location').textContent = source;
+  $('#reading-glossary-draft').hidden = isEditing;
+  $('#reading-glossary-delete').hidden = !isEditing;
+  $('#reading-glossary-form-error').hidden = true;
+  dialog.showModal();
+  if (!isEditing) $('#reading-glossary-term').focus();
+}
+
+function openReadingGlossaryFromSelection() {
+  const body = $('#reading-body'), selected = selectionIn(body);
+  if (!selected) {
+    $('#reading-status').textContent = '先在原文中选中要加入术语表的词语。';
+    return;
+  }
+  const selection = document.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  const reader = $('#reading-dialog');
+  readingGlossaryDraftSource = {
+    document_id: reader.dataset.documentId,
+    source_version: Number(reader.dataset.version),
+    source_digest: reader.dataset.digest,
+    paragraph_id: range ? paragraphIdAtRangeStart(range) : null,
+    start: selected.start,
+    end: selected.end,
+    quote: selected.quote,
+  };
+  readingGlossaryDraftTitle = $('#reading-title').textContent;
+  openReadingGlossaryEditor(null);
+  $('#reading-glossary-term').value = selected.quote.trim();
+}
+
+async function openReadingGlossarySource(item) {
+  const evidence = {
+    paragraph_id: item.paragraph_id,
+    start: item.start,
+    end: item.end,
+    quote: item.quote,
+  };
+  if (!item.location_updated) evidence.version = item.source_version;
+  await openDocumentReader(item.document_id, evidence);
+}
+
+async function requestReadingGlossaryDraft() {
+  if (!readingGlossaryDraftSource) return;
+  const button = $('#reading-glossary-draft');
+  button.disabled = true;
+  button.textContent = '正在生成…';
+  $('#reading-glossary-form-error').hidden = true;
+  try {
+    const draft = await api('/api/reading-glossary/draft', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...readingGlossaryDraftSource,
+        term: $('#reading-glossary-term').value.trim(),
+      }),
+    });
+    $('#reading-glossary-term').value = draft.term;
+    $('#reading-glossary-explanation').value = draft.explanation;
+    $('#reading-glossary-explanation').focus();
+  } catch (error) {
+    showError(error, '#reading-glossary-form-error');
+  } finally {
+    button.disabled = false;
+    button.textContent = '生成解释初稿';
+  }
+}
+
+async function saveReadingGlossary(event) {
+  event.preventDefault();
+  const button = $('#reading-glossary-save');
+  button.disabled = true;
+  $('#reading-glossary-form-error').hidden = true;
+  try {
+    const value = {
+      term: $('#reading-glossary-term').value.trim(),
+      explanation: $('#reading-glossary-explanation').value.trim(),
+    };
+    if (editingReadingGlossary) {
+      await api(`/api/reading-glossary/${encodeURIComponent(editingReadingGlossary.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(value),
+      });
+    } else {
+      if (!readingGlossaryDraftSource) throw new Error('请从阅读资料中的选区创建术语。');
+      await api('/api/reading-glossary', {
+        method: 'POST',
+        body: JSON.stringify({ ...readingGlossaryDraftSource, ...value }),
+      });
+    }
+    $('#reading-glossary-dialog').close();
+    await loadReadingGlossary();
+  } catch (error) {
+    showError(error, '#reading-glossary-form-error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function deleteReadingGlossaryEntry() {
+  if (!editingReadingGlossary || !await confirmAction(`确定删除“${editingReadingGlossary.term}”吗？`, '删除术语')) return;
+  const button = $('#reading-glossary-delete');
+  button.disabled = true;
+  try {
+    await api(`/api/reading-glossary/${encodeURIComponent(editingReadingGlossary.id)}`, { method: 'DELETE' });
+    $('#reading-glossary-dialog').close();
+    await loadReadingGlossary();
+  } catch (error) {
+    showError(error, '#reading-glossary-form-error');
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderReadingNotes(items = readingNotes) {
@@ -2865,6 +3067,10 @@ $('#reading-notes-nav').onclick = () => {
   setScreen('reading-notes');
   loadReadingNotes();
 };
+$('#reading-glossary-nav').onclick = () => {
+  setScreen('reading-glossary');
+  loadReadingGlossary();
+};
 $('#reading-summaries-nav').onclick = async () => {
   setScreen('reading-summaries');
   $('#reading-summaries-error').hidden = true;
@@ -2877,6 +3083,11 @@ $('#reading-notes-source').onchange = () => loadReadingNotes();
 $('#reading-notes-search').oninput = () => {
   clearTimeout(readingNotesSearchTimer);
   readingNotesSearchTimer = setTimeout(() => loadReadingNotes(), 180);
+};
+$('#reading-glossary-source').onchange = () => loadReadingGlossary();
+$('#reading-glossary-search').oninput = () => {
+  clearTimeout(readingGlossarySearchTimer);
+  readingGlossarySearchTimer = setTimeout(() => loadReadingGlossary(), 180);
 };
 $('#queue-status-filter').onchange = () => loadReadingQueue().catch(error => showError(error, '#queue-error'));
 $('#queue-sort').onchange = () => loadReadingQueue().catch(error => showError(error, '#queue-error'));
@@ -4025,6 +4236,14 @@ $('#save-reading-note').onclick = () => {
     quote: selected.quote,
     title: $('#reading-title').textContent,
   });
+};
+$('#save-reading-glossary').onmousedown = event => event.preventDefault();
+$('#save-reading-glossary').onclick = openReadingGlossaryFromSelection;
+$('#reading-glossary-form').onsubmit = saveReadingGlossary;
+$('#reading-glossary-draft').onclick = requestReadingGlossaryDraft;
+$('#reading-glossary-delete').onclick = deleteReadingGlossaryEntry;
+$('#reading-glossary-dialog-close').onclick = $('#reading-glossary-cancel').onclick = () => {
+  $('#reading-glossary-dialog').close();
 };
 $('#reading-note-form').onsubmit = async event => {
   event.preventDefault();

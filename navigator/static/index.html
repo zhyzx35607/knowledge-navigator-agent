@@ -24,7 +24,7 @@
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="source-comparisons-nav" class="nav-button" type="button">来源对照</button><button id="source-favorites-nav" class="nav-button" type="button">个人收藏</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="evidence-collections-nav" class="nav-button" type="button">主题笔记</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button><button id="reading-summaries-nav" class="nav-button" type="button">学习摘要</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="source-comparisons-nav" class="nav-button" type="button">来源对照</button><button id="source-favorites-nav" class="nav-button" type="button">个人收藏</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="reading-glossary-nav" class="nav-button" type="button">阅读术语</button><button id="evidence-collections-nav" class="nav-button" type="button">主题笔记</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button><button id="reading-summaries-nav" class="nav-button" type="button">学习摘要</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">个人研究工作台</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section id="reading-history-section" class="reading-history-section" aria-labelledby="reading-history-title">
       <div class="result-heading"><h2 id="reading-history-title">最近阅读</h2><span id="reading-history-count" class="muted compact"></span></div>
@@ -122,6 +122,14 @@
       <div class="reading-summary-create"><label for="reading-summary-title">学习主题</label><input id="reading-summary-title" type="text" maxlength="160" placeholder="例如：有效的复盘方法"><button id="create-reading-summary" class="primary" type="button">整理为学习摘要</button><span id="reading-summary-selection-count" class="muted compact">选择要整理的笔记</span></div>
       <div id="reading-notes-list" aria-live="polite"></div>
     </section>
+    <section id="reading-glossary-screen" hidden aria-labelledby="reading-glossary-title">
+      <div class="result-heading"><div><div class="eyebrow">个人阅读记录</div><h1 id="reading-glossary-title">阅读术语表</h1></div></div>
+      <p class="muted">保存阅读时遇到的术语、自己的解释和原文位置。点“回到原文”可核对上下文。</p>
+      <p id="reading-glossary-error" class="error" role="alert" hidden></p>
+      <div class="reading-glossary-filters"><label for="reading-glossary-source">资料</label><select id="reading-glossary-source"><option value="all">全部资料</option></select><label for="reading-glossary-search">搜索</label><input id="reading-glossary-search" type="search" placeholder="搜索术语、解释或原文" autocomplete="off"></div>
+      <div id="reading-glossary-list" class="reading-glossary-list" aria-live="polite"></div>
+      <p id="reading-glossary-empty" class="muted" hidden>还没有阅读术语。阅读资料时选中术语即可添加。</p>
+    </section>
     <section id="reading-summaries-panel" hidden aria-labelledby="reading-summaries-title">
       <div class="result-heading"><div><div class="eyebrow">按主题整理阅读笔记</div><h1 id="reading-summaries-title">学习摘要</h1></div><button id="reading-summary-download" class="entry-button" type="button" disabled>下载 Markdown</button></div>
       <p class="muted summary-intro">摘要保留每条笔记的原文和来源链接。可继续编辑正文，保存后下载为 Markdown 分享。</p>
@@ -195,7 +203,7 @@
     <div id="reading-layout" class="reading-layout">
       <section class="reading-main" aria-label="资料原文">
         <div id="reading-body" class="reading-body" tabindex="0"></div>
-        <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料、保存到主题笔记、制作复习卡、生成小测验或写读书笔记。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="entry-button" type="button">保存为重点</button><button id="create-review-card" class="entry-button" type="button">制作复习卡</button><button id="create-reading-quiz" class="entry-button" type="button">生成小测验</button><button id="save-reading-note" class="primary" type="button">写读书笔记</button></div></div>
+        <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料、保存到主题笔记、制作复习卡、生成小测验、写读书笔记或加入术语表。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="entry-button" type="button">保存为重点</button><button id="create-review-card" class="entry-button" type="button">制作复习卡</button><button id="create-reading-quiz" class="entry-button" type="button">生成小测验</button><button id="save-reading-note" class="primary" type="button">写读书笔记</button><button id="save-reading-glossary" class="entry-button" type="button">加入阅读术语</button></div></div>
         <section id="reading-highlights" class="reading-highlights" aria-label="本资料已保存的主题摘录"></section>
       </section>
       <aside id="cross-source-panel" class="cross-source-panel" aria-label="跨资料查找" hidden>
@@ -215,6 +223,18 @@
         <div id="cross-source-results" class="cross-source-results" aria-live="polite"></div>
       </aside>
     </div>
+  </dialog>
+  <dialog id="reading-glossary-dialog" aria-labelledby="reading-glossary-dialog-title">
+    <form id="reading-glossary-form">
+      <div class="dialog-heading"><div><div class="eyebrow">个人阅读术语</div><h2 id="reading-glossary-dialog-title">新增术语</h2></div><button id="reading-glossary-dialog-close" class="icon-button" type="button" aria-label="关闭术语编辑器">×</button></div>
+      <label for="reading-glossary-term">术语</label><input id="reading-glossary-term" type="text" maxlength="120" required>
+      <div class="reading-glossary-explanation-heading"><label for="reading-glossary-explanation">我的解释</label><button id="reading-glossary-draft" class="entry-button" type="button">生成解释初稿</button></div>
+      <textarea id="reading-glossary-explanation" rows="6" maxlength="6000" required placeholder="写下你对这个术语的理解；模型初稿也可以在这里修改"></textarea>
+      <label for="reading-glossary-quote">原文片段</label><blockquote id="reading-glossary-quote" class="reading-glossary-quote"></blockquote>
+      <p id="reading-glossary-source-location" class="muted compact"></p>
+      <p id="reading-glossary-form-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="reading-glossary-delete" type="button" class="danger" hidden>删除术语</button><span></span><div><button id="reading-glossary-cancel" type="button" class="entry-button">取消</button><button id="reading-glossary-save" type="submit" class="primary">保存术语</button></div></div>
+    </form>
   </dialog>
   <dialog id="reading-quiz-dialog" aria-labelledby="reading-quiz-dialog-title">
     <section id="reading-quiz-create-panel">

@@ -38,6 +38,7 @@ from knowledge_navigator_agent.reading_queue import (
     create_router as create_reading_queue_router,
 )
 from knowledge_navigator_agent.reading_notes import ReadingNotes, create_router as create_reading_notes_router
+from knowledge_navigator_agent.reading_glossary import ReadingGlossary, create_router as create_reading_glossary_router
 from knowledge_navigator_agent.reading_export import ReadingExport, create_router as create_reading_export_router
 from knowledge_navigator_agent.reading_summary import (
     ReadingSummaries,
@@ -264,6 +265,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     reading_queue = ReadingQueue(store)
     reading_history = ReadingHistory(store)
     reading_notes = ReadingNotes(store)
+    reading_glossary = ReadingGlossary(store)
     reading_export = ReadingExport(store, reading_notes)
     reading_summaries = ReadingSummaries(store, reading_notes)
     reading_quizzes = QuizService(store)
@@ -287,6 +289,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         reading_queue.initialize()
         reading_history.initialize()
         reading_notes.initialize()
+        reading_glossary.initialize()
         reading_summaries.initialize()
         reading_quizzes.initialize()
         concept_maps.initialize()
@@ -305,6 +308,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.state.reading_queue = reading_queue
     app.state.reading_history = reading_history
     app.state.reading_notes = reading_notes
+    app.state.reading_glossary = reading_glossary
     app.state.reading_export = reading_export
     app.state.reading_summaries = reading_summaries
     app.state.reading_quizzes = reading_quizzes
@@ -317,6 +321,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.include_router(create_reading_queue_router(reading_queue, store))
     app.include_router(create_reading_history_router(reading_history))
     app.include_router(create_reading_notes_router(reading_notes))
+    app.include_router(create_reading_glossary_router(reading_glossary, model))
     app.include_router(create_reading_export_router(reading_export))
     app.include_router(create_reading_summary_router(reading_summaries))
     app.include_router(create_reading_quiz_router(reading_quizzes))

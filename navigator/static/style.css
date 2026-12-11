@@ -371,6 +371,31 @@ main { justify-self: center; margin: 0; }
 .reading-note-actions .entry-button, .reading-note-actions .danger { margin: 0; padding: 7px 10px; }
 .reading-note-invalid { margin: 8px 0 0; color: #956528; font-size: 11px; line-height: 1.6; }
 .reading-notes-empty { padding: 17px; border: 1px dashed #cdd8ca; border-radius: 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+#reading-glossary-screen { margin-top: 34px; }
+#reading-glossary-screen .result-heading { margin-top: 0; }
+#reading-glossary-screen h1 { margin: 8px 0; font-size: 34px; letter-spacing: -1px; }
+.reading-glossary-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+.reading-glossary-filters label { color: var(--muted); font-size: 11px; }
+.reading-glossary-filters select, .reading-glossary-filters input { min-width: 150px; border: 1px solid #cdd8ca; border-radius: 7px; padding: 8px 9px; background: white; color: var(--ink); font-size: 12px; }
+.reading-glossary-filters input { flex: 1; }
+.reading-glossary-list { display: grid; gap: 10px; }
+.reading-glossary-card { min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 11px; background: white; }
+.reading-glossary-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.reading-glossary-term { margin: 0; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.reading-glossary-card-source, .reading-glossary-card-location { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.reading-glossary-card-explanation { margin: 10px 0; font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reading-glossary-card-quote, .reading-glossary-quote { margin: 8px 0; padding: 9px 11px; border-left: 2px solid #99b59b; background: #f7faf5; color: #566960; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reading-glossary-card-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.reading-glossary-card-actions .entry-button { margin: 0; padding: 7px 10px; }
+#reading-glossary-dialog { width: min(560px, 92vw); }
+#reading-glossary-form { display: grid; gap: 8px; }
+#reading-glossary-form > label, .reading-glossary-explanation-heading label { color: var(--muted); font-size: 11px; }
+#reading-glossary-form input, #reading-glossary-form textarea { width: 100%; border: 1px solid #cdd8ca; border-radius: 7px; padding: 9px; background: #fcfdf9; color: var(--ink); font-size: 13px; }
+#reading-glossary-form textarea { resize: vertical; line-height: 1.7; }
+.reading-glossary-explanation-heading { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+.reading-glossary-explanation-heading .entry-button { margin: 0; padding: 7px 9px; }
+#reading-glossary-form .dialog-actions { justify-content: space-between; }
+#reading-glossary-form .dialog-actions > div { display: flex; gap: 7px; }
 .reading-summary-create { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #f7faf5; }
 .reading-summary-create label { color: var(--muted); font-size: 11px; }
 .reading-summary-create input { min-width: 180px; flex: 1; border: 1px solid #cdd8ca; border-radius: 7px; padding: 8px 9px; background: white; color: var(--ink); font-size: 12px; }
@@ -408,6 +433,11 @@ main { justify-self: center; margin: 0; }
   #reading-notes-screen .evidence-source-filter { align-items: stretch; flex-direction: column; }
   #reading-notes-screen .evidence-source-filter select,
   #reading-notes-screen .evidence-source-filter input { width: 100%; }
+  #reading-glossary-screen .result-heading { align-items: flex-start; }
+  .reading-glossary-filters { align-items: stretch; flex-direction: column; }
+  .reading-glossary-filters select, .reading-glossary-filters input { width: 100%; }
+  .reading-glossary-card-heading { flex-direction: column; gap: 3px; }
+  .reading-glossary-card-actions { justify-content: flex-start; }
   .reading-note-heading { flex-direction: column; }
   .reading-note-actions { justify-content: flex-start; }
   .reading-summary-create { align-items: stretch; flex-direction: column; }
