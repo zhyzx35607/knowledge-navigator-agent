@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 .tmp/
 /.tmp-reading-history-smoke-*/
+/.tmp-reading-glossary-smoke-*/
 *.egg-info/
 .env
 data/

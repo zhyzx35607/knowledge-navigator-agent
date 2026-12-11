@@ -2072,7 +2072,7 @@ function openReadingGlossaryEditor(entry) {
   $('#reading-glossary-dialog-title').textContent = isEditing ? '编辑术语' : '新增术语';
   $('#reading-glossary-term').value = entry?.term || '';
   $('#reading-glossary-explanation').value = entry?.explanation || '';
-  $('#reading-glossary-quote').textContent = entry?.quote || '';
+  $('#reading-glossary-quote').textContent = entry?.quote || readingGlossaryDraftSource?.quote || '';
   const source = entry
     ? `${entry.document_title || '来源资料'} · ${entry.location_valid ? (entry.paragraph_id || '原文') : '原文位置已失效'}`
     : `${readingGlossaryDraftTitle || '来源资料'} · 字符 ${readingGlossaryDraftSource?.start}–${readingGlossaryDraftSource?.end}`;

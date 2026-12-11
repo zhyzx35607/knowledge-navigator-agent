@@ -51,17 +51,28 @@ async function startApp(database, port) {
   throw new Error(`等待知径应用健康检查超时：${child.smokeLogs()}`);
 }
 
+function childExited(child) {
+  return child.exitCode !== null || child.signalCode !== null;
+}
+
+async function waitForChildExit(child, timeoutMs) {
+  if (childExited(child)) return true;
+  let timeout;
+  const exited = new Promise(resolve => child.once("exit", () => resolve(true)));
+  const timedOut = new Promise(resolve => { timeout = setTimeout(() => resolve(false), timeoutMs); });
+  const result = await Promise.race([exited, timedOut]);
+  clearTimeout(timeout);
+  return result || childExited(child);
+}
+
 async function stopApp(child) {
-  if (!child || child.exitCode !== null) return;
+  if (!child || childExited(child)) return;
+  const gracefulExit = waitForChildExit(child, 10000);
   child.kill("SIGTERM");
-  await Promise.race([
-    new Promise(resolve => child.once("exit", resolve)),
-    new Promise(resolve => setTimeout(resolve, 10000)),
-  ]);
-  if (child.exitCode === null) {
-    child.kill("SIGKILL");
-    await new Promise(resolve => child.once("exit", resolve));
-  }
+  if (await gracefulExit || childExited(child)) return;
+  const forcedExit = waitForChildExit(child, 10000);
+  child.kill("SIGKILL");
+  await forcedExit;
 }
 
 async function responseJson(response, message, status = 200) {
