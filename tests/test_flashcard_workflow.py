@@ -114,7 +114,7 @@ def test_reading_trail_generates_deck_review_persists_and_exports(tmp_path):
         assert _request(base, "/api/flashcards/due")[1]["cards"] == []
 
         markdown = _request(base, "/api/flashcards/export.md")[1]
-        assert "Supporting passage" in markdown
+        assert "原文摘录" in markdown
         assert card["source_url"] in markdown
         assert card["trail_item_url"] in markdown
         csv = _request(base, "/api/flashcards/export.csv")[1]
