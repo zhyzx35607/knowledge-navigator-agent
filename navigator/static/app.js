@@ -1423,7 +1423,7 @@ let evidenceSourceFilter = 'all';
 
 async function loadEvidenceCollections() {
   const revision = ++evidenceCollectionRevision;
-  const result = await api('/api/evidence-collections');
+  const result = await api('/api/highlight-notebooks');
   if (revision !== evidenceCollectionRevision) return evidenceCollections;
   evidenceCollections = result;
   if (!evidenceCollections.some(item => item.id === activeEvidenceCollectionId)) {
@@ -1438,7 +1438,7 @@ function renderEvidenceCollectionList() {
   if (!list) return;
   list.replaceChildren();
   if (!evidenceCollections.length) {
-    list.append(node('p', '还没有主题资料夹。阅读资料时选中文字即可创建。', 'muted compact'));
+    list.append(node('p', '还没有主题笔记。阅读时选中文字并选择“新建主题”，即可开始整理。', 'muted compact'));
     return;
   }
   for (const collection of evidenceCollections) {
@@ -1455,7 +1455,7 @@ async function openEvidenceCollection(id) {
   activeEvidenceCollectionId = id;
   if (changedCollection) evidenceSourceFilter = 'all';
   try {
-    const result = await api(`/api/evidence-collections/${encodeURIComponent(id)}`);
+    const result = await api(`/api/highlight-notebooks/${encodeURIComponent(id)}`);
     if (revision !== evidenceCollectionRevision) return;
     renderEvidenceCollectionList();
     renderEvidenceCollection(result);
@@ -1477,9 +1477,9 @@ function renderEvidenceCollection(collection) {
   const heading = node('div', '', 'quote-board-detail-heading');
   const title = node('h2', collection.name);
   const actions = node('div', '', 'quote-board-actions');
-  const exportLink = node('a', '导出 Markdown 资料包', 'entry-button');
+  const exportLink = node('a', '下载 Markdown 笔记', 'entry-button');
   exportLink.id = 'evidence-collection-export';
-  exportLink.href = `/api/evidence-collections/${encodeURIComponent(collection.id)}/export.md`;
+  exportLink.href = `/api/highlight-notebooks/${encodeURIComponent(collection.id)}/export.md`;
   exportLink.download = '';
   actions.append(exportLink);
   heading.append(title, actions);
@@ -1513,14 +1513,14 @@ function renderEvidenceCollection(collection) {
       card.append(context);
     }
     const edit = node('div', '', 'quote-board-edit');
-    const noteLabel = node('label', '个人理解');
+    const noteLabel = node('label', '我的批注');
     const note = node('textarea'); note.rows = 2; note.maxLength = 4000; note.value = item.note || item.annotation || '';
     const controls = node('div', '', 'quote-board-quote-actions');
-    const save = node('button', '保存备注', 'entry-button'); save.type = 'button';
+    const save = node('button', '保存批注', 'entry-button'); save.type = 'button';
     save.onclick = async () => {
       save.disabled = true;
       try {
-        await api(`/api/evidence-collections/${encodeURIComponent(collection.id)}/excerpts/${encodeURIComponent(item.excerpt_id || item.id)}`, {
+        await api(`/api/highlight-notebooks/${encodeURIComponent(collection.id)}/excerpts/${encodeURIComponent(item.excerpt_id || item.id)}`, {
           method: 'PATCH', body: JSON.stringify({ note: note.value })
         });
         await openEvidenceCollection(collection.id);
@@ -1538,13 +1538,13 @@ function renderEvidenceCollection(collection) {
     return card;
   });
   detail.replaceChildren(heading, ...(visible.length ? cards : [node('p',
-    selectedFilter !== 'all' ? '这个来源下没有摘录。' : '这个资料夹还没有摘录。阅读原文并选中文字即可加入。',
+    selectedFilter !== 'all' ? '这个来源下没有摘录。' : '这个主题还没有摘录。阅读原文并选中文字即可加入。',
     'muted compact')]));
 }
 
 async function moveEvidenceExcerpt(collectionId, item, position) {
   try {
-    await api(`/api/evidence-collections/${encodeURIComponent(collectionId)}/excerpts/${encodeURIComponent(item.excerpt_id || item.id)}`, {
+    await api(`/api/highlight-notebooks/${encodeURIComponent(collectionId)}/excerpts/${encodeURIComponent(item.excerpt_id || item.id)}`, {
       method: 'PATCH', body: JSON.stringify({ position })
     });
     await openEvidenceCollection(collectionId);
@@ -1583,7 +1583,7 @@ function openSaveExcerptDialog(payload) {
   loadEvidenceCollections().then(() => {
     const select = $('#save-excerpt-collection');
     const options = evidenceCollections.map(item => { const option = node('option', item.name); option.value = item.id; return option; });
-    const create = node('option', '＋ 新建资料夹…'); create.value = '__new__'; options.push(create);
+    const create = node('option', '＋ 新建主题…'); create.value = '__new__'; options.push(create);
     select.replaceChildren(...options);
     select.value = evidenceCollections.some(item => item.id === activeEvidenceCollectionId) ? activeEvidenceCollectionId : '__new__';
     $('#save-excerpt-new-collection').hidden = select.value !== '__new__';
@@ -2826,7 +2826,7 @@ $('#evidence-collection-form').onsubmit = async event => {
   event.preventDefault();
   const submit = $('#evidence-collection-form button[type="submit"]'); submit.disabled = true;
   try {
-    const created = await api('/api/evidence-collections', { method: 'POST', body: JSON.stringify({ name: $('#evidence-collection-name-input').value.trim() }) });
+    const created = await api('/api/highlight-notebooks', { method: 'POST', body: JSON.stringify({ name: $('#evidence-collection-name-input').value.trim() }) });
     $('#evidence-collection-dialog').close();
     await loadEvidenceCollections(); setScreen('evidence-collections'); await openEvidenceCollection(created.id);
   } catch (error) { showError(error, '#evidence-collection-form-error'); }
@@ -2843,10 +2843,10 @@ $('#save-excerpt-form').onsubmit = async event => {
   try {
     let collectionId = $('#save-excerpt-collection').value;
     if (collectionId === '__new__') {
-      const created = await api('/api/evidence-collections', { method: 'POST', body: JSON.stringify({ name: $('#save-excerpt-new-collection').value.trim() }) });
+      const created = await api('/api/highlight-notebooks', { method: 'POST', body: JSON.stringify({ name: $('#save-excerpt-new-collection').value.trim() }) });
       collectionId = created.id;
     }
-    const result = await api(`/api/evidence-collections/${encodeURIComponent(collectionId)}/excerpts`, {
+    const result = await api(`/api/highlight-notebooks/${encodeURIComponent(collectionId)}/excerpts`, {
       method: 'POST', body: JSON.stringify({
         document_id: excerptToSave.document_id,
         version: excerptToSave.version,
@@ -2860,8 +2860,9 @@ $('#save-excerpt-form').onsubmit = async event => {
     await loadEvidenceCollections();
     activeEvidenceCollectionId = collectionId;
     $('#save-excerpt-dialog').close();
-    if (result.duplicate) $('#reading-status').textContent = '这段原文已在资料夹中。';
-    else $('#reading-status').textContent = '已收藏到主题资料夹。';
+    if (result.duplicate) $('#reading-status').textContent = '这段原文已在主题笔记中。';
+    else $('#reading-status').textContent = '已保存到主题笔记。';
+    void refreshReaderHighlights();
     if (!$('#evidence-collections-screen').hidden) await openEvidenceCollection(collectionId);
   } catch (error) { showError(error, '#save-excerpt-error'); }
   finally { submit.disabled = false; }
@@ -3161,6 +3162,7 @@ async function addCurrentDocumentToLaterReading() {
 
 function appendReadingParagraphs(body, sourceText, targetParagraphId, highlightRange = null) {
   const parts = sourceText.split(/(\r?\n(?:[ \t]*\r?\n)+)/);
+  const ranges = (Array.isArray(highlightRange) ? highlightRange : [highlightRange]).filter(Boolean);
   let paragraphNumber = 0;
   let characterOffset = 0;
   let target = null;
@@ -3177,15 +3179,31 @@ function appendReadingParagraphs(body, sourceText, targetParagraphId, highlightR
     const paragraph = node('span', '', paragraphId === targetParagraphId ? 'reading-highlight' : '');
     paragraph.dataset.paragraphId = paragraphId;
     const partStart = characterOffset, partEnd = characterOffset + partLength;
-    if (highlightRange && highlightRange.start < partEnd && highlightRange.end > partStart) {
-      const markStart = Math.max(0, highlightRange.start - partStart);
-      const markEnd = Math.min(partLength, highlightRange.end - partStart);
-      const characters = Array.from(part);
-      if (markStart) paragraph.append(document.createTextNode(characters.slice(0, markStart).join('')));
-      const mark = node('mark', characters.slice(markStart, markEnd).join(''), 'reading-highlight');
-      paragraph.append(mark);
-      if (markEnd < partLength) paragraph.append(document.createTextNode(characters.slice(markEnd).join('')));
-      if (!target) target = mark;
+    const characters = Array.from(part);
+    const overlapping = ranges.filter(range => range.start < partEnd && range.end > partStart);
+    if (overlapping.length) {
+      const boundaries = new Set([0, partLength]);
+      for (const range of overlapping) {
+        boundaries.add(Math.max(0, range.start - partStart));
+        boundaries.add(Math.min(partLength, range.end - partStart));
+      }
+      const offsets = [...boundaries].sort((a, b) => a - b);
+      for (let boundary = 0; boundary < offsets.length - 1; boundary += 1) {
+        const segmentStart = offsets[boundary], segmentEnd = offsets[boundary + 1];
+        if (segmentStart === segmentEnd) continue;
+        const absoluteStart = partStart + segmentStart, absoluteEnd = partStart + segmentEnd;
+        const covering = overlapping.filter(range => range.start < absoluteEnd && range.end > absoluteStart);
+        const text = characters.slice(segmentStart, segmentEnd).join('');
+        if (!covering.length) {
+          paragraph.append(document.createTextNode(text));
+          continue;
+        }
+        const active = covering.some(range => range.active);
+        const mark = node('mark', text, `reading-highlight${active ? ' reading-highlight-active' : ''}`);
+        mark.dataset.highlightIds = covering.map(range => range.excerptId).filter(Boolean).join(' ');
+        paragraph.append(mark);
+        if (!target && active) target = mark;
+      }
     } else {
       paragraph.textContent = part;
     }
@@ -3194,6 +3212,79 @@ function appendReadingParagraphs(body, sourceText, targetParagraphId, highlightR
     characterOffset = partEnd;
   }
   return target;
+}
+
+async function loadSourceHighlights(documentId) {
+  const notebooks = await api('/api/highlight-notebooks');
+  const populated = notebooks.filter(notebook => notebook.excerpt_count > 0);
+  const collections = await Promise.all(populated.map(notebook =>
+    api(`/api/highlight-notebooks/${encodeURIComponent(notebook.id)}?source_document_id=${encodeURIComponent(documentId)}`)));
+  return collections.flatMap(collection => (collection.excerpts || []).map(item => ({
+    ...item,
+    notebook_id: collection.id,
+    notebook_name: collection.name,
+  })));
+}
+
+function validReaderHighlightRanges(excerpts, source) {
+  const characters = Array.from(source.body);
+  return excerpts.filter(item => {
+    if (item.version !== source.version || (item.digest && item.digest !== source.digest)) return false;
+    if (!Number.isInteger(item.start) || !Number.isInteger(item.end) || item.start < 0 || item.end <= item.start || item.end > characters.length) return false;
+    return characters.slice(item.start, item.end).join('') === item.quote;
+  }).map(item => ({
+    start: item.start,
+    end: item.end,
+    excerptId: item.excerpt_id || item.id,
+  }));
+}
+
+function renderReaderHighlights(excerpts, validRanges, documentId, loadError = false) {
+  const list = $('#reading-highlights');
+  if (!list) return;
+  const cards = excerpts.map(item => {
+    const excerptId = item.excerpt_id || item.id;
+    const card = node('article', '', 'reading-saved-excerpt');
+    card.append(node('strong', item.notebook_name || '主题笔记', 'reading-saved-excerpt-topic'));
+    card.append(node('blockquote', item.quote, 'reading-saved-excerpt-quote'));
+    if (item.note || item.annotation) card.append(node('p', `我的批注：${item.note || item.annotation}`, 'reading-saved-excerpt-note'));
+    card.append(node('small', `版本 ${item.version} · 字符 ${item.start}–${item.end}`, 'muted compact'));
+    const locate = node('button', '回到原文', 'entry-button');
+    locate.type = 'button';
+    locate.onclick = () => {
+      const range = validRanges.find(value => value.excerptId === excerptId);
+      if (!range) {
+        openDocumentReader(documentId, item);
+        return;
+      }
+      const mark = [...$('#reading-body').querySelectorAll('mark[data-highlight-ids]')]
+        .find(element => element.dataset.highlightIds.split(' ').includes(excerptId));
+      if (mark) {
+        mark.scrollIntoView({ block: 'center' });
+        $('#reading-status').textContent = `已定位到“${item.notebook_name || '主题笔记'}”中的摘录。`;
+      }
+    };
+    card.append(locate);
+    return card;
+  });
+  if (loadError) list.replaceChildren(node('p', '暂时无法载入已保存的主题摘录。', 'muted compact'), ...cards);
+  else list.replaceChildren(node('h3', `本资料的主题摘录（${excerpts.length}）`), ...(cards.length ? cards : [node('p', '此资料还没有已保存摘录。选中文字即可加入主题笔记。', 'muted compact')]));
+}
+
+async function refreshReaderHighlights() {
+  const reader = $('#reading-dialog'), body = $('#reading-body');
+  const documentId = reader.dataset.documentId;
+  if (!documentId || !reader.open) return;
+  const sourceText = body.textContent;
+  const scrollTop = body.scrollTop;
+  const currentParagraph = visibleReadingParagraph()?.dataset.paragraphId || readingProgressState(documentId).currentParagraphId;
+  const excerpts = await loadSourceHighlights(documentId);
+  const source = { body: sourceText, version: Number(reader.dataset.version), digest: reader.dataset.digest };
+  const ranges = validReaderHighlightRanges(excerpts, source);
+  body.replaceChildren();
+  appendReadingParagraphs(body, sourceText, currentParagraph, ranges);
+  body.scrollTop = scrollTop;
+  renderReaderHighlights(excerpts, ranges, documentId);
 }
 
 function scheduleReadingProgressSave() {
