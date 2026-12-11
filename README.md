@@ -80,6 +80,30 @@ python3 scripts/smoke_offline_reading_pack.py
 
 可以导入仓库示例 `examples/reading_notes/community-rainfall.md` 体验完整流程：打开资料并滚动到中间段落，确认进度更新后将资料加入队列；在队列中调整顺序，点“继续阅读”确认回到保存位置，再标记当前段落已读并查看进度变化。
 
+可运行真实浏览器冒烟，脚本会通过浏览器将两份测试资料加入队列、调整顺序，从队列打开来源阅读器并保存位置，再次继续阅读确认恢复，同时检查队列中的阅读进度。以下命令将 Playwright Core、Chromium 和隔离数据库保存在 `$TMPDIR`，不会写入仓库目录。
+
+```bash
+export TMPDIR="${TMPDIR:-/tmp}"
+npm install --prefix "$TMPDIR/reading-queue-browser" playwright-core
+PLAYWRIGHT_BROWSERS_PATH="$TMPDIR/reading-queue-browser/browsers" node "$TMPDIR/reading-queue-browser/node_modules/playwright-core/cli.js" install chromium
+```
+
+在一个终端启动使用独立数据库的应用：
+
+```bash
+export TMPDIR="${TMPDIR:-/tmp}"
+KNOWLEDGE_DB="$TMPDIR/reading-queue-smoke.sqlite3" python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+```
+
+在另一个终端运行浏览器冒烟：
+
+```bash
+export TMPDIR="${TMPDIR:-/tmp}"
+PLAYWRIGHT_MODULE="$TMPDIR/reading-queue-browser/node_modules/playwright-core" PLAYWRIGHT_BROWSERS_PATH="$TMPDIR/reading-queue-browser/browsers" BASE_URL=http://127.0.0.1:8792 node scripts/smoke-reading-queue-browser.cjs
+```
+
+浏览器冒烟会操作真实阅读器，不需要模型服务。
+
 首页的“最近阅读”会按最近打开时间列出资料，并显示最后阅读时间和保存位置。点击“继续阅读”可直接打开对应来源并定位到上次阅读段落；不再需要的条目可从最近阅读中移除，移除记录不会删除资料。打开任意资料并滚动一段距离后返回首页，即可看到它出现在列表顶部；重启应用后，最近阅读记录和继续位置仍会保存在本机数据库中。阅读队列用于安排之后要读的资料，最近阅读用于找回已经打开过的资料，两者可以分别使用。
 
 真实浏览器冒烟会导入上述示例，检查打开、滚动、保存进度、重新打开后的定位恢复，以及来源搜索、下载和术语表入口。先安装 Playwright Core 和 Chromium，文件保存在仓库的 `.tmp/` 目录：

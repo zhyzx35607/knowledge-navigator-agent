@@ -174,9 +174,21 @@ async function run(baseUrl) {
       document.querySelector("#reading-dialog")?.dataset.documentId === expected.id
       && document.querySelector("#reading-status")?.innerText.includes(`已恢复到 ${expected.paragraphId}`),
     { id: secondId, paragraphId: "p0002" });
+
+    await page.locator("#reading-close").click();
+    await reader.waitFor({ state: "hidden" });
+    const sourceLink = page.locator(`#queue-list [data-document-id="${secondId}"] .queue-source-link`);
+    const sourceNavigation = page.waitForNavigation({ waitUntil: "domcontentloaded" });
+    await sourceLink.click();
+    await sourceNavigation;
+    await reader.waitFor({ state: "visible" });
+    await page.waitForFunction(id => document.querySelector("#reading-dialog")?.dataset.documentId === id, secondId);
+    await page.waitForFunction(title => document.querySelector("#reading-title")?.innerText === title, titles[1]);
+    const sourceTitle = await page.locator("#reading-title").innerText();
+    requireValue(sourceTitle === titles[1], `“查看原资料”没有打开同一份资料，实际标题为“${sourceTitle}”。`);
     requireValue(pageErrors.length === 0, `浏览器运行时错误：${pageErrors.join("；")}`);
 
-    process.stdout.write(`阅读队列浏览器冒烟通过：两份资料已加入，顺序可调整；《${titles[1]}》从队列打开后保存并恢复到 p0002，队列展示其阅读进度。\n`);
+    process.stdout.write(`阅读队列浏览器冒烟通过：两份资料已加入，顺序可调整；《${titles[1]}》从队列打开后保存并恢复到 p0002，队列展示其阅读进度，“查看原资料”也打开了同一份资料。\n`);
   } catch (error) {
     runError = error;
     throw error;

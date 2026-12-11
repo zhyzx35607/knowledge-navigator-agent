@@ -574,7 +574,7 @@ function renderQueueItems(items = queueItems) {
     const open = node('button', '继续阅读', 'entry-button');
     open.type = 'button'; open.onclick = () => continueQueueItem(item, open);
     const sourceLink = node('a', '查看原资料', 'queue-source-link');
-    sourceLink.href = `/?document_id=${encodeURIComponent(item.document_id)}`;
+    sourceLink.href = `/?document_id=${encodeURIComponent(item.document_id)}&read=1`;
     const progressPercent = Math.max(0, Math.min(100, Number(item.progress_percent) || 0));
     const progress = node('div', '', 'queue-item-progress');
     const progressLabel = node('span', `阅读进度 ${progressPercent}%`);
