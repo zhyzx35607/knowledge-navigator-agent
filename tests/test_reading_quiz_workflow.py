@@ -51,8 +51,8 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert client.get(source["reader_url"]).status_code == 200
 
         first, second = quiz["questions"]
-        first_correct_index = 0
-        second_correct_index = 0
+        first_correct_index = first["options"].index(first["source"]["quote"])
+        second_correct_index = second["options"].index(second["source"]["quote"])
         second_wrong_index = next(
             index for index in range(len(second["options"])) if index != second_correct_index
         )
@@ -63,7 +63,7 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert answered.status_code == 200, answered.text
         assert answered.json()["correct"] is True
         assert answered.json()["explanation"]
-        assert answered.json()["source"]["quote"] in selection
+        assert answered.json()["source"] == first["source"]
 
         answered = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
@@ -80,10 +80,10 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert result["correct_count"] == 1
         assert len(result["incorrect"]) == 1
         assert result["incorrect"][0]["explanation"]
-        assert result["incorrect"][0]["source"]["quote"] in selection
+        assert result["incorrect"][0]["source"] == second["source"]
 
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200
         assert review.json()["score_percent"] == 50
-        assert review.json()["incorrect"][0]["source"]["reader_url"] == second["source"]["reader_url"]
+        assert review.json()["incorrect"][0]["source"] == second["source"]
 
