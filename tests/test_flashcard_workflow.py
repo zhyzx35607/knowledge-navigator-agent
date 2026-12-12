@@ -29,7 +29,7 @@ def _request(base, path, payload=None, method=None):
         response = error
     with response:
         content = response.read().decode()
-        if "application/json" in response.headers.get("Content-Type", ""):
+        if content and "application/json" in response.headers.get("Content-Type", ""):
             content = json.loads(content)
         return response.status, content
 
@@ -167,7 +167,10 @@ def test_reading_trail_generates_deck_review_persists_and_exports(tmp_path):
         assert restored_location["source_url"] == located_card["source_url"]
         assert _request(base, "/api/flashcards/due")[1]["due_count"] == 0
         assert _request(base, f"/api/documents/{document['id']}", method="DELETE")[0] == 204
-        assert _request(base, restored_location["source_url"])[0] == 404
+        assert _request(base, restored_location["source_url"])[0] == 200
+        assert _request(
+            base, f"/api/documents/{document['id']}/versions/{document['version']}"
+        )[0] == 404
         unavailable_source_card = _request(base, f"/api/flashcards/{located_card['id']}")[1]
         assert unavailable_source_card["answer"] == "问题、解释、例子和出处。"
         assert unavailable_source_card["source_locator"] == source_locator

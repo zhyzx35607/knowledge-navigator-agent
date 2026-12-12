@@ -240,6 +240,33 @@ test('reopening the same reader flushes its visible position before loading save
   assert.equal(body.children.find(child => child.dataset?.paragraphId === 'p0002').scrolledIntoView, true);
 });
 
+test('late highlight refresh cannot replace a newly opened source', async () => {
+  const { context, element, pending } = harness();
+  const reader = element('#reading-dialog'), body = element('#reading-body');
+  reader.open = true;
+  reader.dataset.documentId = 'alpha';
+  reader.dataset.revision = '1';
+  reader.dataset.version = '1';
+  reader.dataset.digest = 'alpha-digest';
+  body.textContent = 'Alpha source';
+
+  const refreshing = vm.runInContext('refreshReaderHighlights()', context);
+  const opening = vm.runInContext("openDocumentReader('beta')", context);
+  await tick();
+  pending.get('/api/documents/beta/versions')([{ version: 1 }]);
+  pending.get('/api/reading-progress/beta')({ document_id: 'beta', current_paragraph_id: null,
+    read_paragraph_ids: [], paragraph_count: 0, progress_percent: 0, updated_at: null });
+  await tick();
+  pending.get('/api/documents/beta/versions/1')({ title: 'Beta source', version: 1, digest: 'beta-digest', body: 'Beta source' });
+  await opening;
+
+  pending.get('/api/highlight-notebooks')([]);
+  await refreshing;
+
+  assert.equal(reader.dataset.documentId, 'beta');
+  assert.equal(body.children.find(child => child.dataset?.paragraphId === 'p0001').textContent, 'Beta source');
+});
+
 test('dropping files opens the import review with every filename', () => {
   const { context, element } = harness();
   const files = [{ name: 'alpha.md', size: 100 }, { name: 'beta.txt', size: 200 }];

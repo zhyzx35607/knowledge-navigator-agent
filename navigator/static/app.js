@@ -3607,11 +3607,18 @@ async function refreshReaderHighlights() {
   const reader = $('#reading-dialog'), body = $('#reading-body');
   const documentId = reader.dataset.documentId;
   if (!documentId || !reader.open) return;
+  const readerRevision = reader.dataset.revision;
+  const highlightRevision = (Number(reader.dataset.highlightRevision) || 0) + 1;
+  reader.dataset.highlightRevision = String(highlightRevision);
   const sourceText = body.textContent;
   const scrollTop = body.scrollTop;
+  const sourceVersion = Number(reader.dataset.version);
+  const sourceDigest = reader.dataset.digest;
   const currentParagraph = visibleReadingParagraph()?.dataset.paragraphId || readingProgressState(documentId).currentParagraphId;
   const excerpts = await loadSourceHighlights(documentId);
-  const source = { body: sourceText, version: Number(reader.dataset.version), digest: reader.dataset.digest };
+  if (!reader.open || reader.dataset.documentId !== documentId || reader.dataset.revision !== readerRevision
+      || Number(reader.dataset.highlightRevision) !== highlightRevision) return;
+  const source = { body: sourceText, version: sourceVersion, digest: sourceDigest };
   const ranges = validReaderHighlightRanges(excerpts, source);
   body.replaceChildren();
   appendReadingParagraphs(body, sourceText, currentParagraph, ranges);
