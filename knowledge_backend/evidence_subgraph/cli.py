@@ -10,13 +10,13 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .database import SQLiteEvidenceStore
-from .models import Edge, EvidenceGraph, Node, Source
+from .models import EvidenceGraph
 from .retrieval import retrieve
 from .synthetic import make_random_case
 
 
 def _record(entity: Any) -> dict[str, Any]:
-    if is_dataclass(entity):
+    if is_dataclass(entity) and not isinstance(entity, type):
         return asdict(entity)
     return {
         key: getattr(entity, key)
@@ -108,14 +108,14 @@ def _run(arguments: argparse.Namespace) -> dict[str, Any]:
     with SQLiteEvidenceStore(arguments.database) as store:
         if arguments.command == "ingest":
             store.ingest_jsonl(arguments.nodes, arguments.edges, arguments.sources)
-            graph = store.load_graph()
+            ingested_graph = store.load_graph()
             return {
                 "status": "ingested",
                 "database": str(arguments.database),
                 "counts": {
-                    "nodes": len(graph.nodes),
-                    "edges": len(graph.edges),
-                    "sources": len(graph.sources),
+                    "nodes": len(ingested_graph.nodes),
+                    "edges": len(ingested_graph.edges),
+                    "sources": len(ingested_graph.sources),
                 },
             }
 

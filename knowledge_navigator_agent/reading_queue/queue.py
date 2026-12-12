@@ -255,7 +255,7 @@ class ReadingQueue:
         result = []
         for row in rows:
             item = dict(row)
-            body = item.pop("document_body")
+            item.pop("document_body")
             ids = paragraph_ids[row["document_id"]]
             progress = progress_by_document[row["document_id"]]
             resume_index = ids.index(row["paragraph_id"]) + 1 if row["paragraph_id"] in ids else 0

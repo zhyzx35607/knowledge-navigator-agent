@@ -18,7 +18,6 @@ def test_golden_evaluation_uses_production_scope_and_skips_unconfigured_dense(mo
 
 def test_golden_100_structure_enforces_hard_category_counts():
     import json
-    from collections import Counter
     from pathlib import Path
     from navigator.evaluate import validate_golden
 
@@ -31,7 +30,6 @@ def test_golden_100_structure_enforces_hard_category_counts():
 
 
 def test_three_way_live_route_skips_without_real_embedding(monkeypatch):
-    import os
     from pathlib import Path
     from navigator.evaluate import run_evaluation
 

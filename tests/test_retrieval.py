@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from navigator.main import create_app
 from navigator.model import ModelClient, ModelConfig
-from navigator.retrieval import EmbeddingClient, EmbeddingConfig, Retriever, RetrievalFailure, cosine
+from navigator.retrieval import EmbeddingClient, EmbeddingConfig, Retriever, cosine
 from navigator.store import Store
 
 

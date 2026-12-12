@@ -12,6 +12,7 @@ from .models import Edge, EvidenceGraph, Node, Source
 
 
 _TOKEN = re.compile(r"\w+|[^\w\s]", re.UNICODE)
+_Payload = dict[str, list[dict[str, object]]]
 HEURISTIC = "greedy multi-source shortest-cost anchor attachment"
 LIMITATIONS = (
     "The greedy sequence of shortest-cost attachments is a heuristic and does not minimize the global Steiner-subgraph cost.",
@@ -113,7 +114,7 @@ def _source_json(source: Source) -> dict[str, object]:
     }
 
 
-def _payload(graph: EvidenceGraph, node_ids: set[str], edge_ids: set[str]) -> dict[str, object]:
+def _payload(graph: EvidenceGraph, node_ids: set[str], edge_ids: set[str]) -> _Payload:
     nodes = [_node_json(graph.nodes[node_id]) for node_id in sorted(node_ids)]
     edges = [_edge_json(graph.edges[edge_id]) for edge_id in sorted(edge_ids)]
     source_ids = {
@@ -130,7 +131,7 @@ def _payload(graph: EvidenceGraph, node_ids: set[str], edge_ids: set[str]) -> di
     return {"nodes": nodes, "edges": edges, "sources": sources}
 
 
-def _token_count(payload: dict[str, object]) -> int:
+def _token_count(payload: _Payload) -> int:
     return sum(
         len(_TOKEN.findall(json.dumps(record, ensure_ascii=False, sort_keys=True,
                                       separators=(",", ":"), allow_nan=False)))
@@ -394,7 +395,11 @@ def retrieve(
     token_count = _token_count(result_payload)
     result_nodes = {node_id: graph.nodes[node_id] for node_id in sorted(selected_nodes)}
     result_edges = {edge_id: graph.edges[edge_id] for edge_id in sorted(selected_edges)}
-    source_ids = {source["id"] for source in result_payload["sources"]}
+    source_ids = {
+        source_id
+        for source in result_payload["sources"]
+        if isinstance((source_id := source.get("id")), str)
+    }
     result_sources = {source_id: graph.sources[source_id] for source_id in sorted(source_ids)}
     return RetrievalResult(
         nodes=result_nodes,

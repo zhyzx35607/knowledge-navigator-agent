@@ -123,7 +123,10 @@ def validate_result(
 
     token_count = int(result.token_count)
     total_cost = float(result.total_cost)
-    summed_cost = sum(float(getattr(edge, "cost", edge.get("cost") if isinstance(edge, dict) else 0)) for edge in selected_edges.values())
+    summed_cost = sum(
+        float(edge.get("cost", 0) if isinstance(edge, dict) else getattr(edge, "cost", 0))
+        for edge in selected_edges.values()
+    )
     incomplete = bool(result.incomplete_search)
     omitted_reasons = getattr(result, "omitted_reasons", {})
     reported_unreachable = set(getattr(result, "unreachable_anchors", ()))
