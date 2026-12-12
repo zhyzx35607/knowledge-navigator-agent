@@ -24,7 +24,7 @@
     <footer>本地个人知识库<br><span id="document-count">正在连接…</span></footer>
   </aside>
   <main>
-    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="source-comparisons-nav" class="nav-button" type="button">来源对照</button><button id="source-favorites-nav" class="nav-button" type="button">个人收藏</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="reading-glossary-nav" class="nav-button" type="button">阅读术语</button><button id="evidence-collections-nav" class="nav-button" type="button">主题笔记</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button><button id="reading-summaries-nav" class="nav-button" type="button">学习摘要</button></nav><span id="health" class="status">连接中</span></header>
+    <header><div class="breadcrumb">个人空间 <span>/</span> 知识导航</div><nav class="main-nav" aria-label="主导航"><button id="search-nav" class="nav-button active" type="button">知识导航</button><button id="reading-queue-nav" class="nav-button" type="button">阅读队列</button><button id="parallel-reading-nav" class="nav-button" type="button">并排阅读</button><button id="source-comparisons-nav" class="nav-button" type="button">来源对照</button><button id="source-favorites-nav" class="nav-button" type="button">个人收藏</button><button id="trails-nav" class="nav-button" type="button">阅读路径</button><button id="flashcards-nav" class="nav-button" type="button">闪卡复习</button><button id="quote-boards-nav" class="nav-button" type="button">引文板</button><button id="source-glossaries-nav" class="nav-button" type="button">术语表</button><button id="reading-glossary-nav" class="nav-button" type="button">阅读术语</button><button id="evidence-collections-nav" class="nav-button" type="button">主题笔记</button><button id="reading-notes-nav" class="nav-button" type="button">读书笔记</button><button id="reading-summaries-nav" class="nav-button" type="button">学习摘要</button></nav><span id="health" class="status">连接中</span></header>
     <section class="intro"><div class="eyebrow">个人研究工作台</div><h1>资料有序，研究有据。</h1><p>导入资料，选定集合开始检索。每次研究自动保存，随时回来核对来源。</p></section>
     <section id="reading-history-section" class="reading-history-section" aria-labelledby="reading-history-title">
       <div class="result-heading"><h2 id="reading-history-title">最近阅读</h2><span id="reading-history-count" class="muted compact"></span></div>
@@ -121,6 +121,30 @@
       <div class="evidence-source-filter"><label for="reading-notes-source">来源筛选</label><select id="reading-notes-source"><option value="all">全部来源</option></select><label for="reading-notes-search">关键词</label><input id="reading-notes-search" type="search" placeholder="搜索原文、旁注或来源" autocomplete="off"></div>
       <div class="reading-summary-create"><label for="reading-summary-title">学习主题</label><input id="reading-summary-title" type="text" maxlength="160" placeholder="例如：有效的复盘方法"><button id="create-reading-summary" class="primary" type="button">整理为学习摘要</button><span id="reading-summary-selection-count" class="muted compact">选择要整理的笔记</span></div>
       <div id="reading-notes-list" aria-live="polite"></div>
+    </section>
+    <section id="parallel-reading-screen" hidden aria-labelledby="parallel-reading-title">
+      <div class="parallel-reading-heading">
+        <div><div class="eyebrow">并排核对来源与观点</div><h1 id="parallel-reading-title">并排阅读</h1><p class="muted compact">分别选择两份资料，点选各自段落，再保存有出处的对照笔记。阅读位置会按左右栏独立恢复。</p></div>
+      </div>
+      <p id="parallel-reading-error" class="parallel-reading-error" role="alert" hidden></p>
+      <div class="parallel-reading-selectors" aria-label="并排阅读资料">
+        <label for="parallel-reading-left-select">左侧资料<select id="parallel-reading-left-select"><option value="">选择一份资料</option></select></label>
+        <label for="parallel-reading-right-select">右侧资料<select id="parallel-reading-right-select"><option value="">选择另一份资料</option></select></label>
+      </div>
+      <div class="parallel-reading-columns">
+        <section class="parallel-reading-column" aria-labelledby="parallel-reading-left-title"><h2 id="parallel-reading-left-title">左侧原文</h2><div id="parallel-reading-left-body" class="parallel-reading-reader" aria-live="polite"><p class="muted">选择左侧资料后开始阅读。</p></div></section>
+        <section class="parallel-reading-column" aria-labelledby="parallel-reading-right-title"><h2 id="parallel-reading-right-title">右侧原文</h2><div id="parallel-reading-right-body" class="parallel-reading-reader" aria-live="polite"><p class="muted">选择右侧资料后开始阅读。</p></div></section>
+      </div>
+      <div class="parallel-reading-toolbar"><button id="parallel-reading-create-note" class="primary" type="button" disabled>用所选段落写对照笔记</button><label class="parallel-reading-search-label" for="parallel-reading-search">检索笔记</label><input id="parallel-reading-search" type="search" placeholder="搜索来源、摘录或对照内容" autocomplete="off"></div>
+      <form id="parallel-reading-note-form" class="parallel-reading-note-form parallel-reading-note-editor" hidden>
+        <div class="parallel-reading-form-heading"><h2 id="parallel-reading-form-title">新建对照笔记</h2><button id="parallel-reading-cancel-note" class="edit-doc" type="button">取消</button></div>
+        <p id="parallel-reading-selection-summary" class="muted compact"></p>
+        <label for="parallel-reading-similarities">相同点<textarea id="parallel-reading-similarities" rows="3" maxlength="8000" required></textarea></label>
+        <label for="parallel-reading-differences">差异<textarea id="parallel-reading-differences" rows="3" maxlength="8000" required></textarea></label>
+        <label for="parallel-reading-judgment">我的判断<textarea id="parallel-reading-judgment" rows="3" maxlength="8000" required></textarea></label>
+        <div class="parallel-reading-form-actions"><button id="parallel-reading-save-note" class="primary" type="submit">保存对照笔记</button></div>
+      </form>
+      <div id="parallel-reading-notes" class="parallel-reading-notes" aria-live="polite"><p class="muted">还没有对照笔记。</p></div>
     </section>
     <section id="reading-glossary-screen" hidden aria-labelledby="reading-glossary-title">
       <div class="result-heading"><div><div class="eyebrow">个人阅读记录</div><h1 id="reading-glossary-title">阅读术语表</h1></div></div>
