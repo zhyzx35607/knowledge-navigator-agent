@@ -6,9 +6,20 @@ from urllib.parse import parse_qs, urlsplit
 from fastapi.testclient import TestClient
 
 from navigator.main import create_app
+from knowledge_navigator_agent.reading_quiz.quiz import QuizService
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_generated_long_answer_citation_matches_truncated_correct_option():
+    selection = "研究人员记录了" + "关键观察" * 130 + "。"
+    question = QuizService._generate_questions(selection, 1)[0]
+    correct_option = question.options[question.correct_index]
+
+    assert len(correct_option) == 500
+    assert question.quote == correct_option
+    assert selection.startswith(question.quote)
 
 
 def test_create_answer_score_and_review_source_from_example_document(tmp_path):
@@ -51,6 +62,19 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert client.get(source["reader_url"]).status_code == 200
 
         first, second = quiz["questions"]
+        for question in quiz["questions"]:
+            question_source = question["source"]
+            assert question_source["quote"] == question["options"][question["options"].index(question_source["quote"])]
+            exact_query = parse_qs(urlsplit(question_source["quote_reader_url"]).query)
+            assert exact_query["document_id"] == [document["id"]]
+            assert exact_query["paragraph_id"] == [question_source["quote_paragraph_id"]]
+            assert exact_query["start"] == [str(question_source["quote_start"])]
+            assert exact_query["end"] == [str(question_source["quote_end"])]
+            assert exact_query["version"] == [str(question_source["version"])]
+            version = client.get(
+                f"/api/documents/{document['id']}/versions/{question_source['version']}"
+            ).json()
+            assert version["body"][question_source["quote_start"]:question_source["quote_end"]] == question_source["quote"]
         first_correct_index = first["options"].index(first["source"]["quote"])
         second_correct_index = second["options"].index(second["source"]["quote"])
         second_wrong_index = next(
@@ -64,6 +88,7 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert answered.json()["correct"] is True
         assert answered.json()["explanation"]
         assert answered.json()["source"]["quote"] == selection
+        assert answered.json()["question_source"]["quote"] == first["options"][first_correct_index]
 
         answered = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
@@ -81,6 +106,8 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert len(result["incorrect"]) == 1
         assert result["incorrect"][0]["explanation"]
         assert result["incorrect"][0]["source"]["quote"] in selection
+        incorrect = result["incorrect"][0]
+        assert incorrect["source"]["quote"] == incorrect["options"][incorrect["correct_index"]]
 
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200

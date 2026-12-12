@@ -86,14 +86,40 @@ def main() -> None:
             raise RuntimeError("错题出处链接缺少精确的原文段落或版本定位")
         source = client.get(source_url)
         source.raise_for_status()
+        exact_url = citation.get("quote_reader_url", source_url)
+        exact_query = parse_qs(urlsplit(exact_url).query)
+        exact_expected = {
+            "document_id": [document["id"]],
+            "paragraph_id": [citation.get("quote_paragraph_id", citation["paragraph_id"])],
+            "start": [str(citation.get("quote_start", citation["start"]))],
+            "end": [str(citation.get("quote_end", citation["end"]))],
+            "version": [str(citation["version"])],
+        }
+        if any(exact_query.get(key) != value for key, value in exact_expected.items()):
+            raise RuntimeError("题目引文链接没有精确定位正确选项的原文")
+        exact_source = client.get(exact_url)
+        exact_source.raise_for_status()
+        version_response = client.get(
+            f"/api/documents/{document['id']}/versions/{citation['version']}"
+        )
+        version_response.raise_for_status()
+        version_body = version_response.json()["body"]
+        quote_start = int(citation.get("quote_start", citation["start"]))
+        quote_end = int(citation.get("quote_end", citation["end"]))
         if (
             result["score"] != 50
             or review["score_percent"] != 50
             or citation["quote"] not in selection
+            or review["incorrect"][0]["options"][review["incorrect"][0]["correct_index"]]
+            != citation["quote"]
+            or version_body[quote_start:quote_end] != citation["quote"]
         ):
-            raise RuntimeError("测验得分或错题出处不符合预期")
+            raise RuntimeError("测验得分、正确选项或错题出处不符合预期")
 
-    print(f"冒烟通过：测验 {quiz['id']} 得分 {result['score']} 分；错题出处可打开 {source_url}")
+    print(
+        f"冒烟通过：测验 {quiz['id']} 得分 {result['score']} 分；"
+        f"选段和精确题目出处均可打开 {exact_url}"
+    )
 
 
 if __name__ == "__main__":

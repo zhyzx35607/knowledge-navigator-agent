@@ -29,7 +29,7 @@ def _request(base, path, payload=None, method=None):
         response = error
     with response:
         content = response.read().decode()
-        if "application/json" in response.headers.get("Content-Type", ""):
+        if content and "application/json" in response.headers.get("Content-Type", ""):
             content = json.loads(content)
         return response.status, content
 

@@ -347,7 +347,8 @@ class QuizService:
                 answered_at=excluded.answered_at""",
                 (attempt["id"], payload.question_id, payload.selected_index, correct, self._now()),
             )
-        # Return immediate feedback, including explanation and exact citation.
+        # Keep the selection-level source for compatibility and expose the
+        # question-level citation separately for precise review.
         answer = self.get(quiz_id, include_answers=True)
         item = next(item for item in answer["questions"] if item["id"] == payload.question_id)
         return {
@@ -357,7 +358,8 @@ class QuizService:
             "correct": bool(correct),
             "correct_index": item["correct_index"],
             "explanation": item["explanation"],
-            "source": item["source"],
+            "source": answer["source"],
+            "question_source": item["source"],
             "answered_count": answer["answered_count"],
             "total": answer["total"],
         }
@@ -420,6 +422,15 @@ class QuizService:
                 quiz["document_id"], quiz["source_title"], quiz["source_version"],
                 item["quote"], item["paragraph_id"], item["start"], item["end"], quiz["source_digest"],
             )
+            question_source.update(
+                {
+                    "paragraph_id": source["paragraph_id"],
+                    "start": source["start"],
+                    "end": source["end"],
+                    "reader_url": source["reader_url"],
+                    "quote_reader_url": question_source["reader_url"],
+                }
+            )
             output = {
                 "id": item["id"],
                 "number": item["position"] + 1,
@@ -475,6 +486,9 @@ class QuizService:
             "paragraph_id": paragraph_id,
             "start": start,
             "end": end,
+            "quote_paragraph_id": paragraph_id,
+            "quote_start": start,
+            "quote_end": end,
             "version": version,
             "digest": digest,
             "reader_url": "/?" + urlencode(params),
@@ -511,6 +525,7 @@ class QuizService:
                 options = cls._distinct_options(first, [second, f"先{second}，再{first}"])
                 prompt = "根据原文，首先应该做什么？"
                 explanation = f"原文写明先“{first}”，再“{second}”。"
+                quote = first
             elif included:
                 subject = included.group(1).strip()
                 answer = included.group(2).strip(" ，,。；;\t\n")
@@ -520,6 +535,7 @@ class QuizService:
                 options = cls._distinct_options(answer, [shortened, reversed_items])
                 prompt = f"根据原文，{subject}包括哪些内容？"
                 explanation = f"原文列出的内容是：{answer}。"
+                quote = answer
             else:
                 answer = piece[:500]
                 # Other sentences from the user's selection make better
@@ -529,13 +545,14 @@ class QuizService:
                 options = cls._distinct_options(answer, distractors)
                 prompt = "根据原文，以下哪项说法正确？"
                 explanation = f"原文指出：“{answer}”"
+                quote = answer
             questions.append(
                 QuizQuestionInput(
                     prompt=prompt,
                     options=options,
                     correct_index=0,
                     explanation=explanation,
-                    quote=piece,
+                    quote=quote,
                 )
             )
         return questions
