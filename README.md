@@ -34,40 +34,37 @@
 
 ## 安装与运行
 
-Windows（首次安装需要网络）：
+项目运行需要 Python 3.11 或更高版本。Windows 安装脚本使用 Python 3.12；首次安装依赖需要网络：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+`setup.ps1` 创建 `.venv` 并安装依赖；`start.ps1` 只启动应用，不安装依赖。打开 http://127.0.0.1:8792；端口冲突时可用 `powershell -ExecutionPolicy Bypass -File scripts/start.ps1 -Port 8794`。首次启动会创建 `data/knowledge.sqlite3` 并加入 4 份合成示例文档；清空示例资料后不会再次播种。旧 v0.1 数据库会自动迁移，保留文档、版本、索引和历史；迁移前请自行备份 SQLite 文件。
 
-其他系统：
+Linux/macOS（Bash 或 Zsh）：
 
 ```bash
-export TMPDIR="${TMPDIR:-/tmp}"
-python -m venv "$TMPDIR/venv"
-source "$TMPDIR/venv/bin/activate"
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
 
+PDF 导入是可选功能，需要安装 `pypdf`：Windows 可运行 `.venv\Scripts\python.exe -m pip install ".[pdf]"`；Linux/macOS 在激活虚拟环境后运行 `python -m pip install '.[pdf]'`。
+
 ## 三分钟实际操作
 
-1. 左侧“管理”创建“研究方法”集合，选择该集合。
-2. 点“导入 TXT / MD”，选择 `examples/研究方法.md` 和 `examples/验收清单.txt`；也可以拖到左侧导入区域。确认整批文件与目标集合后导入。
-3. 搜索“研究闭环”。查看真实原文、版本、SHA256、动作耗时；研究记录自动保存。
-4. 点“继续这次研究”，输入“有哪些步骤”。本地模式使用上一轮问题补全关键词；智能体模式会收到有界公开上下文。后端将文档和入口范围与上一轮取交集。
-5. 编辑“研究方法.md”并保存。旧研究仍保留原文，重新打开显示“文档已更新 / 引用已过期”；过期父记录不能继续注入旧证据。
-6. 导出 Markdown 或 JSON；导出会再次复核引用。按原范围重新检索生成新记录，旧记录不会被覆盖。可以单独删除研究记录。
-7. 首次启动自带四份合成示例文档（周复盘、学习卡片、周末项目、知识检索），无需先导入资料。选择“本地检索”和“关键词 BM25”，搜索“每周复盘 学习 知识卡片 RAG 检索 验收”，在结果中点“保存到阅读路径”，给路径命名、调整资料顺序，为每一步写下问题和可选阅读笔记。
-8. 打开“阅读路径”，完成第一步后重启应用。再次打开该路径，点“继续阅读”会打开下一份未完成文档。点“导出 Markdown”可下载包含步骤、完成状态、问题、笔记和原文链接的阅读包。
-9. 打开“来源阅读器”，在“原文阅读”中选中一段文字并点“制作复习卡”。填写一个便于回忆的问题；答案框会带入选中的原文，可改写成自己的答案。选择已有卡片集，或点“新建卡片集”命名后归入该集；再按需填写逗号分隔的标签并保存。卡片会记录来源标题、版本、段落 ID、字符位置和原文摘录。
-10. 在检索结果的“原文证据”里点“保存到引文板”，选择或新建主题，并添加注释和标签。引文板支持调整顺序、识别重复引文，并导出带原文位置、上下文、来源链接和来源索引的 Markdown 学习包；该 Markdown 可直接打印为 PDF。
-11. 点资料旁的“阅读”，选中一段文字后点“保存摘录”，选择已有主题或点“新建主题笔记”，写下个人批注并保存。打开“主题笔记”可整理不同来源的摘录、编辑批注、调整顺序；点摘录可回到保存版本中的原文位置。导出的 Markdown 会保留来源名称、版本、字符位置和链接。`examples/highlight_notebook/` 提供两份原创示例资料。
-12. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
+1. 按上面的步骤启动应用并打开 http://127.0.0.1:8792。首次启动会自动添加四份合成示例文档。
+2. 选择“本地检索 · 无需 API 密钥”和“关键词 BM25”，搜索“RAG”，再点“查看原文证据”核对命中的来源片段。
+3. 点击“导入文件”，选择 `examples/研究方法.md` 和 `examples/验收清单.txt`，确认后导入；需要时可先在“管理”创建集合并将资料导入该集合。
+4. 搜索“研究闭环”，打开原文证据并查看来源版本。检索会保存为研究记录；点“继续这次研究”可用后续问题继续。智能体检索需先配置模型服务，本地检索不需要 API 密钥。
+
+## 导入格式与限制
+
+支持 UTF-8（含 BOM）的 TXT、Markdown、HTML、JSON、CSV 和 ZIP；PDF 需额外安装 `pypdf`，最多提取 100 页中的文字，不执行 OCR。单个上传文件（包括 ZIP 压缩包）最多 256 KiB；ZIP 展开后的每个文件也最多 256 KiB。每批最多 20 份资料，导入内容总量（ZIP 按展开文件计算）最多 2 MiB，每份正文最多 80,000 个字符。正文必须非空且不含 NUL 字符；整个 HTTP 请求上限为 3 MiB。任一文件格式、编码、内容或大小校验失败时，整批不会写入。
 
 ## 阅读重点制卡与卡片集复习
 
@@ -407,9 +404,9 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 .\.venv\Scripts\python.exe -m navigator.evaluate --mode all --output evals/results/latest.json
 ```
 
-评测在临时 SQLite 库中运行生产检索 API，使用 `evals/golden.json` 的 10 份人工合成资料和 20 道题；不会改动个人资料库。15 道有答案题包括近似标题、集合过滤与语义改写；5 道无答案题包括未知词和范围隔离。
+评测在临时 SQLite 库中运行生产检索 API，不会改动个人资料库。上面的默认命令使用 `evals/golden.json`（`golden-100-v1`，14 份资料、100 道题）；这是本机通用评测集。CI 的离线 Golden 100 门禁使用 `benchmarks/golden_100/dataset.json`（`golden-100-v4`，340 份资料、100 道题），并用 `--check-golden` 检查预设指标。两份数据集版本和用途不同，不能把一份的结果当作另一份的结果。
 
-2026-11-06 本机实际结果见 `evals/results/bm25-v02.json`：
+`evals/results/bm25-v02.json` 是 2026-11-06 生成的历史报告，使用已不再作为当前基准的 `2026-11-06-v1` 数据集（20 道题），仅保留作历史记录，不代表当前 Golden 100 或当前代码的实测结果：
 
 | 指标 | BM25 基线 |
 |---|---:|
@@ -420,22 +417,42 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 | 无答案拒答 | 5/5 = 1.0 |
 | API 错误 | 0 |
 
-语义改写题 q15 未命中，保留在结果中。由于未配置真实向量服务，混合候选模式标为“已跳过”，没有生成效果指标。配置真实服务后，同一命令会单独计算混合召回指标，并与 BM25 区分。报告包含逐例结果、K/分母、语料哈希、代码修订版本、环境、p50/p95 耗时和实际召回路径；延迟仅代表本机串行小语料实验，不是生产性能声明。
+历史报告中的语义改写题 q15 未命中，且未配置真实向量服务，因此混合候选模式标为“已跳过”。新运行生成的报告包含逐例结果、K/分母、语料哈希、代码修订版本、环境、p50/p95 耗时和实际召回路径；延迟仅代表该次串行实验，不是生产性能声明。
 
 ## 验证
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
 .\.venv\Scripts\python.exe -m pytest -q
+\.venv\Scripts\python.exe scripts/check_test_floor.py --minimum 150
 node --check navigator/static/app.js
+node --check navigator/static/concept-map.js
+node --check navigator/static/source-mindmap.js
+node --check navigator/static/source-glossary.js
+node scripts/check_ui_test_floor.cjs 20
 node --test tests/ui_races.cjs
 ```
 
-页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。
+页面结构测试需要 Node.js 18+，CI 使用 Node.js 22。上述命令是可复现的验证步骤，并非本 README 当前版本已通过测试的声明。
 
-当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+单独复现 CI 的离线 Golden 100 门禁：
 
-持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
+```powershell
+.\.venv\Scripts\python.exe -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+```
+
+CI 在 Windows/Linux × Python 3.11/3.12 矩阵中运行 Python 测试，并要求至少收集 150 项 Python 测试；还在 Ubuntu/Python 3.12 上运行阅读高亮笔记冒烟。Node.js 22 执行 JavaScript 语法检查、DOM 测试并要求至少 20 项 DOM 测试。离线 Golden 100 使用上节所述的 `golden-100-v4` 数据集和 `--check-golden`；另有 Docker Compose 构建、启动及健康检查。远程运行状态以 GitHub Actions 为准。测试中的外部模型与向量协议通过 `httpx.MockTransport` 模拟，不代表真实外部模型效果。
+
+真实端到端验证记录（仅在实际运行后填写；留空表示本 README 未记录本地实测）：
+
+| 字段 | 记录 |
+|---|---|
+| 验证流程与命令 | |
+| 执行时间（含时区） | |
+| 环境（操作系统、Python/Node/Docker 版本） | |
+| 结果与观察到的问题 | |
+| 日志、评测报告或其他产物路径 | |
+| 代码修订版本 / 工作区是否有未提交修改 | |
 
 ## 代码与边界
 
