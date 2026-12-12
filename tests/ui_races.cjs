@@ -266,6 +266,32 @@ test('scope conflict evidence and hierarchical citation highlights render as tex
   assert.match(element('#retrieval-channels').children.map(item => item.textContent).join(' '), /图谱 1/);
 });
 
+test('search citations open and highlight their exact source passage', async () => {
+  const { context, element, pending } = harness();
+  vm.runInContext("documents = [{ id: 'source' }]", context);
+  const card = vm.runInContext(`renderCitation({
+    title: 'Unicode source', quote: '目标原文', version: 2, start: 3, end: 7,
+    citation_id: 'source:v2:3', document_id: 'source', digest: '123456789012'
+  }, 0)`, context);
+  const openSource = card.children.find(child => child.tagName === 'button' && child.textContent === '查看来源原文');
+  assert.ok(openSource);
+
+  const opening = openSource.onclick();
+  await tick();
+  pending.get('/api/documents/source/versions')([{ version: 2 }]);
+  pending.get('/api/reading-progress/source')({ document_id: 'source', current_paragraph_id: null,
+    read_paragraph_ids: [], paragraph_count: 0, progress_percent: 0, updated_at: null });
+  await tick();
+  pending.get('/api/documents/source/versions/2')({ title: 'Unicode source', version: 2, body: '前文🧭目标原文后文' });
+  await opening;
+
+  const paragraph = element('#reading-body').children.find(child => child.dataset?.paragraphId === 'p0001');
+  const highlighted = paragraph.children.find(child => child.tagName === 'mark');
+  assert.equal(highlighted.textContent, '目标原文');
+  assert.equal(element('#reading-status').textContent, '已定位到摘录原文。');
+  assert.equal(element('#reading-dialog').open, true);
+});
+
 test('research history is rendered as a branch tree', () => {
   const { context, element } = harness();
   vm.runInContext('renderHistory([{id:"root",query:"Root",created_at:"2026-01-01",mode:"local",status:"matched"}, {id:"child",parent_research_id:"root",query:"Child",created_at:"2026-01-02",mode:"local",status:"matched"}])', context);

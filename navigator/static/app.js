@@ -1347,6 +1347,9 @@ function renderCitation(item, index) {
   if (item.stale) card.append(node('p', `${item.stale_reason}。这里保留的是研究当时的原文。`, 'stale-note'));
   if (item.citation_id) card.append(node('small', `来源 ${item.document_id} · ${item.citation_id} · SHA256 ${item.digest.slice(0, 12)}`, 'source-meta'));
   if (item.document_id && !item.stale && documents.some(doc => doc.id === item.document_id)) {
+    const openSource = node('button', '查看来源原文', 'entry-button');
+    openSource.type = 'button'; openSource.onclick = () => openDocumentReader(item.document_id, item);
+    card.append(openSource);
     const makeCard = node('button', '用这段引文制成闪卡', 'entry-button');
     makeCard.type = 'button'; makeCard.onclick = () => startFlashcardFromQuote(item);
     card.append(makeCard);

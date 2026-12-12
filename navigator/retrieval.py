@@ -104,6 +104,8 @@ class Retriever:
         started = perf_counter()
         stats = {"requested": method, "path": "bm25", "cache_hits": 0, "embedded_chunks": 0,
                  "embedding_calls": 0, "scope_documents": len(scope)}
+        if method == "dense" and not self.embedding.config.configured:
+            raise RetrievalFailure("未配置真实向量服务，无法执行纯向量检索；请配置后重试")
         lexical = [] if method == "graph" else self.store.retrieve(
             query, scope, limit=30 if method in {"hybrid", "fusion", "dense"} else limit)
         stats["bm25_candidates"] = len(lexical)

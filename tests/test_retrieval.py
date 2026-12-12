@@ -54,6 +54,14 @@ def test_unconfigured_hybrid_reports_actual_bm25_path(tmp_path):
         assert result["retrieval"]["embedding_calls"] == 0
 
 
+def test_unconfigured_dense_fails_instead_of_returning_empty_results(tmp_path):
+    with TestClient(create_app(tmp_path / "dense.db", embedding_client=EmbeddingClient(EmbeddingConfig()))) as client:
+        response = client.post("/api/search", json={"query": "每周复盘", "retrieval_method": "dense"})
+        assert response.status_code == 502
+        assert response.json()["detail"]["code"] == "retrieval_failure"
+        assert "未配置真实向量服务" in response.json()["detail"]["message"]
+
+
 @pytest.mark.parametrize("vector", [[], [0, 0], [True, 1], ["bad", 1]])
 def test_invalid_vectors_fail_without_synthetic_results(tmp_path, vector):
     def handler(request):
