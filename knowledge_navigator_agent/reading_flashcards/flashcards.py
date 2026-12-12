@@ -436,6 +436,11 @@ class Flashcards:
     @staticmethod
     def _card(row):
         card = dict(row)
+        # SQLite returns the optional locator as JSON text.  Decode it before
+        # consulting page metadata so cards created with a locator can be
+        # serialized through the HTTP API as well as through direct callers.
+        card["source_locator"] = (json.loads(card["source_locator"])
+                                  if card.get("source_locator") else None)
         # Source links open the reader in its source context.  ``read=1`` is
         # intentionally present even when no character range was captured so
         # cards made from a plain document id still land on the reading view.
@@ -452,8 +457,6 @@ class Flashcards:
         card["source_url"] = f"/?{source_query}"
         card["source_title"] = card["source_title"] or "来源资料暂不可用"
         card["tags"] = json.loads(card.get("tags") or "[]")
-        card["source_locator"] = (json.loads(card["source_locator"])
-                                  if card.get("source_locator") else None)
         card["mastered"] = bool(card.get("mastered"))
         card["needs_review"] = not card["mastered"]
         card["source_position"] = ({"paragraph_id": card["paragraph_id"],
