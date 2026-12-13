@@ -10,3 +10,7 @@ __pycache__/
 data/
 artifacts/
 *.log
+.agent-work/
+.factory-workers/
+.task-clones/
+.workers/
