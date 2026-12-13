@@ -175,6 +175,19 @@ def test_document_diff_between_arbitrary_versions(client, before, after):
         assert f"-Version {before}" in lines and f"+Version {after}" in lines
 
 
+def test_deleted_document_keeps_history_but_hides_version_apis(client):
+    store = client.app.state.store
+    store.put("deleted", "Title", "First", [])
+    store.put("deleted", "Title", "Second", [])
+
+    assert client.delete("/api/documents/deleted").status_code == 204
+    assert [item["version"] for item in store.versions("deleted")] == [2, 1]
+    assert any("+Second" in line for line in store.version_diff("deleted", 1, 2))
+    assert client.get("/api/documents/deleted/versions").status_code == 404
+    assert client.get("/api/documents/deleted/versions/1").status_code == 404
+    assert client.get("/api/documents/deleted/diff?before=1&after=2").status_code == 404
+
+
 @pytest.mark.parametrize("branch_depth", [0, 1, 2, 3])
 def test_api_can_branch_from_each_eligible_node(client, branch_depth):
     def search(query, parent=None):

@@ -552,6 +552,8 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
 
     @app.get("/api/documents/{document_id}/versions")
     def document_versions(document_id: str):
+        if not store.get(document_id):
+            raise HTTPException(404, "文档不存在")
         versions = store.versions(document_id)
         if not versions:
             raise HTTPException(404, "文档不存在")
@@ -559,6 +561,8 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
 
     @app.get("/api/documents/{document_id}/versions/{version}")
     def document_version(document_id: str, version: int):
+        if not store.get(document_id):
+            raise HTTPException(404, "文档不存在")
         result = store.get_version(document_id, version)
         if result is None:
             raise HTTPException(404, "文档版本不存在")
@@ -566,6 +570,8 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
 
     @app.get("/api/documents/{document_id}/diff")
     def document_diff(document_id: str, before: int, after: int):
+        if not store.get(document_id):
+            raise HTTPException(404, "文档不存在")
         diff = store.version_diff(document_id, before, after)
         if diff is None:
             raise HTTPException(404, "文档版本不存在")
