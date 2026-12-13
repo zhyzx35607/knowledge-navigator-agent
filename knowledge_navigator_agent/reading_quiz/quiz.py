@@ -357,7 +357,7 @@ class QuizService:
             "correct": bool(correct),
             "correct_index": item["correct_index"],
             "explanation": item["explanation"],
-            "source": answer["source"],
+            "source": item["source"],
             "answered_count": answer["answered_count"],
             "total": answer["total"],
         }
@@ -508,29 +508,26 @@ class QuizService:
             if sequence:
                 first = sequence.group(1).strip(" ，,。；;\t\n")
                 second = sequence.group(2).strip(" ，,。；;\t\n")
-                incorrect_piece = f"先{second}，再{first}。"
+                distractors = [
+                    f"先{second}，再{first}。",
+                    f"原文没有说明“{first}”和“{second}”的先后顺序。",
+                ]
                 prompt = "根据原文，以下哪段完整且正确地说明了操作顺序？"
                 explanation = f"原文写明先“{first}”，再“{second}”。"
             elif included:
                 subject = included.group(1).strip()
                 answer = included.group(2).strip(" ，,。；;\t\n")
-                items = [part.strip() for part in re.split(r"[、，,和与]\s*", answer) if part.strip()]
-                incomplete_items = "、".join(items[:-1])
-                incorrect_piece = (
-                    f"{subject}包括{incomplete_items}。"
-                    if incomplete_items
-                    else f"原文没有完整列出{subject}的内容。"
-                )
+                distractors = [
+                    f"{subject}不包括{answer}。",
+                    f"原文没有完整列出{subject}的内容。",
+                ]
                 prompt = f"根据原文，以下哪段完整且正确地列出了{subject}的内容？"
                 explanation = f"原文列出的内容是：{answer}。"
             else:
-                incorrect_piece = "原文没有提到这一内容。"
+                distractors = ["原文没有提到这一内容。", "以上内容都不符合原文。"]
                 prompt = "根据原文，以下哪项说法正确？"
                 explanation = f"原文指出：“{piece}”"
-            options = cls._distinct_options(
-                piece,
-                [incorrect_piece, "原文建议忽略这一信息。"],
-            )
+            options = cls._distinct_options(piece, distractors)
             questions.append(
                 QuizQuestionInput(
                     prompt=prompt,

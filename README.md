@@ -473,6 +473,12 @@ docker compose down --remove-orphans -v
 
 GitHub Actions 页面显示远程运行状态。CI 测试下限为 150 项 Python 测试和 20 项 DOM 测试。
 
+推送最终提交后，可用以下命令按完整 SHA 等待并核验 `Tests` 工作流。脚本查询 `.github/workflows/tests.yml` 的全部分页记录，只接受精确 `head_sha` 对应的最新运行处于 `completed` 且 `conclusion=success`，失败、跳过、超时、无匹配记录或 GitHub 查询错误都会以非零状态退出；通过时会输出可核验的 Actions 运行链接。
+
+```bash
+python scripts/verify_ci_status.py --repo zhyzx35607/knowledge-navigator-agent --sha "$(git rev-parse HEAD)"
+```
+
 ## 代码与边界
 
 - `store.py`：事务、兼容迁移、集合、历史与向量缓存。

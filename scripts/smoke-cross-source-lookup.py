@@ -275,6 +275,15 @@ def run(browser: bool = False) -> None:
             stop_app(process)
 
     print(f"跨资料 HTTP 冒烟通过：实际导入 3 份资料，核对 {checked} 个原文匹配和上下文、项目/集合筛选、read=1 来源定位及无结果行为。")
+    evidence_by_document = {}
+    for match in all_result["exact_matches"]:
+        evidence_by_document.setdefault(match["document_id"], match)
+    print(f"来源定位证据：查询词“{QUERY}”；命中资料 {len(evidence_by_document)} 份。")
+    for match in evidence_by_document.values():
+        print(
+            f"- 《{match['title']}》v{match['version']}，段落 {match['paragraph_id']}，"
+            f"字符 [{match['start']}:{match['end']}]，原文逐字核对通过：“{match['quote']}”。"
+        )
     if not browser:
         print("尚未执行浏览器中的选词、点击和返回交互；可加 --browser 运行完整阅读流程。")
 

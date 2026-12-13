@@ -47,6 +47,13 @@ def main() -> None:
         first, second = quiz["questions"]
         if any("correct_index" in question for question in quiz["questions"]):
             raise RuntimeError("创建响应不应提前暴露正确答案")
+        for question in quiz["questions"]:
+            source = question["source"]
+            if (
+                source["document_id"] != document["id"]
+                or body[source["start"]:source["end"]] != source["quote"]
+            ):
+                raise RuntimeError("题目来源偏移没有逐字指向导入资料原文")
         first_correct_index = first["options"].index(first["source"]["quote"])
         second_correct_index = second["options"].index(second["source"]["quote"])
         second_wrong_index = next(
@@ -84,6 +91,8 @@ def main() -> None:
         }
         if any(query.get(key) != value for key, value in expected_query.items()):
             raise RuntimeError("错题出处链接缺少精确的原文段落或版本定位")
+        if body[citation["start"]:citation["end"]] != citation["quote"]:
+            raise RuntimeError("错题出处偏移与导入资料原文不一致")
         source = client.get(source_url)
         source.raise_for_status()
         if (
@@ -93,7 +102,12 @@ def main() -> None:
         ):
             raise RuntimeError("测验得分或错题出处不符合预期")
 
-    print(f"冒烟通过：测验 {quiz['id']} 得分 {result['score']} 分；错题出处可打开 {source_url}")
+    print(
+        f"冒烟通过：查询选段命中《{document['title']}》v{citation['version']}，"
+        f"段落 {citation['paragraph_id']}，字符 [{citation['start']}:{citation['end']}]；"
+        f"原文逐字核对通过：“{citation['quote']}”；测验得分 {result['score']} 分，"
+        f"来源链接可打开：{source_url}"
+    )
 
 
 if __name__ == "__main__":
