@@ -34,31 +34,53 @@
 
 ## 安装与运行
 
-Windows（首次安装需要网络）：
+以下命令均在仓库根目录运行，需要 Python 3.11+；首次安装锁定依赖需要网络。本地 BM25 检索、阅读与跨资料查找不需要 API 密钥或外部模型，模型与向量服务可稍后按下文配置。
+
+Windows（安装脚本使用 Python 3.12）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+`setup.ps1` 在仓库的 `.venv` 中安装依赖；`start.ps1` 只负责启动，不会补装依赖。打开 `http://127.0.0.1:8792`，端口冲突可给启动脚本加 `-Port 8794`。默认首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
-其他系统：
+Linux/macOS 冷环境可将虚拟环境、缓存和演练数据库集中放在 `TMPDIR` 下的专属目录，而不是仓库的 `.tmp/` 中：
 
 ```bash
 export TMPDIR="${TMPDIR:-/tmp}"
-python -m venv "$TMPDIR/venv"
-source "$TMPDIR/venv/bin/activate"
+mkdir -p "$TMPDIR"
+export KNOWLEDGE_RUN_DIR="$(mktemp -d "${TMPDIR%/}/knowledge-navigator.XXXXXX")"
+export PIP_CACHE_DIR="$KNOWLEDGE_RUN_DIR/pip-cache"
+export npm_config_cache="$KNOWLEDGE_RUN_DIR/npm-cache"
+export XDG_CACHE_HOME="$KNOWLEDGE_RUN_DIR/cache"
+export PYTHONDONTWRITEBYTECODE=1
+export KNOWLEDGE_DB="$KNOWLEDGE_RUN_DIR/data/knowledge.sqlite3"
+python3 -m venv "$KNOWLEDGE_RUN_DIR/venv"
+source "$KNOWLEDGE_RUN_DIR/venv/bin/activate"
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
 
+最后一行是真实应用入口，打开 `http://127.0.0.1:8792` 即可操作；`KNOWLEDGE_DB` 指向的父目录会自动创建，不会使用默认个人资料库。按 `Ctrl+C` 停止服务；在同一个终端再次运行该启动命令即可使用同一演练库重启。手动 Python 命令不会自动加载 `.env`，需要的配置应设置到进程环境。
+
+完成所有演练和冒烟后，先停止服务；如需保留资料，请先备份数据库。以下命令只删除本次创建的专属目录（含虚拟环境、缓存和演练数据），不要删除整个 `TMPDIR`：
+
+```bash
+deactivate
+rm -rf -- "${KNOWLEDGE_RUN_DIR:?}"
+unset KNOWLEDGE_RUN_DIR KNOWLEDGE_DB PIP_CACHE_DIR npm_config_cache XDG_CACHE_HOME PYTHONDONTWRITEBYTECODE
+unset PLAYWRIGHT_MODULE PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
+```
+
 ## 三分钟实际操作
 
-1. 左侧“管理”创建“研究方法”集合，选择该集合。
-2. 点“导入 TXT / MD”，选择 `examples/研究方法.md` 和 `examples/验收清单.txt`；也可以拖到左侧导入区域。确认整批文件与目标集合后导入。
-3. 搜索“研究闭环”。查看真实原文、版本、SHA256、动作耗时；研究记录自动保存。
+示例文件和首次启动的笔记均为合成演示资料，不含真实个人资料；可用它们熟悉流程，再导入自己的文件。
+
+1. 左侧点“管理”，在“知识集合”中输入“研究方法”并点“创建集合”，选择该集合。
+2. 点“导入文件”，选择 `examples/研究方法.md` 和 `examples/验收清单.txt`；也可以拖到左侧导入区域。在“导入资料”中确认整批文件与“导入到集合”，点“导入并建立索引”。
+3. 选择“本地检索 · 无需 API 密钥”和“关键词 BM25”，搜索“研究闭环”。查看真实原文、版本、SHA256、动作耗时；点“查看原文证据”打开来源，核对片段与上下文，研究记录自动保存。
 4. 点“继续这次研究”，输入“有哪些步骤”。本地模式使用上一轮问题补全关键词；智能体模式会收到有界公开上下文。后端将文档和入口范围与上一轮取交集。
 5. 编辑“研究方法.md”并保存。旧研究仍保留原文，重新打开显示“文档已更新 / 引用已过期”；过期父记录不能继续注入旧证据。
 6. 导出 Markdown 或 JSON；导出会再次复核引用。按原范围重新检索生成新记录，旧记录不会被覆盖。可以单独删除研究记录。
@@ -339,20 +361,43 @@ PLAYWRIGHT_BROWSERS_PATH=.tmp/reading-notes-browser/browsers PLAYWRIGHT_MODULE=.
 
 阅读任一资料时选中术语或短句，点“在其他资料中查找”，即可在侧栏查看其他来源中的精确原文及其前后文；可另外开启关键词检索，结果仍是来源原文片段，不会改写成模型结论。当前来源默认排除。范围可按左侧已勾选的项目入口筛选（只勾选一个入口即可限制到该项目），或限定到指定知识集合。点结果会在对应资料的阅读器中定位并高亮命中位置；点“返回原资料”后会恢复此前阅读位置。
 
-可先在应用的“知识集合”中新建“证据链演练”，再将 `examples/cross_source_lookup/` 中的三份 Markdown 一并导入该集合。三份原创资料分别从湿地观测、档案数字化和软件变更复核讨论“证据链”，适合验证同一术语在不同语境中的原文及上下文。打开其中一份，选中“证据链”开始查找；再切换已勾选的项目入口和指定集合，点开另一份资料的匹配项，确认原文高亮后返回。
+`examples/cross_source_lookup/` 中有三份无个人敏感信息的原创演示资料，并非真实业务记录或由真实资料脱敏得到的副本。它们从不同语境讨论“证据链”，可直接打开文件核对以下上下文：
 
-也可直接运行 HTTP 冒烟脚本。它会在仓库内临时目录创建隔离数据库、启动 Uvicorn、实际导入三份资料，并核对项目/集合筛选、原文片段、版本与字符偏移，以及指向阅读器的链接；结束后会清理临时服务和数据库。界面操作还可按上面的步骤检查高亮和返回后的阅读位置：
+- `湿地样点与数据复核.md`：从现场观察到可复核数据的连续记录。
+- `档案扫描与版本溯源.md`：连接纸件编号、扫描文件、处理步骤和最终目录项。
+- `软件变更与测试记录.md`：说明为什么要改、改动影响了什么，以及验证是否触及故障路径。
+
+在上面的真实应用入口中走一次完整流程：
+
+1. 左侧点“管理”，在“知识集合”中新建“证据链演练”。
+2. 点“导入文件”，多选这三份 Markdown；在“导入资料”中将“导入到集合”设为“证据链演练”，点“导入并建立索引”。
+3. 选择“本地检索 · 无需 API 密钥”和“关键词 BM25”，搜索“证据链”，点结果的“查看原文证据”；也可直接点左侧资料旁的“阅读”。确认“原文阅读”中的标题和正文与示例文件一致。
+4. 在原文中选中“证据链”，点“在其他资料中查找”。“全部其他资料”应排除当前资料，展示另外两份资料的原文及上下文；开启关键词检索后，仍应区分精确原文与关键词结果。
+5. 将“查找范围”切为“指定知识集合”，选择“证据链演练”并点“查找原文”。若要演练“按已勾选项目入口筛选”，需先在文档编辑中为资料关联不同入口，再在左侧勾选入口；只导入同一集合不会自动建立不同项目入口。
+6. 点另一份资料的匹配项，核对来源标题、命中位置高亮和前后文，确认是该来源原文而非生成的摘要。点“返回原资料”应恢复原阅读位置；再用不存在的词句查询，应显示无结果而不是虚构片段，可修改查询词重试。
+
+也可在已安装依赖的环境中运行 HTTP 冒烟脚本。它使用遵循 `TMPDIR` 的临时目录、独立 SQLite 数据库和随机本机端口，自行从 `navigator.main:app` 启动 Uvicorn，实际导入三份文件，并为它们分配不同集合和项目入口。脚本核对默认排除当前资料、项目/集合筛选、原文片段与上下文、标题、版本和字符偏移、阅读器链接，以及无结果行为；结束时自行停止服务并清理临时数据，不会改动个人资料库：
 
 ```bash
-python3 scripts/smoke-cross-source-lookup.py
+python scripts/smoke-cross-source-lookup.py
 ```
 
-需要验证真实阅读器交互时，先安装 Playwright Core 和 Chromium，再用 `--browser` 运行完整冒烟。脚本会沿用上面实际导入的资料，在 Chromium 中打开当前资料、选中“证据链”、查找其他来源、验证项目入口和集合筛选、点击原文高亮，并检查返回后的阅读位置及无结果时修改查询词重试。依赖和浏览器文件都保存在仓库的 `.tmp/` 目录。
+HTTP 冒烟不等于已验证浏览器选词、点击和高亮。需要完整真实交互时，加 `--browser`；脚本会沿用本次导入的资料，在无头 Chromium 中检查选词查找、项目入口和集合筛选、点击原文高亮、返回后的阅读位置及无结果时修改查询词重试，并将 `pageerror`、`console.error` 和 HTTP 5xx 视为失败。
+
+浏览器冒烟只复用已安装的 Playwright 与 Chromium，禁止下载浏览器。已有 Python Playwright 或全局模块时可直接尝试；也可把 `PLAYWRIGHT_MODULE` 设为已安装的 `playwright-core` 或 Python Playwright 的 `driver/package` 的绝对路径。若预装 Chromium 不在模块默认路径，将 `CHROMIUM_PATH`（或 `PLAYWRIGHT_EXECUTABLE_PATH`）设为其实际可执行文件路径，或用 `PLAYWRIGHT_BROWSERS_PATH` 指向已有浏览器缓存。缺少模块或浏览器会明确失败，不会自动下载或当作通过：
 
 ```bash
-npm install --prefix .tmp/cross-source-playwright playwright-core
-PLAYWRIGHT_BROWSERS_PATH=.tmp/cross-source-playwright/browsers PLAYWRIGHT_MODULE=.tmp/cross-source-playwright/node_modules/playwright-core node .tmp/cross-source-playwright/node_modules/playwright-core/cli.js install chromium
-PLAYWRIGHT_BROWSERS_PATH=.tmp/cross-source-playwright/browsers PLAYWRIGHT_MODULE=.tmp/cross-source-playwright/node_modules/playwright-core python3 scripts/smoke-cross-source-lookup.py --browser
+export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+python scripts/smoke-cross-source-lookup.py --browser
+```
+
+如果只缺少 Node 驱动包，可在允许联网安装 npm 包时沿用前文的临时环境安装 `playwright-core`；它不提供浏览器，仍需指定或复用预装 Chromium。不要运行 `playwright install` 或 `install chromium`：
+
+```bash
+export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+npm install --prefix "$KNOWLEDGE_RUN_DIR/playwright" --no-audit --no-fund playwright-core
+export PLAYWRIGHT_MODULE="$KNOWLEDGE_RUN_DIR/playwright/node_modules/playwright-core"
+python scripts/smoke-cross-source-lookup.py --browser
 ```
 
 可以用两份代表性资料走一次真实 HTTP 冒烟流程，生成 `.tmp/quote-board-study-pack.md`：先在工作区启动隔离数据库，再运行脚本。脚本会打开首页、导入 `examples/quote-board/` 中的两份资料、检索并保存两段原文、添加注释和标签、调整顺序、检查重复检测并导出学习包。也可通过 `--output` 指定其他导出路径。
@@ -433,9 +478,9 @@ node --test tests/ui_races.cjs
 
 页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。
 
-当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+测试覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。DOM 测试覆盖翻开支持原文、把握评分和队列完成；跨资料真实 HTTP 与浏览器冒烟的运行方式见上文。带日期的历史验证结果见 [docs/verification.md](docs/verification.md)，不作为当前版本已通过的证明。
 
-持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
+持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。当前提交的测试数量、通过或失败及警告以仓库顶部的 GitHub Actions 状态和对应运行日志为准；未执行的浏览器或外部服务验证不能据此视为通过。
 
 ## 代码与边界
 

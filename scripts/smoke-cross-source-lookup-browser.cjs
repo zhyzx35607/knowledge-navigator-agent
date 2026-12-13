@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 
 function fail(message) {
   throw new Error(message);
@@ -57,17 +58,59 @@ async function openResult(page, title) {
   fail(`结果中找不到目标资料“${title}”`);
 }
 
-async function run(baseUrl, fixturePath) {
-  let playwright;
-  try {
-    const modulePath = process.env.PLAYWRIGHT_MODULE || "playwright-core";
-    const resolvedModule = modulePath.startsWith(".") ? path.resolve(process.cwd(), modulePath) : modulePath;
-    playwright = require(resolvedModule);
-  } catch (error) {
-    fail(`无法载入 Playwright 模块；请设置 PLAYWRIGHT_MODULE 指向 playwright-core：${error.message}`);
+function loadPlaywright() {
+  const modulePath = process.env.PLAYWRIGHT_MODULE;
+  const candidates = [];
+  if (modulePath) {
+    candidates.push(modulePath.startsWith(".") ? path.resolve(process.cwd(), modulePath) : modulePath);
+  } else {
+    candidates.push("playwright-core", "playwright");
+    const result = spawnSync(process.env.PYTHON_EXECUTABLE || "python3", ["-c",
+      "from pathlib import Path; import playwright; print(Path(playwright.__file__).resolve().parent / 'driver' / 'package')"],
+    { encoding: "utf8", timeout: 10000 });
+    if (result.status === 0 && result.stdout.trim()) candidates.push(result.stdout.trim());
   }
-  const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH || playwright.chromium.executablePath();
-  requireValue(fs.existsSync(executablePath), `找不到 Chromium 可执行文件：${executablePath}；请先运行 Playwright 的 chromium 安装命令。`);
+  const errors = [];
+  for (const candidate of new Set(candidates)) {
+    try {
+      const playwright = require(candidate);
+      requireValue(playwright.chromium, `模块没有提供 Chromium：${candidate}`);
+      return playwright;
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+  fail(`无法复用现有 Playwright；请设置 PLAYWRIGHT_MODULE 指向已安装的 playwright-core 或 Python Playwright 的 driver/package。不会安装依赖或下载浏览器。${errors.length ? ` ${errors.join("；")}` : ""}`);
+}
+
+function chromiumExecutable(playwright) {
+  const explicitPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+    || process.env.CHROMIUM_PATH || process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+  if (explicitPath) {
+    const executablePath = path.resolve(explicitPath);
+    requireValue(fs.existsSync(executablePath), `指定的 Chromium 可执行文件不存在：${executablePath}`);
+    return executablePath;
+  }
+  const candidates = [];
+  const browserCache = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  if (browserCache && browserCache !== "0" && fs.existsSync(browserCache)) {
+    const browserDirectories = fs.readdirSync(browserCache, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && /^chromium(?:_headless_shell)?-\d+$/.test(entry.name))
+      .map(entry => entry.name)
+      .sort((first, second) => second.localeCompare(first, undefined, { numeric: true }));
+    candidates.push(...browserDirectories.map(directory => path.join(
+      browserCache, directory, "chrome-headless-shell-linux64", "chrome-headless-shell")));
+  }
+  candidates.push(playwright.chromium.executablePath());
+  const executablePath = candidates.find(candidate => fs.existsSync(candidate));
+  requireValue(executablePath,
+    `找不到现有 Chromium；请设置 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH，或将 PLAYWRIGHT_BROWSERS_PATH 指向已有浏览器缓存。不会下载浏览器。已检查：${candidates.join("；")}`);
+  return executablePath;
+}
+
+async function run(baseUrl, fixturePath) {
+  const playwright = loadPlaywright();
+  const executablePath = chromiumExecutable(playwright);
 
   let fixture;
   try {
@@ -103,7 +146,15 @@ async function run(baseUrl, fixturePath) {
     });
     const page = await browser.newPage({ viewport: { width: 1365, height: 500 } });
     const pageErrors = [];
+    const consoleErrors = [];
+    const serverErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("console", message => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
+    page.on("response", response => {
+      if (response.status() >= 500) serverErrors.push(`HTTP ${response.status()} ${response.url()}`);
+    });
     const base = new URL(baseUrl);
     await page.goto(base.href, { waitUntil: "domcontentloaded" });
     const currentReadButton = page.getByRole("button", { name: `阅读 ${current.title}`, exact: true });
@@ -123,7 +174,7 @@ async function run(baseUrl, fixturePath) {
     await currentReadButton.click();
     await page.locator("#reading-dialog").waitFor({ state: "visible" });
     await page.locator("#reading-title").getByText(current.title, { exact: true }).waitFor({ timeout: 10000 });
-    await page.locator("#reading-body").getByText(fixture.query, { exact: false }).waitFor({ timeout: 10000 });
+    await page.locator("#reading-body").getByText(fixture.query, { exact: false }).last().waitFor({ timeout: 10000 });
 
     const selectionCreated = await page.locator("#reading-body").evaluate((root, query) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -249,8 +300,10 @@ async function run(baseUrl, fixturePath) {
     requireValue((await resultTitles(page, "精确匹配")).size > 0, "修改查询词后界面没有恢复原文结果。");
 
     requireValue(pageErrors.length === 0, `阅读器页面脚本出现异常：${pageErrors.join("；")}`);
+    requireValue(consoleErrors.length === 0, `浏览器 console.error：${consoleErrors.join("；")}`);
+    requireValue(serverErrors.length === 0, `浏览器请求出现 HTTP 5xx：${serverErrors.join("；")}`);
 
-    console.log(`跨资料浏览器冒烟通过：从“${current.title}”选中原文，验证默认排除当前资料、精确/关键词分组、项目与集合筛选、点击高亮、返回恢复位置及修改查询词重试。`);
+    console.log(`跨资料浏览器冒烟通过：从“${current.title}”选中原文，验证默认排除当前资料、精确/关键词分组、项目与集合筛选、点击高亮、返回恢复位置及修改查询词重试；console.error、pageerror、HTTP 5xx 均为 0。`);
   } finally {
     if (browser) await browser.close();
   }

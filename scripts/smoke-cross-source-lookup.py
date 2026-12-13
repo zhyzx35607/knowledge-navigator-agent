@@ -71,24 +71,22 @@ def start_app(database: Path, port: int) -> subprocess.Popen:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    base_url = f"http://127.0.0.1:{port}"
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise RuntimeError("Uvicorn 在健康检查通过前退出")
-        try:
-            health = json_request(base_url, "/api/health")
-            if health.get("status") == "ok":
-                return process
-        except (OSError, RuntimeError, ValueError):
-            time.sleep(0.2)
-    process.terminate()
     try:
-        process.wait(timeout=10)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait(timeout=10)
-    raise RuntimeError("等待应用健康检查超时（60 秒）")
+        base_url = f"http://127.0.0.1:{port}"
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise RuntimeError("Uvicorn 在健康检查通过前退出")
+            try:
+                health = json_request(base_url, "/api/health")
+                if health.get("status") == "ok":
+                    return process
+            except (OSError, RuntimeError, ValueError):
+                time.sleep(0.2)
+        raise RuntimeError("等待应用健康检查超时（60 秒）")
+    except BaseException:
+        stop_app(process)
+        raise
 
 
 def stop_app(process: subprocess.Popen | None) -> None:
@@ -175,7 +173,7 @@ def run(browser: bool = False) -> None:
     port = available_port()
     base_url = f"http://127.0.0.1:{port}"
     process = None
-    with tempfile.TemporaryDirectory(prefix=".cross-source-lookup-smoke-", dir=ROOT) as run_dir:
+    with tempfile.TemporaryDirectory(prefix=".cross-source-lookup-smoke-") as run_dir:
         database = Path(run_dir) / "knowledge.sqlite3"
         try:
             process = start_app(database, port)
