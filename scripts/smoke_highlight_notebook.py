@@ -191,9 +191,7 @@ def check_notebook(client: httpx.Client, notebook_id: str, documents: dict[str, 
 
 
 def run(args: argparse.Namespace) -> None:
-    temporary_root = ROOT / ".tmp"
-    temporary_root.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="highlight-notebook-", dir=temporary_root) as directory:
+    with tempfile.TemporaryDirectory(prefix="highlight-notebook-") as directory:
         temporary_directory = Path(directory)
         port = free_port()
         process, log, base_url = start_application(temporary_directory, port)

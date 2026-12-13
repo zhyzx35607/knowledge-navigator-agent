@@ -325,7 +325,10 @@ class Store:
     def delete(self, document_id: str) -> bool:
         with self.connection() as conn:
             conn.execute("DELETE FROM search_index WHERE document_id=?", (document_id,))
-            return conn.execute("DELETE FROM documents WHERE id=?", (document_id,)).rowcount > 0
+            deleted = conn.execute("DELETE FROM documents WHERE id=?", (document_id,)).rowcount > 0
+            if deleted:
+                conn.execute("DELETE FROM document_versions WHERE document_id=?", (document_id,))
+            return deleted
 
     def retrieve(self, query: str, scope: list[str], limit: int = 6) -> list[dict]:
         tokens = terms(query)[:60]

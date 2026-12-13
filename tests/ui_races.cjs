@@ -6,7 +6,9 @@ const { test } = require('node:test');
 
 function harness() {
   class Element {
-    constructor(tagName) { this.tagName = tagName; this.children = []; this.value = ''; this.hidden = false; this.dataset = {}; this.handlers = {}; this.classList = { add() {}, remove() {} }; }
+    constructor(tagName) { this.tagName = tagName; this.children = []; this._value = ''; this.hidden = false; this.dataset = {}; this.handlers = {}; this.classList = { add() {}, remove() {} }; }
+    get value() { return this._value; }
+    set value(value) { this._value = this.tagName === 'textarea' ? String(value).replace(/\r\n?/g, '\n') : value; }
     get options() { return this.children; }
     append(...items) { this.children.push(...items); }
     replaceChildren(...items) { this.children = items; }
@@ -30,7 +32,7 @@ function harness() {
     }
   }
   const elements = new Map(), pending = new Map(), requests = new Map(), created = [];
-  const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
+  const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element(selector === '#source-reader-body' ? 'textarea' : 'div')); return elements.get(selector); };
   const context = vm.createContext({
     document: { querySelector: element, querySelectorAll: () => [], body: new Element('body'),
       createElement: tag => { const createdElement = new Element(tag); created.push(createdElement); return createdElement; },
@@ -177,6 +179,18 @@ test('source passage reader selects the exact Unicode code-point span', async ()
   assert.equal(element('#source-reader-body').value.slice(...element('#source-reader-body').selection), 'BC');
   assert.equal(element('#source-reader-meta').textContent, '版本 1 · 字符 2–4 · source:v1:1');
   assert.equal(element('#source-reader-dialog').open, true);
+});
+
+test('source passage reader accounts for CRLF normalization in textarea offsets', async () => {
+  const { context, element, pending } = harness();
+  const body = 'before\r\nTARGET after';
+  const opening = context.sourceMindmapWorkspace.openSource('source', {
+    version: 1, start: body.indexOf('TARGET'), end: body.indexOf('TARGET') + 'TARGET'.length,
+  });
+  pending.get('/api/documents/source/versions/1')({ title: 'CRLF source', version: 1, body });
+  await opening;
+  const textarea = element('#source-reader-body');
+  assert.equal(textarea.value.slice(...textarea.selection), 'TARGET');
 });
 
 test('opening a saved excerpt returns to the exact highlighted source passage', async () => {

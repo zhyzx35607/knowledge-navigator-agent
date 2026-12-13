@@ -501,6 +501,7 @@ class QuizService:
             pieces = [selection.strip()]
         questions = []
         for piece in pieces[:count]:
+            quote = piece[:500]
             sequence = re.search(
                 r"先\s*(.+?)\s*[，,]\s*再\s*(.+?)(?:[。！？!?；;]|$)", piece
             )
@@ -508,12 +509,14 @@ class QuizService:
             if sequence:
                 first = sequence.group(1).strip(" ，,。；;\t\n")
                 second = sequence.group(2).strip(" ，,。；;\t\n")
+                quote = first
                 options = cls._distinct_options(first, [second, f"先{second}，再{first}"])
                 prompt = "根据原文，首先应该做什么？"
                 explanation = f"原文写明先“{first}”，再“{second}”。"
             elif included:
                 subject = included.group(1).strip()
                 answer = included.group(2).strip(" ，,。；;\t\n")
+                quote = answer
                 items = [part.strip() for part in re.split(r"[、，,和与]\s*", answer) if part.strip()]
                 shortened = "、".join(items[:-1]) if len(items) > 1 else "原文未提到这些内容"
                 reversed_items = "、".join(reversed(items))
@@ -521,7 +524,7 @@ class QuizService:
                 prompt = f"根据原文，{subject}包括哪些内容？"
                 explanation = f"原文列出的内容是：{answer}。"
             else:
-                answer = piece[:500]
+                answer = quote
                 # Other sentences from the user's selection make better
                 # distractors than generic, visibly false filler options.
                 distractors = [other[:500] for other in pieces if other != piece]
@@ -535,7 +538,7 @@ class QuizService:
                     options=options,
                     correct_index=0,
                     explanation=explanation,
-                    quote=piece,
+                    quote=quote,
                 )
             )
         return questions

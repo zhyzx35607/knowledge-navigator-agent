@@ -3294,10 +3294,11 @@ async function openSourcePassage(documentId, evidence) {
     const body = $('#source-reader-body');
     body.value = source.body;
     body.focus();
-    const utf16Start = codepoints.slice(0, start).join('').length;
-    const utf16End = codepoints.slice(0, end).join('').length;
+    const textareaPrefix = position => codepoints.slice(0, position).join('').replace(/\r\n?/g, '\n');
+    const utf16Start = textareaPrefix(start).length;
+    const utf16End = textareaPrefix(end).length;
     body.setSelectionRange(utf16Start, utf16End);
-    const line = codepoints.slice(0, start).filter(character => character === '\n').length;
+    const line = (textareaPrefix(start).match(/\n/g) || []).length;
     const lineHeight = parseFloat(getComputedStyle(body).lineHeight) || 20;
     body.scrollTop = Math.max(0, line - 3) * lineHeight;
   } catch (error) {
