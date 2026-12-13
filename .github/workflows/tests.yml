@@ -1,17 +1,37 @@
 name: Tests
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         python: ['3.11', '3.12']
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Verify checked-out commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          if [[ "$actual" != "$EXPECTED_SHA" ]]; then
+            echo "Expected commit $EXPECTED_SHA but checked out $actual"
+            exit 1
+          fi
       - run: python -m pip install -r requirements-dev.lock
       - run: python -m pip install --no-deps -e .
       - run: python -m pytest -q
@@ -31,12 +51,25 @@ jobs:
 
   compose-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify checked-out commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          if [[ "$actual" != "$EXPECTED_SHA" ]]; then
+            echo "Expected commit $EXPECTED_SHA but checked out $actual"
+            exit 1
+          fi
       - run: docker compose build
       - run: docker compose up -d
       - run: |
-          python -c "import time,urllib.request; url='http://127.0.0.1:8000/api/health'; deadline=time.time()+60
+          python3 -c "import time,urllib.request; url='http://127.0.0.1:8000/api/health'; deadline=time.time()+60
           while time.time()<deadline:
               try:
                   response=urllib.request.urlopen(url,timeout=2)
@@ -47,3 +80,21 @@ jobs:
           else: raise SystemExit('compose health check timed out')"
       - if: always()
         run: docker compose down --remove-orphans -v
+
+  ci-required:
+    name: Required CI
+    if: always()
+    needs: [test, compose-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all checks to succeed
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          COMPOSE_SMOKE_RESULT: ${{ needs.compose-smoke.result }}
+        run: |
+          if [[ "$TEST_RESULT" != "success" || "$COMPOSE_SMOKE_RESULT" != "success" ]]; then
+            echo "Test matrix result: $TEST_RESULT"
+            echo "Compose smoke result: $COMPOSE_SMOKE_RESULT"
+            exit 1
+          fi

@@ -34,6 +34,8 @@
 
 ## 安装与运行
 
+需要 Python 3.11 或更新版本。Windows 安装脚本使用 Python 3.12；Node.js 22 用于运行界面测试，普通使用不需要 Node.js。安装 Python 依赖需要网络。首次启动会在本机创建 SQLite 数据库并写入四份合成示例资料。基础本地检索无需配置模型服务或 API 密钥。
+
 Windows（首次安装需要网络）：
 
 ```powershell
@@ -41,18 +43,28 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。已有 v0.1 数据库会自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
-其他系统：
+Linux / macOS：
 
 ```bash
 export TMPDIR="${TMPDIR:-/tmp}"
-python -m venv "$TMPDIR/venv"
+python3 -m venv "$TMPDIR/venv"
 source "$TMPDIR/venv/bin/activate"
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
+
+在浏览器打开 http://127.0.0.1:8792。使用 `Ctrl+C` 停止服务。再次启动时先进入项目目录，再运行 `export TMPDIR="${TMPDIR:-/tmp}"` 和 `source "$TMPDIR/venv/bin/activate"`，然后启动 Uvicorn。
+
+## 检索并核对来源
+
+1. 启动应用后，在首页选择“本地检索 · 无需 API 密钥”。默认召回方式是“融合检索 BM25 + 图谱 + 可选向量”；也可选择“关键词 BM25”，不需要外部服务。
+2. 直接用首页预置的四份示例资料搜索关键词，或先把自己的 TXT、Markdown、HTML、JSON、CSV 资料导入知识集合，再选定集合或项目入口限定范围。
+3. 在结果中点“查看原文证据”，核对证据卡上的资料标题、版本和原文片段。点来源阅读入口可打开对应段落，在原文上下文中复核；阅读器会保存阅读位置。
+
+如需智能体检索或向量召回，再按“检索路径与真实向量服务”一节配置对应服务。未配置模型时仍可使用本地 BM25 和图谱检索。
 
 ## 三分钟实际操作
 
@@ -424,18 +436,42 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 
 ## 验证
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m pytest -q
+验证依赖 Python 3.11+ 和 Node.js 22。运行命令前先激活虚拟环境。Linux / macOS 可执行 `export TMPDIR="${TMPDIR:-/tmp}"` 和 `source "$TMPDIR/venv/bin/activate"`；Windows PowerShell 中可把命令里的 `python` 替换为 `.\.venv\Scripts\python.exe`。
+
+```bash
+python -m pip install -r requirements-dev.lock
+python -m pip install --no-deps -e .
+python -m pytest -q
+python scripts/check_test_floor.py --minimum 150
 node --check navigator/static/app.js
+node --check navigator/static/concept-map.js
+node --check navigator/static/source-mindmap.js
+node --check navigator/static/source-glossary.js
 node --test tests/ui_races.cjs
+node scripts/check_ui_test_floor.cjs 20
+python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。
+持续集成（CI）在 Windows 和 Ubuntu 上分别使用 Python 3.11、3.12 运行上述测试，Node.js 版本为 22。它还在 Ubuntu / Python 3.12 作业中运行 `python scripts/smoke_highlight_notebook.py`。Docker Compose 健康检查由独立的 Ubuntu 作业执行，包含镜像构建、容器启动、`/api/health` 检查和清理。
 
-当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+Docker Compose 健康检查作业运行以下构建、启动和健康检查命令，并在结束时执行清理。检查最多等待 60 秒，要求接口返回 HTTP 200 和 `status: ok`。
 
-持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
+```bash
+docker compose build
+docker compose up -d
+python3 -c "import time,urllib.request; url='http://127.0.0.1:8000/api/health'; deadline=time.time()+60
+while time.time()<deadline:
+    try:
+        response=urllib.request.urlopen(url,timeout=2)
+        assert response.status==200 and __import__('json').loads(response.read())['status']=='ok'
+        break
+    except Exception:
+        time.sleep(1)
+else: raise SystemExit('compose health check timed out')"
+docker compose down --remove-orphans -v
+```
+
+GitHub Actions 页面显示远程运行状态。CI 测试下限为 150 项 Python 测试和 20 项 DOM 测试。
 
 ## 代码与边界
 

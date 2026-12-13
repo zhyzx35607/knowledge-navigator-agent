@@ -996,9 +996,14 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
 
     @app.get("/")
     @app.get("/workspace/{entry_id}")
-    def home(entry_id: str | None = None):
+    def home(request: Request, entry_id: str | None = None):
         if entry_id and entry_id not in {item["id"] for item in store.entries()}:
             raise HTTPException(404, "入口不存在")
+        document_id = request.query_params.get("document_id")
+        if document_id is not None and document_id not in {
+            item["id"] for item in store.documents()
+        }:
+            raise HTTPException(404, "资料不存在")
         return FileResponse(static / "index.html")
 
     return app
