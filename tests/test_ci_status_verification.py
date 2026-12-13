@@ -36,16 +36,51 @@ def run_record(
         "updated_at": updated_at or created_at,
         "run_number": run_number,
         "run_attempt": run_attempt,
+        "id": 1,
         "html_url": "https://github.com/example/repo/actions/runs/1",
     }
 
 
+def required_job(*, status="completed", conclusion="success", name="Required CI"):
+    return {"name": name, "status": status, "conclusion": conclusion}
+
+
 def test_accepts_completed_success_for_exact_full_sha():
-    result = verify_ci("example/repo", SHA, 1, 0.001, query=lambda *_: [run_record()])
+    result = verify_ci(
+        "example/repo",
+        SHA,
+        1,
+        0.001,
+        query=lambda *_: [run_record()],
+        query_jobs=lambda *_: [required_job()],
+    )
 
     assert result["head_sha"] == SHA
     assert result["status"] == "completed"
     assert result["conclusion"] == "success"
+    assert result["required_ci_job"]["conclusion"] == "success"
+
+
+@pytest.mark.parametrize(
+    ("jobs", "message"),
+    [
+        ([], "必须找到且仅找到一个 Required CI"),
+        ([required_job(status="in_progress", conclusion=None)], "status=in_progress"),
+        ([required_job(conclusion="failure")], "conclusion=failure"),
+        ([required_job(conclusion="skipped")], "conclusion=skipped"),
+        ([required_job(), required_job()], "实际找到 2 个"),
+    ],
+)
+def test_requires_exactly_one_completed_successful_required_ci_job(jobs, message):
+    with pytest.raises(VerificationError, match=message):
+        verify_ci(
+            "example/repo",
+            SHA,
+            1,
+            0.001,
+            query=lambda *_: [run_record()],
+            query_jobs=lambda *_: jobs,
+        )
 
 
 @pytest.mark.parametrize(
@@ -203,6 +238,40 @@ def test_fetch_runs_fails_closed_on_malformed_response(monkeypatch):
 
     with pytest.raises(VerificationError, match="缺少 workflow_runs"):
         fetch_runs("example/repo", SHA)
+
+
+def test_fetch_jobs_collects_all_paginated_records(monkeypatch):
+    from scripts.verify_ci_status import fetch_jobs
+
+    records = [required_job(), {"name": "test (ubuntu-latest, 3.12)"}]
+    pages = [{"jobs": records[:1]}, {"jobs": records[1:]}]
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        return SimpleNamespace(stdout=json.dumps(pages))
+
+    monkeypatch.setattr("scripts.verify_ci_status.subprocess.run", fake_run)
+
+    assert fetch_jobs("example/repo", 123, timeout_seconds=4) == records
+    command, kwargs = calls[0]
+    assert "repos/example/repo/actions/runs/123/jobs" in command
+    assert "--paginate" in command
+    assert "--slurp" in command
+    assert "per_page=100" in command
+    assert kwargs["timeout"] == 4
+
+
+def test_fetch_jobs_fails_closed_on_malformed_response(monkeypatch):
+    from scripts.verify_ci_status import fetch_jobs
+
+    monkeypatch.setattr(
+        "scripts.verify_ci_status.subprocess.run",
+        lambda *args, **kwargs: SimpleNamespace(stdout="{}"),
+    )
+
+    with pytest.raises(VerificationError, match="缺少 jobs"):
+        fetch_jobs("example/repo", 123)
 
 
 def test_requires_full_sha():

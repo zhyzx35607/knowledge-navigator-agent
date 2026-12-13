@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 WORKFLOW_NAME = "Tests"
 WORKFLOW_PATH = ".github/workflows/tests.yml"
+REQUIRED_JOB_NAME = "Required CI"
 ACTIVE_STATUSES = {"queued", "in_progress", "pending", "requested", "waiting"}
 
 
@@ -54,6 +55,57 @@ def fetch_runs(repository: str, sha: str, timeout_seconds: float = 30) -> list[d
     if any(not isinstance(run, dict) for run in runs):
         raise VerificationError("GitHub Actions 查询结果包含无效运行记录")
     return runs
+
+
+def fetch_jobs(repository: str, run_id: int, timeout_seconds: float = 30) -> list[dict]:
+    endpoint = f"repos/{repository}/actions/runs/{run_id}/jobs"
+    command = [
+        "gh",
+        "api",
+        "--paginate",
+        "--slurp",
+        endpoint,
+        "-F",
+        "per_page=100",
+    ]
+    try:
+        response = subprocess.run(
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise VerificationError(f"Required CI 作业查询失败：{error}") from error
+    try:
+        payload = json.loads(response.stdout)
+    except json.JSONDecodeError as error:
+        raise VerificationError("Required CI 作业查询返回了无效 JSON") from error
+    pages = payload if isinstance(payload, list) else [payload]
+    jobs = []
+    for page in pages:
+        if not isinstance(page, dict) or not isinstance(page.get("jobs"), list):
+            raise VerificationError("Required CI 作业查询结果缺少 jobs")
+        jobs.extend(page["jobs"])
+    if any(not isinstance(job, dict) for job in jobs):
+        raise VerificationError("Required CI 作业查询结果包含无效记录")
+    return jobs
+
+
+def successful_required_job(jobs: list[dict]) -> dict:
+    matching = [job for job in jobs if job.get("name") == REQUIRED_JOB_NAME]
+    if len(matching) != 1:
+        raise VerificationError(
+            f"必须找到且仅找到一个 {REQUIRED_JOB_NAME} 作业，实际找到 {len(matching)} 个"
+        )
+    job = matching[0]
+    if job.get("status") != "completed" or job.get("conclusion") != "success":
+        raise VerificationError(
+            f"{REQUIRED_JOB_NAME} 未明确成功：status={job.get('status')}, "
+            f"conclusion={job.get('conclusion')}"
+        )
+    return job
 
 
 def latest_matching_run(runs: list[dict], sha: str) -> dict | None:
@@ -111,6 +163,7 @@ def verify_ci(
     timeout_seconds: int,
     poll_interval: float,
     query=None,
+    query_jobs=None,
     monotonic=time.monotonic,
     sleep=time.sleep,
 ) -> dict:
@@ -146,6 +199,20 @@ def verify_ci(
             if status == "completed":
                 if conclusion == "success":
                     validate_run_link(repository, run)
+                    run_id = run.get("id")
+                    if not isinstance(run_id, int) or run_id <= 0:
+                        raise VerificationError("成功运行记录缺少有效的 Actions run ID")
+                    remaining = deadline - monotonic()
+                    if remaining <= 0:
+                        raise VerificationError("超时：未能核验 Required CI 作业")
+                    jobs = (
+                        fetch_jobs(repository, run_id, timeout_seconds=min(30, remaining))
+                        if query_jobs is None
+                        else query_jobs(repository, run_id)
+                    )
+                    if monotonic() >= deadline:
+                        raise VerificationError("超时：Required CI 作业查询超过核验期限")
+                    run["required_ci_job"] = successful_required_job(jobs)
                     return run
                 raise VerificationError(
                     f"最新 Tests 运行未成功：status={status}, conclusion={conclusion}"
@@ -184,6 +251,8 @@ def main() -> int:
         "CI 闸门通过："
         f"workflow={WORKFLOW_NAME} status={run['status']} "
         f"conclusion={run['conclusion']} head_sha={run['head_sha']} "
+        f"required_ci={run['required_ci_job']['status']}/"
+        f"{run['required_ci_job']['conclusion']} "
         f"run={validate_run_link(args.repo, run)}"
     )
     return 0

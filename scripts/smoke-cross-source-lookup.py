@@ -281,7 +281,7 @@ def run(browser: bool = False) -> None:
     print(f"来源定位证据：查询词“{QUERY}”；命中资料 {len(evidence_by_document)} 份。")
     for match in evidence_by_document.values():
         print(
-            f"- 《{match['title']}》v{match['version']}，段落 {match['paragraph_id']}，"
+            f"- 《{match['title']}》v{match['version']}，"
             f"字符 [{match['start']}:{match['end']}]，原文逐字核对通过：“{match['quote']}”。"
         )
     if not browser:
