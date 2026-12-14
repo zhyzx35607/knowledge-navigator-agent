@@ -32,7 +32,9 @@
 
 保存后打开术语表，可以按名称或解释搜索、编辑术语、按来源资料筛选，并通过来源链接跳回原文位置核对语境。使用模型初稿前，需按下文模型服务配置说明设置服务地址和模型名称；手动填写解释不依赖模型服务。
 
-## 安装与运行
+## 冷安装与运行
+
+需要 Python 3.11 或更高版本。下面的冷安装从当前检出目录创建虚拟环境并按锁定文件安装依赖；首次安装需要访问 Python 包索引，已有缓存或内部镜像也可以离线完成。应用本身使用本机 SQLite 和 BM25 检索，不需要先配置模型或向量服务。
 
 Windows（首次安装需要网络）：
 
@@ -43,16 +45,35 @@ powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 
 启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
-其他系统：
+Windows 脚本使用 `py -3.12` 创建 `.venv`，因此 Windows 冷安装需要先安装 Python 3.12 和 Python Launcher。Linux/macOS 可手动执行：
 
 ```bash
-export TMPDIR="${TMPDIR:-/tmp}"
-python -m venv "$TMPDIR/venv"
-source "$TMPDIR/venv/bin/activate"
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
+
+### 一键学习冒烟
+
+安装完成后可直接运行下面的真实 HTTP 冒烟命令：
+
+```bash
+python scripts/smoke_highlight_notebook.py
+```
+
+脚本会自行启动隔离的 Uvicorn 应用，使用随机本地端口和临时 SQLite，导入 `examples/highlight_notebook/` 的两份资料，并核对主题摘录、批注持久化、阅读进度、来源版本与字符位置、顺序及 Markdown 导出。它不调用外部模型或向量服务，也不会改动默认个人数据库。可用 `--startup-timeout` 调整启动等待时间，或用 `--output 文件` 保存导出的 Markdown。
+
+首次安装依赖时需要网络访问 Python 包索引，运行上述冒烟及本地阅读、导入、BM25 检索不需要外网。浏览器冒烟另需 Node.js、`playwright-core` 和 Chromium，不包含在基础冷安装中。
+
+### 外部模型、网络与凭据
+
+本地 BM25 检索、资料导入、阅读、阅读进度和导出都不需要外部模型或 API 凭据。智能体模式、术语解释草稿、双语阅读和主题脑图需要可访问的 OpenAI 兼容聊天模型；请求发送到配置地址追加的 `/chat/completions`。服务要求认证时才填写 `MODEL_API_KEY`，否则留空即可。可用 `OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_KEY` 作为兼容别名。
+
+混合检索的向量部分是可选的，需要同时设置 `EMBEDDING_BASE_URL`、`EMBEDDING_NAME` 和服务要求的 `EMBEDDING_API_KEY`，请求发送到配置地址追加的 `/embeddings`。未配置向量服务时只使用 BM25，不生成伪造或随机向量。模型和向量服务的网络访问、配额、TLS 证书及可用性由服务提供方负责，仓库不携带任何凭据。
+
+Python 进程不会自动加载 `.env`。Windows 的 `scripts/start.ps1` 只读取白名单变量；Linux/macOS 手动启动或运行脚本时，请先将所需变量导出到当前进程。不要把真实 API key 写入 README、`.env.example` 或提交记录。
 
 ## 三分钟实际操作
 
