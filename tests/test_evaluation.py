@@ -6,14 +6,16 @@ from navigator.evaluate import run_evaluation
 def test_golden_evaluation_uses_production_scope_and_skips_unconfigured_dense(monkeypatch):
     for name in ("EMBEDDING_BASE_URL", "EMBEDDING_NAME", "EMBEDDING_API_KEY"):
         monkeypatch.delenv(name, raising=False)
-    report = run_evaluation(Path(__file__).parents[1] / "evals/golden.json")
+    dataset_path = Path(__file__).parents[1] / "evals/golden.json"
+    report = run_evaluation(dataset_path, "bm25")
     baseline = report["modes"]["bm25"]
     assert report["case_count"] == 100 and report["k"] == 6
     assert baseline["answerable_count"] == 75 and baseline["unanswerable_count"] == 25
     assert baseline["error_count"] == 0 and baseline["scope_leak_count"] == 0
     assert baseline["hit_at_k"] == sum(item["hit"] for item in baseline["cases"] if item["expected_document_ids"]) / 75
-    assert report["modes"]["hybrid"]["status"] == "skipped"
-    assert "hit_at_k" not in report["modes"]["hybrid"]
+    hybrid = run_evaluation(dataset_path, "hybrid")["modes"]["hybrid"]
+    assert hybrid["status"] == "skipped"
+    assert "hit_at_k" not in hybrid
 
 
 def test_golden_100_structure_enforces_hard_category_counts():
@@ -30,14 +32,28 @@ def test_golden_100_structure_enforces_hard_category_counts():
     assert sum(counts.values()) == 100
 
 
-def test_three_way_live_route_skips_without_real_embedding(monkeypatch):
-    import os
+def test_three_way_live_route_skips_without_real_embedding(monkeypatch, tmp_path):
+    import json
     from pathlib import Path
     from navigator.evaluate import run_evaluation
 
     for name in ("EMBEDDING_BASE_URL", "EMBEDDING_NAME", "EMBEDDING_API_KEY"):
         monkeypatch.delenv(name, raising=False)
-    result = run_evaluation(Path(__file__).parents[1] / "benchmarks/golden_100/dataset.json", "live")
+    dataset = {
+        "version": "live-route-test-v1",
+        "provenance": {"name": "live-route-test"},
+        "documents": [{"id": "orchid", "title": "Orchid notes", "body": "Orchid leaves are green.",
+                       "collection": "test"}],
+        "cases": [{"id": "orchid-query", "query": "orchid leaves", "relevant": ["orchid"],
+                   "sections": ["Orchid leaves"]}],
+    }
+    dataset_path = tmp_path / "live-route-test.json"
+    dataset_path.write_text(json.dumps(dataset), encoding="utf-8")
+    result = run_evaluation(dataset_path, "live")
+    assert result["modes"]["bm25"]["status"] == "completed"
+    assert result["modes"]["bm25"]["case_count"] == 1
+    assert result["modes"]["graph"]["status"] == "completed"
+    assert result["modes"]["graph"]["case_count"] == 1
     assert all(result["modes"][key]["status"] == "skipped" for key in ("dense", "fusion"))
     assert "real embedding endpoint" in result["modes"]["dense"]["reason"]
 
