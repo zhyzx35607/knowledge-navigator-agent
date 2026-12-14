@@ -17,6 +17,7 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
     selection = "\n\n".join(paragraphs[:2]).strip()
 
     with TestClient(create_app(tmp_path / "reading-quiz.sqlite3")) as client:
+        assert client.get("/?document_id=missing-document").status_code == 404
         document_response = client.post(
             "/api/documents", json={"title": "合成研究方法", "body": body}
         )
@@ -85,5 +86,5 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200
         assert review.json()["score_percent"] == 50
-        assert review.json()["incorrect"][0]["source"]["reader_url"] == source["reader_url"]
+        assert review.json()["incorrect"][0]["source"]["reader_url"] == second["source"]["reader_url"]
 
