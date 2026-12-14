@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
+import html
+import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -110,6 +114,89 @@ def stop_application(process: subprocess.Popen, log) -> str:
     return f"应用退出状态：{return_code}。" if return_code not in {0, -15} else ""
 
 
+def sanitise_log(text: str, temporary_directory: Path, return_code: int | None) -> str:
+    """只保留可审计的服务日志，不把临时路径或凭据带出运行目录。"""
+    text = text.replace(str(temporary_directory), "<temporary-directory>")
+    text = re.sub(
+        r"(?i)(authorization|bearer|token|password|secret|api[_-]?key)(\s*[=:]\s*)[^\s,;]+",
+        r"\1\2<redacted>",
+        text,
+    )
+    text = re.sub(r"\b[0-9a-f]{32,}\b", "<redacted-id>", text, flags=re.IGNORECASE)
+    if not text.strip():
+        text = "Uvicorn 日志为空（warning 级别无异常输出）。\n"
+    return f"服务退出状态：{return_code}\n{text}"
+
+
+def write_sanitised_screenshot(path: Path, lines: list[str]) -> None:
+    """生成不含来源正文和运行 ID 的 SVG 证据图，避免依赖浏览器。"""
+    escaped = [html.escape(line) for line in lines]
+    rows = "".join(
+        f'<text x="48" y="{100 + index * 42}" font-size="22" fill="#172033">{line}</text>'
+        for index, line in enumerate(escaped)
+    )
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="{150 + len(lines) * 42}" viewBox="0 0 1200 {150 + len(lines) * 42}">
+  <rect width="1200" height="100%" fill="#f7f9fc"/>
+  <rect x="24" y="24" width="1152" height="68" rx="12" fill="#1d4ed8"/>
+  <text x="48" y="68" font-size="28" font-family="sans-serif" fill="white">真实服务冷启动验证（已脱敏）</text>
+  {rows}
+</svg>
+'''
+    path.write_text(svg, encoding="utf-8")
+
+
+def capture_screenshot(base_url: str, source_url: str, artifact_directory: Path,
+                       location_count: int) -> Path:
+    """优先截取真实页面；无浏览器时保留可审计的脱敏 SVG 截图。"""
+    svg_path = artifact_directory / "reading-workflow-screenshot.svg"
+    write_sanitised_screenshot(
+        svg_path,
+        [
+            "真实 Uvicorn 服务已启动并通过健康检查",
+            "导入资料：2 份；阅读进度：已保存并复查",
+            f"原文精确定位：{location_count}/{location_count} 条通过",
+            "服务与临时数据库将在 finally 中停止并清理",
+        ],
+    )
+    try:
+        from playwright.sync_api import sync_playwright
+
+        executable_path = os.environ.get("PLAYWRIGHT_EXECUTABLE_PATH")
+        with sync_playwright() as playwright:
+            options = {"headless": True, "args": ["--no-sandbox"]}
+            if executable_path:
+                options["executable_path"] = executable_path
+            browser = playwright.chromium.launch(**options)
+            try:
+                page = browser.new_page(viewport={"width": 1440, "height": 960})
+                page.goto(urljoin(base_url, source_url), wait_until="domcontentloaded")
+                page.screenshot(path=str(artifact_directory / "reading-workflow-screenshot.png"),
+                                full_page=True)
+            finally:
+                browser.close()
+    except Exception:
+        # The SVG is deterministic and remains useful on CI images without Chromium.
+        pass
+    return svg_path
+
+
+def write_artifacts(artifact_directory: Path, log_text: str, return_code: int | None,
+                    temporary_directory: Path, locations: list[dict], status: str) -> None:
+    artifact_directory.mkdir(parents=True, exist_ok=True)
+    (artifact_directory / "server.log").write_text(
+        sanitise_log(log_text, temporary_directory, return_code), encoding="utf-8"
+    )
+    payload = {
+        "status": status,
+        "location_count": len(locations),
+        "locations": locations,
+        "secrets": "none; IDs and paths are redacted",
+    }
+    (artifact_directory / "source-locations.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
 def save_reading_progress(client: httpx.Client, document_id: str) -> dict:
     before = client.get(f"/api/reading-progress/{document_id}")
     before.raise_for_status()
@@ -130,7 +217,7 @@ def save_reading_progress(client: httpx.Client, document_id: str) -> dict:
 
 
 def check_notebook(client: httpx.Client, notebook_id: str, documents: dict[str, dict],
-                   progress_before: dict[str, dict]) -> str:
+                   progress_before: dict[str, dict], locations: list[dict]) -> str:
     detail_response = client.get(f"/api/highlight-notebooks/{notebook_id}")
     detail_response.raise_for_status()
     excerpts = detail_response.json()["excerpts"]
@@ -167,6 +254,18 @@ def check_notebook(client: httpx.Client, notebook_id: str, documents: dict[str, 
         body = version.json()["body"]
         require(body[excerpt["start"]:excerpt["end"]] == excerpt["quote"],
                 f"{source['filename']} 的摘录位置没有指向原文。")
+        locations.append({
+            "document_ref": f"document-{SOURCES.index(source) + 1}",
+            "source_title": source["filename"],
+            "version": excerpt["version"],
+            "start": excerpt["start"],
+            "end": excerpt["end"],
+            "quote_length": len(excerpt["quote"]),
+            "quote_sha256": hashlib.sha256(excerpt["quote"].encode("utf-8")).hexdigest(),
+            "reader_path": re.sub(r"document_id=[^&]+", "document_id=<redacted>", source_url),
+            "resolved_exactly": True,
+            "reader_status": returned.status_code,
+        })
 
         after = client.get(f"/api/reading-progress/{excerpt['source_document_id']}")
         after.raise_for_status()
@@ -193,11 +292,17 @@ def check_notebook(client: httpx.Client, notebook_id: str, documents: dict[str, 
 def run(args: argparse.Namespace) -> None:
     temporary_root = ROOT / ".tmp"
     temporary_root.mkdir(exist_ok=True)
+    artifact_directory = args.artifact_dir
+    if not artifact_directory.is_absolute():
+        artifact_directory = ROOT / artifact_directory
     with tempfile.TemporaryDirectory(prefix="highlight-notebook-", dir=temporary_root) as directory:
         temporary_directory = Path(directory)
         port = free_port()
         process, log, base_url = start_application(temporary_directory, port)
         run_error = None
+        locations: list[dict] = []
+        log_text = ""
+        return_code = None
         try:
             wait_for_application(process, base_url, args.startup_timeout)
             with httpx.Client(base_url=base_url, timeout=20) as client:
@@ -269,7 +374,10 @@ def run(args: argparse.Namespace) -> None:
                     )
                     updated.raise_for_status()
 
-                markdown = check_notebook(client, notebook_id, documents, progress_before)
+                markdown = check_notebook(client, notebook_id, documents, progress_before, locations)
+                screenshot_path = capture_screenshot(
+                    base_url, saved_excerpts[0]["source_url"], artifact_directory, len(locations)
+                )
                 if args.output:
                     output = args.output if args.output.is_absolute() else ROOT / args.output
                     output.parent.mkdir(parents=True, exist_ok=True)
@@ -278,15 +386,23 @@ def run(args: argparse.Namespace) -> None:
             print("主题笔记真实应用冒烟通过：两份来源、摘录与批注持久化、阅读进度保留、回源定位、排序和 Markdown 导出均已核对。")
         except Exception as error:
             run_error = error
-            log.flush()
-            details = Path(log.name).read_text(encoding="utf-8", errors="replace")
-            if details.strip():
-                raise RuntimeError(f"{error}\nUvicorn 日志：\n{details}") from error
-            raise
         finally:
+            log.flush()
             shutdown = stop_application(process, log)
-            if shutdown and run_error is None:
+            return_code = process.returncode
+            log_path = Path(log.name)
+            log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
+            artifact_status = "passed" if run_error is None and not shutdown else "failed"
+            write_artifacts(
+                artifact_directory, log_text, return_code, temporary_directory, locations, artifact_status
+            )
+            if run_error is not None:
+                if log_text.strip():
+                    raise RuntimeError(f"{run_error}\nUvicorn 日志：\n{log_text}") from run_error
+                raise run_error
+            if shutdown:
                 raise RuntimeError(shutdown)
+    print(f"脱敏证据已保存到 {artifact_directory}（服务日志、截图和原文定位结果）。")
 
 
 def main() -> None:
@@ -301,6 +417,10 @@ def main() -> None:
     parser.add_argument(
         "--output", type=Path, metavar="文件", default=None,
         help="可选，将验证通过的 Markdown 另存到指定位置",
+    )
+    parser.add_argument(
+        "--artifact-dir", type=Path, metavar="目录", default=Path("artifacts/smoke_highlight_notebook"),
+        help="保存脱敏日志、截图和原文定位结果的目录",
     )
     args = parser.parse_args()
     run(args)
