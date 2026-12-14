@@ -629,6 +629,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     def delete_document(document_id: str):
         if not store.delete(document_id):
             raise HTTPException(404, "文档不存在")
+        return Response(status_code=204)
 
     @app.get("/api/collections")
     def collections():

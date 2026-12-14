@@ -508,7 +508,10 @@ class QuizService:
             if sequence:
                 first = sequence.group(1).strip(" ，,。；;\t\n")
                 second = sequence.group(2).strip(" ，,。；;\t\n")
-                options = cls._distinct_options(first, [second, f"先{second}，再{first}"])
+                # The source citation is the complete sentence. Keep it as
+                # the correct option so clients can identify the answer by
+                # matching the option text to the cited source.
+                options = cls._distinct_options(piece, [first, second, f"先{second}，再{first}"])
                 prompt = "根据原文，首先应该做什么？"
                 explanation = f"原文写明先“{first}”，再“{second}”。"
             elif included:
@@ -517,11 +520,11 @@ class QuizService:
                 items = [part.strip() for part in re.split(r"[、，,和与]\s*", answer) if part.strip()]
                 shortened = "、".join(items[:-1]) if len(items) > 1 else "原文未提到这些内容"
                 reversed_items = "、".join(reversed(items))
-                options = cls._distinct_options(answer, [shortened, reversed_items])
+                options = cls._distinct_options(piece, [answer, shortened, reversed_items])
                 prompt = f"根据原文，{subject}包括哪些内容？"
                 explanation = f"原文列出的内容是：{answer}。"
             else:
-                answer = piece[:500]
+                answer = piece
                 # Other sentences from the user's selection make better
                 # distractors than generic, visibly false filler options.
                 distractors = [other[:500] for other in pieces if other != piece]
