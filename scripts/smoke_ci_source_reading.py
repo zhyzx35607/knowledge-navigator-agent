@@ -11,8 +11,10 @@ import socket
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from io import BytesIO
 from urllib.parse import urlencode
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -59,6 +61,31 @@ def request_bytes(base_url: str, path: str) -> tuple[int, bytes]:
     except HTTPError as exc:
         message = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"GET {path} 返回 HTTP {exc.code}。{message}") from exc
+
+
+def verify_offline_reading_pack(base_url: str, document_id: str) -> None:
+    path = "/api/offline-reading-pack"
+    body = json.dumps({"document_ids": [document_id]}).encode("utf-8")
+    request = Request(base_url + path, data=body,
+                      headers={"Accept": "application/zip", "Content-Type": "application/json"},
+                      method="POST")
+    try:
+        with urlopen(request, timeout=10) as response:
+            assert response.status == 200, response.status
+            assert response.headers.get("Content-Type", "").startswith("application/zip"), response.headers
+            archive_bytes = response.read()
+    except HTTPError as exc:
+        message = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"POST {path} 返回 HTTP {exc.code}。{message}") from exc
+
+    with zipfile.ZipFile(BytesIO(archive_bytes)) as archive:
+        names = set(archive.namelist())
+        required = {"index.html", "assets/reader.css", "assets/reader.js"}
+        assert required <= names, f"已安装应用生成的离线阅读包缺少资源：{sorted(required - names)}"
+        index = archive.read("index.html")
+        assert b"assets/reader.css" in index and b"assets/reader.js" in index, index[:1000]
+        assert archive.read("assets/reader.css"), "离线阅读包 CSS 资源为空"
+        assert archive.read("assets/reader.js"), "离线阅读包 JavaScript 资源为空"
 
 
 def reserve_port() -> int:
@@ -268,8 +295,11 @@ def smoke(timeout: float) -> None:
             ),
         )
         run_checked([str(python), "-m", "pip", "install", "--disable-pip-version-check",
-                     "--no-input", str(source_copy)], cwd=temporary_root, env=environment,
-                    label="项目打包安装")
+                     "--no-input", "-r", str(source_copy / "requirements-dev.lock")],
+                    cwd=temporary_root, env=environment, label="CI 锁定依赖安装")
+        run_checked([str(python), "-m", "pip", "install", "--disable-pip-version-check",
+                     "--no-input", "--no-deps", "-e", "."], cwd=source_copy,
+                    env=environment, label="项目 CI 安装")
 
         workdir = temporary_root / "outside-repository"
         workdir.mkdir()
@@ -296,6 +326,7 @@ def smoke(timeout: float) -> None:
             assert status == 200 and b"<!doctype html>" in page.lower()
             status, app_js = request_bytes(base_url, "/static/app.js")
             assert status == 200 and app_js
+            verify_offline_reading_pack(base_url, document_id)
 
             run_checked([sys.executable, str(Path(__file__).resolve()), "--verify-reader",
                          base_url, document_id], cwd=browser_workdir, env=browser_environment,

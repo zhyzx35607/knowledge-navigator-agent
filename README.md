@@ -59,6 +59,21 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 
 需要导入 PDF 时，在虚拟环境中额外运行 `python -m pip install '.[pdf]'`。
 
+也可以在 macOS 或 Linux 上把本次体验的虚拟环境和数据库放入临时目录。在项目根目录的终端运行以下命令：
+
+```bash
+export TMPDIR="${TMPDIR:-/tmp}"
+KNOWLEDGE_HOME="$(mktemp -d "$TMPDIR/knowledge-navigator.XXXXXX")"
+python3 -m venv "$KNOWLEDGE_HOME/.venv"
+source "$KNOWLEDGE_HOME/.venv/bin/activate"
+python -m pip install -r requirements.lock
+python -m pip install --no-deps -e .
+export KNOWLEDGE_DB="$KNOWLEDGE_HOME/knowledge.sqlite3"
+python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+```
+
+打开 <http://127.0.0.1:8792>，按下节“快速体验”的前五步导入 `examples/研究方法.md` 和 `examples/验收清单.txt`，用“本地检索 · 无需 API 密钥”和“关键词 BM25”搜索“研究闭环”，再打开资料旁的“阅读”。按 `Ctrl+C` 停止服务后，在同一终端再次运行上面的 `uvicorn` 命令，从“最近阅读”重新打开来源，确认资料和阅读记录已从临时数据库恢复。
+
 ## 快速体验
 
 首次启动会在数据库中加入四份合成示例资料，可直接搜索“每周复盘”体验本地 BM25。也可以按下面的步骤导入仓库示例资料：
