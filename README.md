@@ -429,7 +429,7 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 ```bash
 python -m pip install -r requirements-dev.lock
 python -m pip install --no-deps -e .
-python -m pytest -q
+python -m pytest -q -n 2
 python scripts/check_test_floor.py --minimum 150
 node --check navigator/static/app.js
 node --check navigator/static/concept-map.js
