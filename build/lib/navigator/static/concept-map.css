@@ -1,0 +1,107 @@
+.concept-source-actions { margin: 14px 0 5px; }
+.concept-source-actions .entry-button { width: 100%; margin: 0; text-align: left; }
+#concept-map-dialog { width: min(1450px, 96vw); max-height: 94vh; padding: 24px; background: #f8faf6; }
+#concept-map-dialog .dialog-heading { margin-bottom: 18px; }
+#concept-map-dialog h2 { font-size: 24px; font-weight: 500; }
+.concept-map-top { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; }
+#concept-map-generate-form { display: flex; align-items: end; gap: 8px; flex: 1 1 420px; }
+#concept-map-generate-form label { flex: 1; margin: 0; }
+#concept-map-title-input { display: block; margin-top: 7px; }
+.concept-saved-picker { flex: 0 1 300px; margin: 0; }
+.concept-saved-picker select { margin-top: 7px; }
+#concept-map-selection { margin: 10px 0 16px; font-size: 11px; }
+#concept-map-status { font-size: 12px; color: var(--green); min-height: 18px; margin: 10px 0; }
+#concept-map-empty { padding: 55px 20px; text-align: center; color: var(--muted); border: 1px dashed #bdcdbd; border-radius: 12px; }
+#concept-map-empty h3 { color: var(--ink); font-size: 20px; font-weight: 500; }
+.concept-map-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+.concept-map-heading h3 { margin: 0 0 6px; font-size: 19px; font-weight: 500; overflow-wrap: anywhere; }
+.concept-map-heading p { margin: 0; font-size: 11px; }
+.concept-export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+#concept-map-dialog .entry-button { margin: 0; padding: 9px 12px; }
+.concept-map-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 17px 0 8px; }
+#concept-map-search { width: min(350px, 100%); background: white; font-size: 12px; }
+.concept-map-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 11px; color: var(--muted); }
+.concept-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.concept-map-legend i { display: inline-block; width: 26px; border-top: 2px dashed #87958b; }
+.concept-map-legend .confirmed i { border-top-style: solid; border-top-color: var(--green); }
+#concept-map-matches { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.concept-chip { border: 1px solid var(--line); border-radius: 16px; color: var(--green); background: white; font-size: 11px; padding: 5px 10px; }
+#concept-map-match-count { font-size: 11px; color: var(--muted); }
+.concept-map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 305px; gap: 15px; align-items: start; }
+.concept-canvas-wrap { min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: white; }
+.concept-canvas-tools { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.concept-canvas-tools span { margin-right: auto; font-size: 10px; color: var(--muted); }
+.concept-canvas-tools button { border: 1px solid var(--line); border-radius: 5px; background: white; color: var(--green); min-width: 29px; min-height: 27px; font-size: 11px; }
+#concept-map-svg { display: block; width: 100%; height: 55vh; min-height: 380px; background: radial-gradient(#dfe7dc .7px, transparent .7px); background-size: 18px 18px; touch-action: none; cursor: grab; }
+.concept-edge { cursor: pointer; }
+.concept-edge-line { fill: none; stroke: #87958b; stroke-width: 2; stroke-dasharray: 7 5; }
+.concept-edge.confirmed .concept-edge-line { stroke: var(--green); stroke-width: 2.5; stroke-dasharray: none; }
+.concept-edge.selected .concept-edge-line { stroke: #c37b30; stroke-width: 4; }
+.concept-edge-hit { fill: none; stroke: transparent; stroke-width: 18; }
+.concept-edge-label { fill: #54665d; font-size: 12px; paint-order: stroke; stroke: white; stroke-width: 5px; stroke-linejoin: round; }
+.concept-node { cursor: pointer; }
+.concept-node rect { fill: #f0f6ee; stroke: #9bb9a0; stroke-width: 1.5; }
+.concept-node text { fill: #254f42; font-size: 14px; font-weight: 500; pointer-events: none; }
+.concept-node.selected rect { fill: #e1eee0; stroke: var(--green); stroke-width: 3; }
+.concept-node:focus rect, .concept-edge:focus .concept-edge-line { stroke: #c37b30; stroke-width: 3; }
+.concept-edge.dimmed, .concept-node.dimmed { opacity: .17; }
+#concept-map-inspector { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 17px; max-height: 68vh; overflow: auto; }
+#concept-map-inspector h3 { font-size: 15px; font-weight: 500; margin: 0 0 12px; }
+#concept-map-inspector .concept-direction { font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+#concept-map-inspector label { line-height: 1.8; }
+#concept-map-inspector input, #concept-map-inspector select { font-size: 12px; margin-top: 5px; }
+#concept-map-inspector form { margin-bottom: 15px; }
+#concept-map-inspector form .primary { margin-top: 3px; }
+#concept-map-inspector .tag { display: inline-block; margin: 0 0 6px; }
+.concept-suggested { color: #847045; }
+.concept-confirmed { color: var(--green); }
+.concept-evidence { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 12px 0; }
+.concept-evidence summary { cursor: pointer; font-size: 11px; line-height: 1.8; overflow-wrap: anywhere; }
+.concept-evidence blockquote { margin: 12px 0; border-left: 2px solid #c6d6bd; padding-left: 10px; font-size: 12px; line-height: 1.9; white-space: pre-wrap; }
+.concept-evidence small { display: block; font-size: 10px; color: var(--muted); overflow-wrap: anywhere; }
+.concept-source-link { display: block; border: 0; background: none; color: var(--green); text-align: left; text-decoration: underline; text-underline-offset: 3px; padding: 8px 0 0; font-size: 11px; line-height: 1.8; }
+.concept-remove { margin-top: 15px; text-align: left; }
+.concept-relationship-details { padding: 11px 14px; border-top: 1px solid var(--line); }
+.concept-relationship-details > summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+#concept-map-relationships { display: grid; gap: 7px; margin-top: 12px; max-height: 270px; overflow: auto; }
+.concept-relationship-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--line); border-radius: 7px; padding: 10px; background: #fafcf9; color: var(--ink); text-align: left; font-size: 11px; line-height: 1.7; }
+.concept-relationship-row small { flex: none; font-size: 10px; }
+.concept-relationship-row.is-selected { border-color: var(--green); background: #eef5eb; }
+@media (max-width: 900px) {
+  #concept-map-dialog { padding: 18px; }
+  .concept-map-layout { grid-template-columns: minmax(0, 1fr); }
+  #concept-map-inspector { max-height: none; }
+  #concept-map-svg { height: 48vh; min-height: 300px; }
+  .concept-map-top { align-items: stretch; }
+  .concept-saved-picker { flex: 1 1 100%; }
+}
+@media (max-width: 500px) {
+  #concept-map-generate-form { flex-wrap: wrap; }
+  #concept-map-generate-form label { flex-basis: 100%; }
+  #concept-map-generate { width: 100%; }
+  .concept-map-heading { align-items: flex-start; }
+  .concept-canvas-tools span { max-width: 150px; }
+}python3 - <<'PY'
+from pathlib import Path
+p = Path('navigator/static/index.html')
+s = p.read_text()
+s = s.replace('<link rel="stylesheet" href="/static/style.css">', '<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css">')
+s = s.replace('<div id="documents" class="document-list" aria-label="文档范围"></div>', '<div id="documents" class="document-list" aria-label="文档范围"></div>\n    <div class="concept-source-actions"><button id="concept-map-create" class="entry-button" type="button">从已选资料生成概念图 ↗</button></div>')
+s = s.replace('<button id="flashcards-nav"', '<button id="concept-maps-nav" class="nav-button" type="button">概念图</button><button id="flashcards-nav"')
+markup = '''  <dialog id="concept-map-dialog" aria-labelledby="concept-map-dialog-title">
+    <div class="dialog-heading"><div><div class="eyebrow">SOURCE-LINKED CONCEPT MAP</div><h2 id="concept-map-dialog-title">阅读概念图</h2></div><button id="close-concept-map" class="icon-button" type="button" aria-label="关闭概念图">×</button></div>
+    <div class="concept-map-top"><form id="concept-map-generate-form"><label for="concept-map-title-input">概念图名称<input id="concept-map-title-input" maxlength="120" required placeholder="例如：学习如何发生"></label><button id="concept-map-generate" class="primary" type="submit">生成概念图</button></form><label class="concept-saved-picker" for="concept-map-saved">我的概念图<select id="concept-map-saved"><option value="">正在载入…</option></select></label></div>
+    <p id="concept-map-selection" class="muted"></p><p id="concept-map-error" class="error" role="alert" hidden></p><p id="concept-map-status" role="status" aria-live="polite"></p>
+    <div id="concept-map-empty"><h3>把资料里的想法连起来</h3><p>在知识库勾选资料，使用已配置模型生成概念与关系，再逐条核对支持原文。</p></div>
+    <section id="concept-map-content" hidden aria-labelledby="concept-map-name">
+      <div class="concept-map-heading"><div><h3 id="concept-map-name"></h3><p id="concept-map-meta" class="muted"></p></div><div class="concept-export-actions"><button id="concept-map-reload" type="button" class="entry-button">重新载入</button><a id="concept-map-export-svg" class="entry-button" download>导出 SVG</a><a id="concept-map-export-md" class="entry-button" download>导出 Markdown</a></div></div>
+      <div class="concept-map-controls"><input id="concept-map-search" type="search" placeholder="搜索概念…" aria-label="搜索概念"><span id="concept-map-match-count"></span><div class="concept-map-legend" aria-label="关系状态图例"><span><i aria-hidden="true"></i>模型建议 · 待核对</span><span class="confirmed"><i aria-hidden="true"></i>已确认</span></div></div>
+      <div id="concept-map-matches" aria-label="概念列表"></div>
+      <div class="concept-map-layout"><div class="concept-canvas-wrap"><div class="concept-canvas-tools"><span>拖动概念整理布局 · 拖动空白平移</span><button id="concept-map-zoom-out" type="button" aria-label="缩小概念图">−</button><button id="concept-map-zoom-in" type="button" aria-label="放大概念图">＋</button><button id="concept-map-fit" type="button">适应画布</button></div><svg id="concept-map-svg" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="概念关系图" viewBox="0 0 1200 840"></svg><details class="concept-relationship-details"><summary>浏览全部关系</summary><div id="concept-map-relationships"></div></details></div><section id="concept-map-inspector" aria-label="概念图编辑与原文"></section></div>
+    </section>
+  </dialog>
+'''
+s = s.replace('  <script src="/static/app.js" defer></script>', markup + '  <script src="/static/app.js" defer></script>\n  <script src="/static/concept-map.js" defer></script>')
+p.write_text(s)
+PY
+node --check navigator/static/concept-map.js

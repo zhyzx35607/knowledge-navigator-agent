@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>离线阅读包</title>
+  <link rel="stylesheet" href="assets/reader.css">
+  <script src="assets/reader.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="阅读目录">
+    <a class="brand" href="#top" aria-label="离线阅读包首页"><span class="brand-mark">知</span><span>知径<small>离线阅读包</small></span></a>
+    <label class="search-label" for="document-search">搜索资料标题</label>
+    <input id="document-search" type="search" placeholder="输入标题关键词" autocomplete="off">
+    <p id="document-count" class="sidebar-note"></p>
+    <nav id="document-list" class="document-list" aria-label="资料列表"></nav>
+    <section class="chapter-nav" aria-label="当前资料章节">
+      <h2>本篇目录</h2>
+      <nav id="chapter-list"></nav>
+    </section>
+    <footer>内容保存在此文件夹中<br>无需连接网络即可阅读</footer>
+  </aside>
+
+  <main id="top">
+    <header class="topbar"><span class="eyebrow">个人资料 · 离线阅读</span><span id="pack-count" class="count"></span></header>
+    <article id="reader" aria-live="polite">
+      <div class="empty-state">正在读取阅读包…</div>
+    </article>
+  </main>
+  <script id="offline-pack-data" type="application/json">__OFFLINE_PACK_DATA__</script>
+</body>
+</html>

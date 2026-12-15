@@ -4098,18 +4098,19 @@ $('#reading-quiz-answer-form').onsubmit = async event => {
       method: 'POST', body: JSON.stringify({ question_id: question.id, selected_index: Number(selected.value) }),
     });
     dialog.feedback = feedback;
+    const questionSource = feedback.question_source || feedback.source;
     $('#reading-quiz-answer-form').hidden = true;
     $('#reading-quiz-feedback-status').textContent = feedback.correct ? '回答正确。' : `回答错误，正确答案是：${question.options[feedback.correct_index]}`;
     $('#reading-quiz-explanation').textContent = feedback.explanation || '请结合原文出处复习这一题。';
-    $('#reading-quiz-answer-quote').textContent = feedback.source.quote;
+    $('#reading-quiz-answer-quote').textContent = questionSource.quote;
     $('#reading-quiz-answer-source').onclick = () => {
       $('#reading-quiz-dialog').close();
-      openDocumentReader(feedback.source.document_id, {
-        version: feedback.source.version,
-        start: feedback.source.start,
-        end: feedback.source.end,
-        quote: feedback.source.quote,
-        source_digest: feedback.source.digest,
+      openDocumentReader(questionSource.document_id, {
+        version: questionSource.version,
+        start: questionSource.start,
+        end: questionSource.end,
+        quote: questionSource.quote,
+        source_digest: questionSource.digest,
       });
     };
     $('#reading-quiz-next').textContent = dialog.position + 1 === quiz.total ? '查看成绩与错题' : '下一题';
