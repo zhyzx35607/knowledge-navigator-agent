@@ -2,9 +2,9 @@
   "dataset_version": "golden-100-v4",
   "dataset_sha256": "e51cfd53b646ee655c68d284bf6c7e6a6787e4313662fc885e0b6144d7538b7c",
   "provenance": "Original synthetic technical notes and questions. V4 uses topic-matched administrative records and explicitly scopes catalog lookups.",
-  "created_at": "2026-12-15T02:59:50.841292+00:00",
-  "code_revision": "a1999c451dbff3248025763b0ccd2cd4a30dcb28",
-  "working_tree_dirty": true,
+  "created_at": "2026-12-15T03:52:42.390474+00:00",
+  "code_revision": "75d9f31a1994123238bfe905a4af838b193e2d35",
+  "working_tree_dirty": false,
   "implementation_sha256": "a4a0199f95dad30481a8cbab2456883c0d952192b8189025e38879b6dd5727ec",
   "python": "3.12.3",
   "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
@@ -45,8 +45,8 @@
       "unanswerable_abstention_rate": 1.0,
       "refusal_precision": 1.0,
       "error_count": 0,
-      "latency_p50_ms": 34.792,
-      "latency_p95_ms": 124.927,
+      "latency_p50_ms": 34.7,
+      "latency_p95_ms": 107.059,
       "cases": [
         {
           "id": "q001",
@@ -70,7 +70,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 124.927,
+          "elapsed_ms": 107.059,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -79,7 +79,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.495
+            "elapsed_ms": 1.501
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -106,7 +106,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 73.55,
+          "elapsed_ms": 16.487,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -115,7 +115,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.668
+            "elapsed_ms": 1.684
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -148,7 +148,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 57.661,
+          "elapsed_ms": 43.919,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -157,7 +157,7 @@
             "embedding_calls": 0,
             "scope_documents": 10,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.545
+            "elapsed_ms": 1.78
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -190,7 +190,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 88.306,
+          "elapsed_ms": 102.49,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -199,7 +199,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 5.007
+            "elapsed_ms": 4.837
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -232,7 +232,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 31.851,
+          "elapsed_ms": 29.187,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -241,7 +241,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.632
+            "elapsed_ms": 1.789
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -273,7 +273,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 84.641,
+          "elapsed_ms": 62.951,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -282,7 +282,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 29.566
+            "elapsed_ms": 1.867
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -309,7 +309,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.29,
+          "elapsed_ms": 104.319,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -318,7 +318,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.511
+            "elapsed_ms": 1.496
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -345,7 +345,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 14.217,
+          "elapsed_ms": 98.26,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -354,7 +354,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.453
+            "elapsed_ms": 4.791
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -388,7 +388,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 40.634,
+          "elapsed_ms": 56.766,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -397,7 +397,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.8
+            "elapsed_ms": 4.415
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -430,7 +430,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 23.509,
+          "elapsed_ms": 69.351,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -439,7 +439,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.653
+            "elapsed_ms": 5.109
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -472,7 +472,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 63.822,
+          "elapsed_ms": 114.671,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -481,7 +481,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.531
+            "elapsed_ms": 5.648
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -513,7 +513,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.524,
+          "elapsed_ms": 74.124,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -522,7 +522,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.559
+            "elapsed_ms": 1.712
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -549,7 +549,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 62.016,
+          "elapsed_ms": 102.706,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -558,7 +558,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.403
+            "elapsed_ms": 4.564
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -585,7 +585,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 15.851,
+          "elapsed_ms": 93.795,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -594,7 +594,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.473
+            "elapsed_ms": 53.567
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -627,7 +627,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 79.951,
+          "elapsed_ms": 224.866,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -636,7 +636,7 @@
             "embedding_calls": 0,
             "scope_documents": 10,
             "bm25_candidates": 6,
-            "elapsed_ms": 3.464
+            "elapsed_ms": 3.18
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -669,7 +669,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 115.244,
+          "elapsed_ms": 19.336,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -678,7 +678,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.004
+            "elapsed_ms": 1.672
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -711,7 +711,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.454,
+          "elapsed_ms": 27.432,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -720,7 +720,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.633
+            "elapsed_ms": 2.292
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -752,7 +752,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 86.656,
+          "elapsed_ms": 38.559,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -761,7 +761,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.029
+            "elapsed_ms": 2.284
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -788,7 +788,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 62.75,
+          "elapsed_ms": 48.97,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -797,7 +797,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.403
+            "elapsed_ms": 1.777
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -824,7 +824,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 213.192,
+          "elapsed_ms": 19.881,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -833,7 +833,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.231
+            "elapsed_ms": 1.521
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -867,7 +867,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 34.553,
+          "elapsed_ms": 24.066,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -876,7 +876,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.356
+            "elapsed_ms": 2.136
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -909,7 +909,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 71.457,
+          "elapsed_ms": 23.235,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -918,7 +918,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.984
+            "elapsed_ms": 1.779
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -951,7 +951,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 34.973,
+          "elapsed_ms": 35.424,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -960,7 +960,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.467
+            "elapsed_ms": 4.103
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -992,7 +992,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 72.762,
+          "elapsed_ms": 96.938,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1001,7 +1001,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.84
+            "elapsed_ms": 2.992
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1028,7 +1028,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 20.95,
+          "elapsed_ms": 77.447,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1037,7 +1037,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.154
+            "elapsed_ms": 2.676
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1064,7 +1064,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.536,
+          "elapsed_ms": 18.275,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1073,7 +1073,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.753
+            "elapsed_ms": 1.825
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1106,7 +1106,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 75.176,
+          "elapsed_ms": 28.536,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1115,7 +1115,7 @@
             "embedding_calls": 0,
             "scope_documents": 10,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.037
+            "elapsed_ms": 2.051
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1148,7 +1148,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 34.232,
+          "elapsed_ms": 116.69,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1157,7 +1157,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.615
+            "elapsed_ms": 8.191
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1190,7 +1190,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 95.962,
+          "elapsed_ms": 53.123,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1199,7 +1199,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 34.907
+            "elapsed_ms": 2.475
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1231,7 +1231,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 111.634,
+          "elapsed_ms": 28.205,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1240,7 +1240,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 6.517
+            "elapsed_ms": 1.617
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1267,7 +1267,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 74.825,
+          "elapsed_ms": 76.321,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1276,7 +1276,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.684
+            "elapsed_ms": 1.431
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1303,7 +1303,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.764,
+          "elapsed_ms": 16.282,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1312,7 +1312,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.952
+            "elapsed_ms": 2.006
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1346,7 +1346,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.348,
+          "elapsed_ms": 67.009,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1355,7 +1355,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.155
+            "elapsed_ms": 2.013
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1388,7 +1388,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 57.565,
+          "elapsed_ms": 33.976,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1397,7 +1397,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.914
+            "elapsed_ms": 3.055
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1430,7 +1430,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 35.706,
+          "elapsed_ms": 60.148,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1439,7 +1439,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.387
+            "elapsed_ms": 1.785
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1471,7 +1471,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 72.657,
+          "elapsed_ms": 23.827,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1480,7 +1480,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.216
+            "elapsed_ms": 1.85
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1507,7 +1507,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 22.223,
+          "elapsed_ms": 21.615,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1516,7 +1516,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.852
+            "elapsed_ms": 2.07
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1543,7 +1543,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.268,
+          "elapsed_ms": 18.719,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1552,7 +1552,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.099
+            "elapsed_ms": 2.236
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1585,7 +1585,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 40.129,
+          "elapsed_ms": 30.181,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1594,7 +1594,7 @@
             "embedding_calls": 0,
             "scope_documents": 10,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.031
+            "elapsed_ms": 2.298
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1627,7 +1627,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 83.794,
+          "elapsed_ms": 61.206,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1636,7 +1636,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 3.556
+            "elapsed_ms": 2.26
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1669,7 +1669,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 174.781,
+          "elapsed_ms": 20.497,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1678,7 +1678,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 8.979
+            "elapsed_ms": 1.931
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1710,7 +1710,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 33.031,
+          "elapsed_ms": 21.278,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1719,7 +1719,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.533
+            "elapsed_ms": 1.81
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1746,7 +1746,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 62.456,
+          "elapsed_ms": 61.174,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1755,7 +1755,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.711
+            "elapsed_ms": 1.708
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1782,7 +1782,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 16.705,
+          "elapsed_ms": 20.288,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1791,7 +1791,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.964
+            "elapsed_ms": 2.714
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1825,7 +1825,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 65.364,
+          "elapsed_ms": 50.383,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1834,7 +1834,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.59
+            "elapsed_ms": 1.722
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1867,7 +1867,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.527,
+          "elapsed_ms": 25.817,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1876,7 +1876,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.043
+            "elapsed_ms": 2.091
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1909,7 +1909,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 170.966,
+          "elapsed_ms": 69.192,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1918,7 +1918,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 6.764
+            "elapsed_ms": 1.739
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1950,7 +1950,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 30.267,
+          "elapsed_ms": 44.53,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1959,7 +1959,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.739
+            "elapsed_ms": 4.609
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -1986,7 +1986,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 67.176,
+          "elapsed_ms": 56.583,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -1995,7 +1995,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.8
+            "elapsed_ms": 1.443
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2022,7 +2022,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 20.672,
+          "elapsed_ms": 14.284,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2031,7 +2031,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.539
+            "elapsed_ms": 1.579
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2064,7 +2064,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 20.858,
+          "elapsed_ms": 70.031,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2073,7 +2073,7 @@
             "embedding_calls": 0,
             "scope_documents": 10,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.65
+            "elapsed_ms": 1.723
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2106,7 +2106,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 41.599,
+          "elapsed_ms": 25.038,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2115,7 +2115,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.368
+            "elapsed_ms": 1.943
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2148,7 +2148,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 28.256,
+          "elapsed_ms": 27.629,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2157,7 +2157,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.688
+            "elapsed_ms": 1.58
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2189,7 +2189,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 58.675,
+          "elapsed_ms": 22.131,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2198,7 +2198,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.705
+            "elapsed_ms": 1.663
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2225,7 +2225,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 32.028,
+          "elapsed_ms": 23.121,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2234,7 +2234,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.921
+            "elapsed_ms": 1.323
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2261,7 +2261,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 17.736,
+          "elapsed_ms": 45.868,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2270,7 +2270,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.517
+            "elapsed_ms": 4.622
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2304,7 +2304,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 23.476,
+          "elapsed_ms": 38.86,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2313,7 +2313,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.767
+            "elapsed_ms": 7.461
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2346,7 +2346,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 24.499,
+          "elapsed_ms": 66.604,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2355,7 +2355,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.994
+            "elapsed_ms": 46.726
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2388,7 +2388,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 59.266,
+          "elapsed_ms": 30.992,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2397,7 +2397,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.769
+            "elapsed_ms": 2.596
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2429,7 +2429,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 20.571,
+          "elapsed_ms": 22.628,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2438,7 +2438,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.554
+            "elapsed_ms": 1.615
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2465,7 +2465,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 16.78,
+          "elapsed_ms": 20.888,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2474,7 +2474,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.482
+            "elapsed_ms": 1.821
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2501,7 +2501,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 53.868,
+          "elapsed_ms": 39.118,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2510,7 +2510,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.499
+            "elapsed_ms": 3.666
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2544,7 +2544,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 216.84,
+          "elapsed_ms": 269.776,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2553,7 +2553,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.276
+            "elapsed_ms": 3.096
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2580,7 +2580,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 170.673,
+          "elapsed_ms": 77.401,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2589,7 +2589,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 1,
-            "elapsed_ms": 53.747
+            "elapsed_ms": 54.548
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2616,7 +2616,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 29.267,
+          "elapsed_ms": 19.327,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2625,7 +2625,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.612
+            "elapsed_ms": 1.501
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2652,7 +2652,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 75.323,
+          "elapsed_ms": 17.807,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2661,7 +2661,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 5.139
+            "elapsed_ms": 2.664
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2695,7 +2695,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 67.185,
+          "elapsed_ms": 25.184,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2704,7 +2704,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.915
+            "elapsed_ms": 1.936
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2731,7 +2731,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.677,
+          "elapsed_ms": 68.642,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2740,7 +2740,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.645
+            "elapsed_ms": 1.801
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2767,7 +2767,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 23.34,
+          "elapsed_ms": 20.632,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2776,7 +2776,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.013
+            "elapsed_ms": 1.535
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2803,7 +2803,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 54.661,
+          "elapsed_ms": 16.615,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2812,7 +2812,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.611
+            "elapsed_ms": 1.831
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2846,7 +2846,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 70.246,
+          "elapsed_ms": 32.798,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2855,7 +2855,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.24
+            "elapsed_ms": 3.085
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2882,7 +2882,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.608,
+          "elapsed_ms": 61.877,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2891,7 +2891,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.646
+            "elapsed_ms": 1.634
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2918,7 +2918,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 23.72,
+          "elapsed_ms": 22.664,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2927,7 +2927,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.265
+            "elapsed_ms": 1.655
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2954,7 +2954,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 70.802,
+          "elapsed_ms": 68.485,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -2963,7 +2963,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.637
+            "elapsed_ms": 2.787
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -2997,7 +2997,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 75.547,
+          "elapsed_ms": 178.959,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3006,7 +3006,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 2.087
+            "elapsed_ms": 2.274
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3033,7 +3033,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 34.612,
+          "elapsed_ms": 26.645,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3042,7 +3042,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.332
+            "elapsed_ms": 1.402
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3069,7 +3069,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 61.85,
+          "elapsed_ms": 74.03,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3078,7 +3078,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.119
+            "elapsed_ms": 2.091
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3105,7 +3105,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.809,
+          "elapsed_ms": 17.288,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3114,7 +3114,7 @@
             "embedding_calls": 0,
             "scope_documents": 1,
             "bm25_candidates": 1,
-            "elapsed_ms": 2.209
+            "elapsed_ms": 1.693
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3148,7 +3148,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 24.376,
+          "elapsed_ms": 25.861,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3157,7 +3157,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 6,
-            "elapsed_ms": 1.567
+            "elapsed_ms": 1.484
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3184,7 +3184,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.742,
+          "elapsed_ms": 19.798,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3193,7 +3193,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 1,
-            "elapsed_ms": 1.498
+            "elapsed_ms": 1.782
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3216,7 +3216,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 65.397,
+          "elapsed_ms": 59.946,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3225,13 +3225,109 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.335
+            "elapsed_ms": 1.797
           },
           "refusal_correct": true,
           "false_refusal": false
         },
         {
           "id": "q082",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 20.445,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.36
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q083",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 21.076,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.547
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q084",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 63.68,
+          "retrieval": {
+            "requested": "bm25",
+            "path": "bm25",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "elapsed_ms": 1.334
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q085",
           "category": "unanswerable",
           "full_chain_hit": null,
           "conflict_detected": null,
@@ -3257,103 +3353,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.233
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q083",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 17.05,
-          "retrieval": {
-            "requested": "bm25",
-            "path": "bm25",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "elapsed_ms": 1.186
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q084",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 55.618,
-          "retrieval": {
-            "requested": "bm25",
-            "path": "bm25",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "elapsed_ms": 1.582
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q085",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 21.275,
-          "retrieval": {
-            "requested": "bm25",
-            "path": "bm25",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "elapsed_ms": 1.512
+            "elapsed_ms": 1.405
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3376,7 +3376,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 23.427,
+          "elapsed_ms": 81.273,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3385,7 +3385,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.34
+            "elapsed_ms": 1.819
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3408,7 +3408,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 66.88,
+          "elapsed_ms": 22.317,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3417,7 +3417,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.818
+            "elapsed_ms": 1.773
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3440,7 +3440,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 18.43,
+          "elapsed_ms": 69.409,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3449,7 +3449,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.376
+            "elapsed_ms": 1.77
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3472,7 +3472,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 19.174,
+          "elapsed_ms": 16.803,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3481,7 +3481,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.315
+            "elapsed_ms": 1.428
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3504,7 +3504,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 52.372,
+          "elapsed_ms": 24.01,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3513,7 +3513,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 33.499
+            "elapsed_ms": 1.983
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3536,7 +3536,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 21.17,
+          "elapsed_ms": 57.362,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3545,7 +3545,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.365
+            "elapsed_ms": 1.195
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3568,7 +3568,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 19.367,
+          "elapsed_ms": 18.192,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3577,7 +3577,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.285
+            "elapsed_ms": 1.357
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3600,7 +3600,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 62.142,
+          "elapsed_ms": 17.312,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3609,7 +3609,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.708
+            "elapsed_ms": 1.286
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3632,7 +3632,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.253,
+          "elapsed_ms": 62.173,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3641,7 +3641,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.302
+            "elapsed_ms": 1.501
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3664,7 +3664,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 17.037,
+          "elapsed_ms": 25.331,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3673,7 +3673,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.325
+            "elapsed_ms": 1.298
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3696,7 +3696,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.049,
+          "elapsed_ms": 82.851,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3705,7 +3705,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.242
+            "elapsed_ms": 1.388
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3728,7 +3728,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 58.412,
+          "elapsed_ms": 16.873,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3737,7 +3737,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.447
+            "elapsed_ms": 2.097
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3760,7 +3760,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 22.027,
+          "elapsed_ms": 20.209,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3769,7 +3769,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.744
+            "elapsed_ms": 1.887
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3792,7 +3792,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 67.57,
+          "elapsed_ms": 55.374,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3801,7 +3801,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 3.521
+            "elapsed_ms": 2.101
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3824,7 +3824,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 21.418,
+          "elapsed_ms": 42.612,
           "retrieval": {
             "requested": "bm25",
             "path": "bm25",
@@ -3833,7 +3833,7 @@
             "embedding_calls": 0,
             "scope_documents": 11,
             "bm25_candidates": 0,
-            "elapsed_ms": 1.66
+            "elapsed_ms": 3.288
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -3862,8 +3862,8 @@
       "unanswerable_abstention_rate": 1.0,
       "refusal_precision": 0.5714285714285714,
       "error_count": 0,
-      "latency_p50_ms": 25.707,
-      "latency_p95_ms": 75.072,
+      "latency_p50_ms": 59.077,
+      "latency_p95_ms": 103.224,
       "cases": [
         {
           "id": "q001",
@@ -3887,7 +3887,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.355,
+          "elapsed_ms": 59.438,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -3904,7 +3904,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.219
+            "elapsed_ms": 2.567
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3931,7 +3931,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 76.685,
+          "elapsed_ms": 25.517,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -3948,7 +3948,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.339
+            "elapsed_ms": 2.561
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -3977,7 +3977,7 @@
           "citation_count": 2,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.042,
+          "elapsed_ms": 103.224,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -3994,7 +3994,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.173
+            "elapsed_ms": 5.827
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4027,7 +4027,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 28.397,
+          "elapsed_ms": 31.373,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4044,7 +4044,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.807
+            "elapsed_ms": 3.083
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4077,7 +4077,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 69.093,
+          "elapsed_ms": 73.326,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4094,7 +4094,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.043
+            "elapsed_ms": 49.39
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4119,7 +4119,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 83.834,
+          "elapsed_ms": 15.881,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4136,7 +4136,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.706
+            "elapsed_ms": 0.993
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -4163,7 +4163,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 23.289,
+          "elapsed_ms": 17.49,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4180,7 +4180,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.009
+            "elapsed_ms": 2.031
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4207,7 +4207,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 17.68,
+          "elapsed_ms": 60.542,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4224,7 +4224,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.034
+            "elapsed_ms": 44.671
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4255,7 +4255,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 27.724,
+          "elapsed_ms": 24.118,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4272,7 +4272,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.144
+            "elapsed_ms": 2.653
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4305,7 +4305,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 58.156,
+          "elapsed_ms": 51.64,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4322,7 +4322,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.324
+            "elapsed_ms": 2.217
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4355,7 +4355,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.346,
+          "elapsed_ms": 27.836,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4372,7 +4372,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.103
+            "elapsed_ms": 2.626
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4397,7 +4397,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 17.287,
+          "elapsed_ms": 25.723,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4414,7 +4414,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.061
+            "elapsed_ms": 1.232
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -4441,7 +4441,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 16.155,
+          "elapsed_ms": 77.652,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4458,7 +4458,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.924
+            "elapsed_ms": 6.076
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4485,7 +4485,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 42.888,
+          "elapsed_ms": 57.126,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4502,7 +4502,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.819
+            "elapsed_ms": 5.414
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4531,7 +4531,7 @@
           "citation_count": 2,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.94,
+          "elapsed_ms": 78.549,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4548,7 +4548,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.156
+            "elapsed_ms": 2.245
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4581,7 +4581,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.898,
+          "elapsed_ms": 34.794,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4598,7 +4598,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.026
+            "elapsed_ms": 2.59
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4631,7 +4631,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 61.145,
+          "elapsed_ms": 89.907,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4648,7 +4648,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.137
+            "elapsed_ms": 3.893
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4673,7 +4673,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 23.145,
+          "elapsed_ms": 76.515,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4690,7 +4690,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.624
+            "elapsed_ms": 1.054
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -4717,7 +4717,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 54.704,
+          "elapsed_ms": 26.581,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4734,7 +4734,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.484
+            "elapsed_ms": 1.914
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4761,7 +4761,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.995,
+          "elapsed_ms": 18.86,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4778,7 +4778,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.361
+            "elapsed_ms": 2.316
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4809,7 +4809,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 50.492,
+          "elapsed_ms": 80.4,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4826,7 +4826,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.533
+            "elapsed_ms": 3.185
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4859,7 +4859,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 24.548,
+          "elapsed_ms": 138.894,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4876,7 +4876,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.413
+            "elapsed_ms": 50.759
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4909,7 +4909,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 72.879,
+          "elapsed_ms": 75.233,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4926,7 +4926,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.397
+            "elapsed_ms": 2.314
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -4951,7 +4951,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 18.765,
+          "elapsed_ms": 16.976,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -4968,7 +4968,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.131
+            "elapsed_ms": 1.145
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -4995,7 +4995,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 20.549,
+          "elapsed_ms": 67.477,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5012,7 +5012,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.371
+            "elapsed_ms": 2.721
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5039,7 +5039,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 17.36,
+          "elapsed_ms": 38.997,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5056,7 +5056,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.158
+            "elapsed_ms": 5.328
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5085,7 +5085,7 @@
           "citation_count": 2,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 21.086,
+          "elapsed_ms": 20.42,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5102,7 +5102,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.083
+            "elapsed_ms": 2.137
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5135,7 +5135,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 69.766,
+          "elapsed_ms": 62.439,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5152,7 +5152,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.735
+            "elapsed_ms": 2.281
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5185,7 +5185,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.298,
+          "elapsed_ms": 32.331,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5202,7 +5202,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.171
+            "elapsed_ms": 2.633
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5227,7 +5227,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 18.053,
+          "elapsed_ms": 69.468,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5244,7 +5244,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.076
+            "elapsed_ms": 2.962
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -5271,7 +5271,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 57.959,
+          "elapsed_ms": 32.557,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5288,7 +5288,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.871
+            "elapsed_ms": 2.14
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5315,7 +5315,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.966,
+          "elapsed_ms": 88.553,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5332,7 +5332,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.028
+            "elapsed_ms": 6.95
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5363,7 +5363,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 61.619,
+          "elapsed_ms": 30.387,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5380,7 +5380,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.418
+            "elapsed_ms": 2.364
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5413,7 +5413,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 34.095,
+          "elapsed_ms": 62.619,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5430,7 +5430,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.29
+            "elapsed_ms": 2.55
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5463,7 +5463,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 58.857,
+          "elapsed_ms": 22.847,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5480,7 +5480,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.171
+            "elapsed_ms": 2.096
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5505,7 +5505,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 20.982,
+          "elapsed_ms": 20.894,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5522,7 +5522,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.056
+            "elapsed_ms": 1.742
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -5549,7 +5549,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 21.413,
+          "elapsed_ms": 57.486,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5566,7 +5566,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.082
+            "elapsed_ms": 2.178
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5593,7 +5593,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 51.838,
+          "elapsed_ms": 20.602,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5610,7 +5610,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 36.159
+            "elapsed_ms": 2.057
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5639,7 +5639,7 @@
           "citation_count": 2,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 62.379,
+          "elapsed_ms": 60.105,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5656,7 +5656,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 34.804
+            "elapsed_ms": 2.168
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5689,7 +5689,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.431,
+          "elapsed_ms": 111.219,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5706,7 +5706,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.529
+            "elapsed_ms": 8.678
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5739,7 +5739,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 75.072,
+          "elapsed_ms": 25.756,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5756,7 +5756,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.298
+            "elapsed_ms": 2.336
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5781,7 +5781,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.391,
+          "elapsed_ms": 65.884,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5798,7 +5798,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.094
+            "elapsed_ms": 0.96
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -5825,7 +5825,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 16.388,
+          "elapsed_ms": 27.009,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5842,7 +5842,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.98
+            "elapsed_ms": 4.8
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5869,7 +5869,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 61.963,
+          "elapsed_ms": 70.143,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5886,7 +5886,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 44.664
+            "elapsed_ms": 2.688
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5917,7 +5917,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 66.634,
+          "elapsed_ms": 65.308,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5934,7 +5934,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.47
+            "elapsed_ms": 2.158
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -5967,7 +5967,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 27.926,
+          "elapsed_ms": 29.534,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -5984,7 +5984,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.94
+            "elapsed_ms": 2.371
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6017,7 +6017,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 81.331,
+          "elapsed_ms": 79.168,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6034,7 +6034,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.949
+            "elapsed_ms": 3.124
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6059,7 +6059,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 20.159,
+          "elapsed_ms": 99.303,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6076,7 +6076,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.253
+            "elapsed_ms": 2.069
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -6103,7 +6103,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 63.571,
+          "elapsed_ms": 126.852,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6120,7 +6120,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.379
+            "elapsed_ms": 73.341
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6147,7 +6147,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 30.492,
+          "elapsed_ms": 74.159,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6164,7 +6164,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.087
+            "elapsed_ms": 2.506
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6193,7 +6193,7 @@
           "citation_count": 2,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 22.471,
+          "elapsed_ms": 74.833,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6210,7 +6210,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.115
+            "elapsed_ms": 55.168
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6243,7 +6243,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 70.777,
+          "elapsed_ms": 33.486,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6260,7 +6260,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.731
+            "elapsed_ms": 3.478
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6293,7 +6293,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 33.869,
+          "elapsed_ms": 70.388,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6310,7 +6310,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.445
+            "elapsed_ms": 47.063
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6335,7 +6335,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.853,
+          "elapsed_ms": 22.131,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6352,7 +6352,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.049
+            "elapsed_ms": 1.035
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -6379,7 +6379,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 52.776,
+          "elapsed_ms": 66.358,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6396,7 +6396,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.462
+            "elapsed_ms": 2.429
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6423,7 +6423,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.31,
+          "elapsed_ms": 27.336,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6440,7 +6440,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.478
+            "elapsed_ms": 4.33
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6471,7 +6471,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 74.559,
+          "elapsed_ms": 28.489,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6488,7 +6488,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.926
+            "elapsed_ms": 2.448
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6521,7 +6521,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 24.685,
+          "elapsed_ms": 81.168,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6538,7 +6538,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.485
+            "elapsed_ms": 2.192
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6571,7 +6571,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 32.008,
+          "elapsed_ms": 33.824,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6588,7 +6588,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.401
+            "elapsed_ms": 2.581
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6613,7 +6613,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 18.039,
+          "elapsed_ms": 79.229,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6630,7 +6630,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.559
+            "elapsed_ms": 2.528
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -6657,7 +6657,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 89.704,
+          "elapsed_ms": 21.143,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6674,7 +6674,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.598
+            "elapsed_ms": 2.242
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6701,7 +6701,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 68.961,
+          "elapsed_ms": 61.831,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6718,7 +6718,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 50.537
+            "elapsed_ms": 2.142
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6749,7 +6749,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 68.083,
+          "elapsed_ms": 21.681,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6766,7 +6766,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.225
+            "elapsed_ms": 2.3
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6791,7 +6791,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 20.528,
+          "elapsed_ms": 66.585,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6808,7 +6808,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.245
+            "elapsed_ms": 0.968
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -6835,7 +6835,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.191,
+          "elapsed_ms": 84.48,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6852,7 +6852,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.198
+            "elapsed_ms": 2.156
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6879,7 +6879,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 61.055,
+          "elapsed_ms": 98.482,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6896,7 +6896,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.876
+            "elapsed_ms": 8.288
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6927,7 +6927,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 75.106,
+          "elapsed_ms": 43.74,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6944,7 +6944,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.793
+            "elapsed_ms": 7.538
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -6969,7 +6969,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 19.797,
+          "elapsed_ms": 65.368,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -6986,7 +6986,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.2
+            "elapsed_ms": 1.073
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -7013,7 +7013,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 23.182,
+          "elapsed_ms": 22.451,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7030,7 +7030,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.151
+            "elapsed_ms": 2.072
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7057,7 +7057,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 67.417,
+          "elapsed_ms": 70.055,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7074,7 +7074,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.419
+            "elapsed_ms": 2.351
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7105,7 +7105,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.32,
+          "elapsed_ms": 70.814,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7122,7 +7122,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.521
+            "elapsed_ms": 2.333
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7147,7 +7147,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 49.552,
+          "elapsed_ms": 19.556,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7164,7 +7164,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.167
+            "elapsed_ms": 1.224
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -7191,7 +7191,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.273,
+          "elapsed_ms": 20.431,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7208,7 +7208,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.993
+            "elapsed_ms": 2.002
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7235,7 +7235,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 16.737,
+          "elapsed_ms": 62.02,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7252,7 +7252,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.155
+            "elapsed_ms": 2.268
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7283,7 +7283,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.372,
+          "elapsed_ms": 103.844,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7300,7 +7300,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.852
+            "elapsed_ms": 8.742
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7325,7 +7325,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.166,
+          "elapsed_ms": 81.805,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7342,7 +7342,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.117
+            "elapsed_ms": 1.458
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -7369,7 +7369,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 73.532,
+          "elapsed_ms": 201.364,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7386,7 +7386,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.425
+            "elapsed_ms": 10.35
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7413,7 +7413,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 16.339,
+          "elapsed_ms": 71.026,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7430,7 +7430,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.122
+            "elapsed_ms": 2.378
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7461,7 +7461,7 @@
           "citation_count": 3,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 56.37,
+          "elapsed_ms": 70.24,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7478,7 +7478,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 38.216
+            "elapsed_ms": 2.119
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -7503,7 +7503,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 17.31,
+          "elapsed_ms": 19.635,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7520,7 +7520,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 0.991
+            "elapsed_ms": 1.182
           },
           "refusal_correct": false,
           "false_refusal": true
@@ -7543,7 +7543,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.241,
+          "elapsed_ms": 67.635,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7560,7 +7560,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.184
+            "elapsed_ms": 1.205
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7583,7 +7583,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 15.825,
+          "elapsed_ms": 98.77,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7600,7 +7600,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 0.968
+            "elapsed_ms": 3.202
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7623,7 +7623,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 17.11,
+          "elapsed_ms": 22.682,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7640,7 +7640,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.579
+            "elapsed_ms": 1.142
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7663,7 +7663,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 22.853,
+          "elapsed_ms": 76.511,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7680,7 +7680,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.015
+            "elapsed_ms": 1.075
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7703,7 +7703,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 17.181,
+          "elapsed_ms": 18.629,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7720,7 +7720,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.144
+            "elapsed_ms": 1.177
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7743,7 +7743,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.38,
+          "elapsed_ms": 19.989,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7760,7 +7760,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.156
+            "elapsed_ms": 1.875
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7783,7 +7783,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 20.061,
+          "elapsed_ms": 55.815,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7800,7 +7800,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.366
+            "elapsed_ms": 1.193
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7823,7 +7823,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 48.791,
+          "elapsed_ms": 21.591,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -7840,7 +7840,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.517
+            "elapsed_ms": 1.032
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -7863,367 +7863,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 19.381,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.168
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q090",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 20.58,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.55
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q091",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 22.574,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.446
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q092",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 35.657,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 0.983
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q093",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 22.236,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.229
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q094",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 26.801,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.276
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q095",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 52.475,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.083
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q096",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 24.775,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.342
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q097",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 74.793,
-          "retrieval": {
-            "requested": "graph",
-            "path": "graph",
-            "cache_hits": 0,
-            "embedded_chunks": 0,
-            "embedding_calls": 0,
-            "scope_documents": 11,
-            "bm25_candidates": 0,
-            "graph_candidates": 0,
-            "dense_candidates": 0,
-            "dense_configured": false,
-            "weights": {
-              "bm25": 1,
-              "dense": 1,
-              "graph": 1.15
-            },
-            "elapsed_ms": 1.354
-          },
-          "refusal_correct": true,
-          "false_refusal": false
-        },
-        {
-          "id": "q098",
-          "category": "unanswerable",
-          "full_chain_hit": null,
-          "conflict_detected": null,
-          "freshness": null,
-          "expected_freshness": null,
-          "http_status": 200,
-          "status": "not_found",
-          "expected_document_ids": [],
-          "retrieved_document_ids": [],
-          "hit": false,
-          "reciprocal_rank": 0,
-          "section_matches": 0,
-          "section_count": 0,
-          "citation_count": 0,
-          "scope_leaks": 0,
-          "abstained": true,
-          "elapsed_ms": 23.197,
+          "elapsed_ms": 21.347,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -8246,6 +7886,366 @@
           "false_refusal": false
         },
         {
+          "id": "q090",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 69.753,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.108
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q091",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 22.116,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.259
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q092",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 62.988,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.033
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q093",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 23.968,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.702
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q094",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 72.647,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.572
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q095",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 19.944,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.144
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q096",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 20.577,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.123
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q097",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 58.716,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.162
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
+          "id": "q098",
+          "category": "unanswerable",
+          "full_chain_hit": null,
+          "conflict_detected": null,
+          "freshness": null,
+          "expected_freshness": null,
+          "http_status": 200,
+          "status": "not_found",
+          "expected_document_ids": [],
+          "retrieved_document_ids": [],
+          "hit": false,
+          "reciprocal_rank": 0,
+          "section_matches": 0,
+          "section_count": 0,
+          "citation_count": 0,
+          "scope_leaks": 0,
+          "abstained": true,
+          "elapsed_ms": 18.881,
+          "retrieval": {
+            "requested": "graph",
+            "path": "graph",
+            "cache_hits": 0,
+            "embedded_chunks": 0,
+            "embedding_calls": 0,
+            "scope_documents": 11,
+            "bm25_candidates": 0,
+            "graph_candidates": 0,
+            "dense_candidates": 0,
+            "dense_configured": false,
+            "weights": {
+              "bm25": 1,
+              "dense": 1,
+              "graph": 1.15
+            },
+            "elapsed_ms": 1.077
+          },
+          "refusal_correct": true,
+          "false_refusal": false
+        },
+        {
           "id": "q099",
           "category": "unanswerable",
           "full_chain_hit": null,
@@ -8263,7 +8263,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 16.758,
+          "elapsed_ms": 17.003,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -8280,7 +8280,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 1.22
+            "elapsed_ms": 1.009
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -8303,7 +8303,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 57.508,
+          "elapsed_ms": 64.821,
           "retrieval": {
             "requested": "graph",
             "path": "graph",
@@ -8320,7 +8320,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 0.919
+            "elapsed_ms": 1.102
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -8349,8 +8349,8 @@
       "unanswerable_abstention_rate": 1.0,
       "refusal_precision": 1.0,
       "error_count": 0,
-      "latency_p50_ms": 50.702,
-      "latency_p95_ms": 138.449,
+      "latency_p50_ms": 56.539,
+      "latency_p95_ms": 104.631,
       "cases": [
         {
           "id": "q001",
@@ -8374,7 +8374,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 21.117,
+          "elapsed_ms": 30.484,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8391,7 +8391,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.968
+            "elapsed_ms": 3.862
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8418,7 +8418,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.155,
+          "elapsed_ms": 75.854,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8435,7 +8435,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.918
+            "elapsed_ms": 10.789
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8468,7 +8468,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 24.211,
+          "elapsed_ms": 98.991,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8485,7 +8485,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.483
+            "elapsed_ms": 6.558
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8518,7 +8518,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 68.07,
+          "elapsed_ms": 31.673,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8535,7 +8535,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.078
+            "elapsed_ms": 5.197
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8568,7 +8568,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 36.265,
+          "elapsed_ms": 69.667,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8585,7 +8585,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 7.636
+            "elapsed_ms": 4.531
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8617,7 +8617,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 82.341,
+          "elapsed_ms": 32.101,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8634,7 +8634,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.394
+            "elapsed_ms": 4.721
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8661,7 +8661,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 22.14,
+          "elapsed_ms": 66.657,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8678,7 +8678,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.783
+            "elapsed_ms": 4.627
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8705,7 +8705,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 57.782,
+          "elapsed_ms": 21.632,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8722,7 +8722,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.568
+            "elapsed_ms": 4.007
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8756,7 +8756,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.555,
+          "elapsed_ms": 62.403,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8773,7 +8773,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.96
+            "elapsed_ms": 4.698
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8806,7 +8806,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 64.195,
+          "elapsed_ms": 29.182,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8823,7 +8823,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.474
+            "elapsed_ms": 4.603
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8856,7 +8856,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 84.295,
+          "elapsed_ms": 85.338,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8873,7 +8873,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 8.122
+            "elapsed_ms": 6.512
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8905,7 +8905,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 37.023,
+          "elapsed_ms": 30.282,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8922,7 +8922,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.549
+            "elapsed_ms": 2.861
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8949,7 +8949,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 73.174,
+          "elapsed_ms": 90.044,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -8966,7 +8966,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 7.102
+            "elapsed_ms": 6.593
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -8993,7 +8993,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.465,
+          "elapsed_ms": 25.861,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9010,7 +9010,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.263
+            "elapsed_ms": 3.416
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9043,7 +9043,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 312.731,
+          "elapsed_ms": 34.294,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9060,7 +9060,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.337
+            "elapsed_ms": 6.758
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9093,7 +9093,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 29.491,
+          "elapsed_ms": 77.545,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9110,7 +9110,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.43
+            "elapsed_ms": 6.446
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9143,7 +9143,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 48.957,
+          "elapsed_ms": 52.273,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9160,7 +9160,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.152
+            "elapsed_ms": 4.632
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9192,7 +9192,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 27.473,
+          "elapsed_ms": 69.462,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9209,7 +9209,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.385
+            "elapsed_ms": 3.92
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9236,7 +9236,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 27.606,
+          "elapsed_ms": 74.519,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9253,7 +9253,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.006
+            "elapsed_ms": 4.147
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9280,7 +9280,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 53.451,
+          "elapsed_ms": 23.668,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9297,7 +9297,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 35.832
+            "elapsed_ms": 4.969
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9331,7 +9331,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.845,
+          "elapsed_ms": 128.502,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9348,7 +9348,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.764
+            "elapsed_ms": 11.711
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9381,7 +9381,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 84.808,
+          "elapsed_ms": 184.223,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9398,7 +9398,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 6.314
+            "elapsed_ms": 19.4
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9431,7 +9431,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 83.148,
+          "elapsed_ms": 104.631,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9448,7 +9448,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 50.804
+            "elapsed_ms": 12.458
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9480,7 +9480,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 27.488,
+          "elapsed_ms": 32.1,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9497,7 +9497,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.02
+            "elapsed_ms": 2.973
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9524,7 +9524,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.423,
+          "elapsed_ms": 62.802,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9541,7 +9541,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.818
+            "elapsed_ms": 3.787
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9568,7 +9568,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 41.469,
+          "elapsed_ms": 28.688,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9585,7 +9585,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 22.034
+            "elapsed_ms": 4.044
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9618,7 +9618,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 76.742,
+          "elapsed_ms": 118.359,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9635,7 +9635,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.139
+            "elapsed_ms": 10.427
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9668,7 +9668,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 138.449,
+          "elapsed_ms": 27.074,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9685,7 +9685,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 70.767
+            "elapsed_ms": 3.68
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9718,7 +9718,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 86.035,
+          "elapsed_ms": 72.481,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9735,7 +9735,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 7.03
+            "elapsed_ms": 3.86
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9767,7 +9767,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 90.35,
+          "elapsed_ms": 82.79,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9784,7 +9784,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 53.98
+            "elapsed_ms": 5.126
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9811,7 +9811,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 119.164,
+          "elapsed_ms": 59.096,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9828,7 +9828,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 13.005
+            "elapsed_ms": 11.943
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9855,7 +9855,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 100.703,
+          "elapsed_ms": 68.121,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9872,7 +9872,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 10.952
+            "elapsed_ms": 5.599
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9906,7 +9906,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 29.81,
+          "elapsed_ms": 31.055,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9923,7 +9923,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.306
+            "elapsed_ms": 4.148
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -9956,7 +9956,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 80.918,
+          "elapsed_ms": 71.919,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -9973,7 +9973,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.807
+            "elapsed_ms": 5.264
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10006,7 +10006,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 79.144,
+          "elapsed_ms": 38.611,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10023,7 +10023,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.608
+            "elapsed_ms": 7.181
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10055,7 +10055,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 39.006,
+          "elapsed_ms": 79.744,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10072,7 +10072,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.02
+            "elapsed_ms": 3.029
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10099,7 +10099,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 33.397,
+          "elapsed_ms": 89.838,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10116,7 +10116,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.744
+            "elapsed_ms": 6.887
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10143,7 +10143,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 85.601,
+          "elapsed_ms": 21.607,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10160,7 +10160,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 45.178
+            "elapsed_ms": 3.984
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10193,7 +10193,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 52.51,
+          "elapsed_ms": 28.825,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10210,7 +10210,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.679
+            "elapsed_ms": 3.678
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10243,7 +10243,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 33.722,
+          "elapsed_ms": 75.944,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10260,7 +10260,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.287
+            "elapsed_ms": 4.735
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10293,7 +10293,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 68.468,
+          "elapsed_ms": 35.804,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10310,7 +10310,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 5.958
+            "elapsed_ms": 5.072
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10342,7 +10342,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.13,
+          "elapsed_ms": 68.954,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10359,7 +10359,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.942
+            "elapsed_ms": 45.886
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10386,7 +10386,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 68.524,
+          "elapsed_ms": 18.031,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10403,7 +10403,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 47.655
+            "elapsed_ms": 3.425
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10430,7 +10430,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 24.575,
+          "elapsed_ms": 20.407,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10447,7 +10447,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.731
+            "elapsed_ms": 3.82
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10481,7 +10481,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 31.349,
+          "elapsed_ms": 26.781,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10498,7 +10498,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.741
+            "elapsed_ms": 4.102
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10531,7 +10531,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 80.124,
+          "elapsed_ms": 77.31,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10548,7 +10548,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 49.695
+            "elapsed_ms": 51.362
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10581,7 +10581,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 93.134,
+          "elapsed_ms": 29.397,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10598,7 +10598,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.29
+            "elapsed_ms": 4.547
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10630,7 +10630,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 85.975,
+          "elapsed_ms": 57.067,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10647,7 +10647,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.486
+            "elapsed_ms": 2.678
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10674,7 +10674,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.873,
+          "elapsed_ms": 28.266,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10691,7 +10691,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.731
+            "elapsed_ms": 4.469
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10718,7 +10718,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 75.958,
+          "elapsed_ms": 68.85,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10735,7 +10735,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 6.73
+            "elapsed_ms": 3.718
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10768,7 +10768,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 85.528,
+          "elapsed_ms": 169.299,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10785,7 +10785,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 6.106
+            "elapsed_ms": 12.891
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10818,7 +10818,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 29.161,
+          "elapsed_ms": 35.291,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10835,7 +10835,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.408
+            "elapsed_ms": 5.42
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10868,7 +10868,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 155.435,
+          "elapsed_ms": 56.494,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10885,7 +10885,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 5.169
+            "elapsed_ms": 4.361
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10917,7 +10917,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 34.449,
+          "elapsed_ms": 119.629,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10934,7 +10934,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.789
+            "elapsed_ms": 8.087
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -10961,7 +10961,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.942,
+          "elapsed_ms": 80.008,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -10978,7 +10978,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.756
+            "elapsed_ms": 4.081
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11005,7 +11005,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 53.751,
+          "elapsed_ms": 22.653,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11022,7 +11022,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 37.624
+            "elapsed_ms": 4.879
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11056,7 +11056,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 82.894,
+          "elapsed_ms": 49.476,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11073,7 +11073,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 6.819
+            "elapsed_ms": 5.261
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11106,7 +11106,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 30.259,
+          "elapsed_ms": 28.849,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11123,7 +11123,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 5.585
+            "elapsed_ms": 4.982
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11156,7 +11156,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 65.548,
+          "elapsed_ms": 76.685,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11173,7 +11173,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 37.768
+            "elapsed_ms": 4.874
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11205,7 +11205,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 35.498,
+          "elapsed_ms": 35.843,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11222,7 +11222,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.454
+            "elapsed_ms": 2.901
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11249,7 +11249,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 61.889,
+          "elapsed_ms": 56.584,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11266,7 +11266,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 6.424
+            "elapsed_ms": 10.901
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11293,7 +11293,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 27.688,
+          "elapsed_ms": 76.257,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11310,7 +11310,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 6.15
+            "elapsed_ms": 11.781
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11344,7 +11344,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 52.948,
+          "elapsed_ms": 27.24,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11361,7 +11361,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 9.972
+            "elapsed_ms": 3.999
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11388,7 +11388,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 71.091,
+          "elapsed_ms": 72.527,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11405,7 +11405,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.078
+            "elapsed_ms": 8.117
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11432,7 +11432,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 75.893,
+          "elapsed_ms": 95.645,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11449,7 +11449,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.88
+            "elapsed_ms": 9.6
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11476,7 +11476,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 27.231,
+          "elapsed_ms": 28.758,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11493,7 +11493,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.853
+            "elapsed_ms": 3.452
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11527,7 +11527,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 64.207,
+          "elapsed_ms": 37.055,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11544,7 +11544,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.736
+            "elapsed_ms": 3.728
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11571,7 +11571,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 20.848,
+          "elapsed_ms": 77.284,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11588,7 +11588,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.406
+            "elapsed_ms": 7.275
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11615,7 +11615,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 76.964,
+          "elapsed_ms": 23.53,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11632,7 +11632,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 51.111
+            "elapsed_ms": 3.484
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11659,7 +11659,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 19.264,
+          "elapsed_ms": 62.75,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11676,7 +11676,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.669
+            "elapsed_ms": 5.393
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11710,7 +11710,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 25.472,
+          "elapsed_ms": 76.12,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11727,7 +11727,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.067
+            "elapsed_ms": 4.715
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11754,7 +11754,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 17.504,
+          "elapsed_ms": 20.122,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11771,7 +11771,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.479
+            "elapsed_ms": 2.487
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11798,7 +11798,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 78.875,
+          "elapsed_ms": 22.106,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11815,7 +11815,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 7.164
+            "elapsed_ms": 3.521
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11842,7 +11842,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 20.084,
+          "elapsed_ms": 21.913,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11859,7 +11859,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.642
+            "elapsed_ms": 3.934
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11893,7 +11893,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 26.788,
+          "elapsed_ms": 26.251,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11910,7 +11910,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.688
+            "elapsed_ms": 4.836
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11937,7 +11937,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 52.447,
+          "elapsed_ms": 17.776,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11954,7 +11954,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.492
+            "elapsed_ms": 2.469
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -11981,7 +11981,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 29.399,
+          "elapsed_ms": 30.175,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -11998,7 +11998,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 5.273
+            "elapsed_ms": 3.752
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -12025,7 +12025,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 18.959,
+          "elapsed_ms": 23.289,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12042,7 +12042,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.051
+            "elapsed_ms": 4.836
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -12076,7 +12076,7 @@
           "citation_count": 6,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 32.739,
+          "elapsed_ms": 78.466,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12093,7 +12093,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.021
+            "elapsed_ms": 4.081
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -12120,7 +12120,7 @@
           "citation_count": 1,
           "scope_leaks": 0,
           "abstained": false,
-          "elapsed_ms": 55.526,
+          "elapsed_ms": 20.743,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12137,7 +12137,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.538
+            "elapsed_ms": 2.776
           },
           "refusal_correct": null,
           "false_refusal": false
@@ -12160,7 +12160,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 24.766,
+          "elapsed_ms": 34.081,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12177,7 +12177,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.947
+            "elapsed_ms": 3.058
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12200,7 +12200,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 73.682,
+          "elapsed_ms": 60.104,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12217,7 +12217,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.25
+            "elapsed_ms": 3.832
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12240,7 +12240,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 20.994,
+          "elapsed_ms": 25.092,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12257,7 +12257,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.611
+            "elapsed_ms": 2.667
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12280,7 +12280,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 70.742,
+          "elapsed_ms": 69.922,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12297,7 +12297,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.382
+            "elapsed_ms": 2.946
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12320,7 +12320,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 124.005,
+          "elapsed_ms": 25.323,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12337,7 +12337,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.64
+            "elapsed_ms": 2.589
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12360,7 +12360,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 333.328,
+          "elapsed_ms": 63.374,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12377,7 +12377,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 4.278
+            "elapsed_ms": 2.371
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12400,7 +12400,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 1476.995,
+          "elapsed_ms": 30.619,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12417,7 +12417,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 10.473
+            "elapsed_ms": 2.458
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12440,7 +12440,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 389.137,
+          "elapsed_ms": 102.305,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12457,7 +12457,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.772
+            "elapsed_ms": 8.636
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12480,7 +12480,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 94.447,
+          "elapsed_ms": 85.281,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12497,7 +12497,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.129
+            "elapsed_ms": 2.536
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12520,7 +12520,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 95.07,
+          "elapsed_ms": 79.013,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12537,7 +12537,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.472
+            "elapsed_ms": 2.842
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12560,7 +12560,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 20.035,
+          "elapsed_ms": 96.86,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12577,7 +12577,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.515
+            "elapsed_ms": 10.475
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12600,7 +12600,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 71.335,
+          "elapsed_ms": 30.01,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12617,7 +12617,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.803
+            "elapsed_ms": 3.386
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12640,7 +12640,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 18.716,
+          "elapsed_ms": 84.697,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12657,7 +12657,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.789
+            "elapsed_ms": 5.199
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12680,7 +12680,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 25.695,
+          "elapsed_ms": 86.591,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12697,7 +12697,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.777
+            "elapsed_ms": 4.032
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12720,7 +12720,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 17.862,
+          "elapsed_ms": 28.689,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12737,7 +12737,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.429
+            "elapsed_ms": 2.973
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12760,7 +12760,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 34.661,
+          "elapsed_ms": 60.927,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12777,7 +12777,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 2.45
+            "elapsed_ms": 3.268
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12800,7 +12800,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 28.098,
+          "elapsed_ms": 21.236,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12817,7 +12817,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.327
+            "elapsed_ms": 4.826
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12840,7 +12840,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 69.106,
+          "elapsed_ms": 21.774,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12857,7 +12857,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.378
+            "elapsed_ms": 2.849
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12880,7 +12880,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 26.294,
+          "elapsed_ms": 60.225,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12897,7 +12897,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.705
+            "elapsed_ms": 2.752
           },
           "refusal_correct": true,
           "false_refusal": false
@@ -12920,7 +12920,7 @@
           "citation_count": 0,
           "scope_leaks": 0,
           "abstained": true,
-          "elapsed_ms": 22.049,
+          "elapsed_ms": 20.365,
           "retrieval": {
             "requested": "fusion",
             "path": "fusion_rrf",
@@ -12937,7 +12937,7 @@
               "dense": 1,
               "graph": 1.15
             },
-            "elapsed_ms": 3.057
+            "elapsed_ms": 2.939
           },
           "refusal_correct": true,
           "false_refusal": false
