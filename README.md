@@ -424,18 +424,33 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 
 ## 验证
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m pytest -q
+在已激活的 Python 虚拟环境中安装开发依赖，然后运行后端测试、前端检查和离线评测：
+
+```bash
+python -m pip install -r requirements-dev.lock
+python -m pip install --no-deps -e .
+python -m pytest -q
+python scripts/check_test_floor.py --minimum 150
 node --check navigator/static/app.js
+node --check navigator/static/concept-map.js
+node --check navigator/static/source-mindmap.js
+node --check navigator/static/source-glossary.js
 node --test tests/ui_races.cjs
+node scripts/check_ui_test_floor.cjs 20
+python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output .tmp/golden-100-offline.json
 ```
 
-页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。
+Windows 上可将 `python` 换成 `.venv\Scripts\python.exe`。页面结构测试需要 Node.js 18+；CI 使用 Node.js 22。离线评测结果写入 `.tmp/`，不会覆盖仓库内已有结果。
 
-当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+要验证真实资料导入和本地问答入口，可运行隔离环境冒烟。脚本会启动真实 Uvicorn 服务，用示例资料通过 HTTP 导入，再检查检索结果中的引用确实来自该资料；临时数据库和服务会在结束时清理：
 
-持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
+```bash
+python scripts/smoke_ci_recovery.py
+```
+
+`check_test_floor.py` 和 `check_ui_test_floor.cjs` 分别确保收集到至少 150 项 Python 测试、执行至少 20 项 DOM 测试；数字会随测试增删而变化。测试覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+
+持续集成配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测；另有 Linux/Python 3.12 的笔记冒烟和 Docker Compose 健康检查。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
 
 ## 代码与边界
 

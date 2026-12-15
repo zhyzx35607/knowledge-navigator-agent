@@ -85,5 +85,5 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200
         assert review.json()["score_percent"] == 50
-        assert review.json()["incorrect"][0]["source"]["reader_url"] == source["reader_url"]
+        assert review.json()["incorrect"][0]["source"]["reader_url"] == second["source"]["reader_url"]
 
