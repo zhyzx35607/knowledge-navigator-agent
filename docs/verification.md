@@ -7,6 +7,22 @@
 - `python3 scripts/smoke_reading_export.py --output .tmp/reading-export-validation/learning-record.md`：通过真实 HTTP/SQLite 读写与日期、来源筛选；生成文件：`.tmp/reading-export-validation/learning-record.md`。
 - `gitleaks protect --staged --redact --no-banner`：未发现密钥。导出使用合成资料和回环来源链接，保留文件位于 Git 忽略的 `.tmp/` 目录。
 
+# CI 恢复与资料阅读回放（2026-12-16）
+
+保留 `push` 与 `pull_request` 触发及全部测试、测试数量门槛和 Compose 门禁。pytest 按稳定收集顺序分为 4 片，关闭 fail-fast；测试与 Compose job 各自有 6 分钟超时。本地 Linux/Python 3.12 对应四条 CI 分片命令均通过，分别为 56、56、56、55 项，最长分片 4 分 04 秒。高亮冒烟、测试数量门槛、Node 语法和竞态测试、100 例离线评测，以及 Compose build/up/health/down 均按工作流步骤通过。
+
+Windows 编码回归使用历史失败环境检查修复后的测试；旧实现曾在该环境因 CP1252 无法编码中文帮助文本而失败，当前实现用同一环境通过：
+
+- `PYTHONIOENCODING=cp1252 .tmp/ci-venv/bin/python -m pytest -q tests/test_comparison_reading.py`：2 passed。历史失败由 CP1252 子进程无法编码中文帮助文本引起；测试现在固定 UTF-8 子进程环境。
+
+使用隔离的本地资料库启动服务，将仓库示例资料导入应用，再从现有阅读测验和来源定位入口回放：
+
+- 服务：`KNOWLEDGE_DB=.tmp/reading-quiz.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8795`
+- 回放：`python3 scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795`
+- 脱敏结果：通过；得分 50，错题出处定位到 `p0002` 的字符区间 47–51，返回的来源链接成功打开并匹配原文。未记录资料、测验或来源 ID，也不输出原文内容。
+
+- `gitleaks detect --source . --no-git --redact --no-banner`：未发现密钥；`git diff --check`：通过。
+
 # 阅读进度浏览器冒烟（2026-12-09）
 
 使用独立数据库启动本地应用，并通过真实 headless Chromium 操作仓库示例 `examples/reading_notes/community-rainfall.md`。浏览器实际滚动到 `p0002` 并显式保存；关闭后重新打开，恢复提示及阅读器顶部可见段落都为 `p0002`。接口确认已读进度为 14%；未读筛选保留未完成来源并排除全部已读的对照来源。脚本运行后删除导入的冒烟资料。
