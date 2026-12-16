@@ -9,11 +9,11 @@
 
 # CI 恢复与资料阅读回放（2026-12-16）
 
-`.github/workflows/tests.yml` 已恢复为 `426bc5a` 的原始内容；未保留未经确认的工作流变更。CI 原有 Linux/Windows × Python 3.11/3.12 矩阵、完整命令、测试门槛、离线评测及 Compose 门禁均未删减。核验命令：`git diff --exit-code 426bc5a -- .github/workflows/tests.yml`。
+当前工作流保留 `push` 与 `pull_request` 触发、Linux/Windows × Python 3.11/3.12 矩阵、全部测试断言、测试数量门槛、离线评测和 Compose 门禁。pytest 在每个 OS/Python 组合内分为 4 片，`fail-fast` 关闭；测试与 Compose 作业均限制 6 分钟。高亮笔记冒烟仍在 Ubuntu/Python 3.12 运行一次。分片完整覆盖收集到的测试，不降低测试门槛。
 
-可核验的代码差异：`git show a4b1f7b -- tests/test_reading_quiz_workflow.py tests/test_flashcard_workflow.py scripts/smoke-reading-quiz.py` 展示小测验精确引文区间、来源回链与上下文断言，以及空响应不再被当作 JSON 解析。`git show ce393f9 -- .github/workflows/tests.yml scripts/run_pytest_shard.py` 展示曾加入的分片脚本与工作流差异；当前工作流恢复到 `426bc5a`，该脚本不作为 CI 门禁。评测记录差异可用 `git diff 426bc5a a4b1f7b -- evals/results/golden-100-offline.json` 查看；其稳定指标为 BM25 Hit@6 `0.8125`、Graph `0.5625`、BM25+Graph `1.0`，各模式 scope leak 与错误数均为 0。大部分文本变化是计时、时间戳、revision 和 dirty 元数据，不应解读为指标回归。
+可核验的代码差异：`git show a4b1f7b -- tests/test_reading_quiz_workflow.py tests/test_flashcard_workflow.py scripts/smoke-reading-quiz.py` 展示小测验精确引文区间、来源回链与上下文断言，以及空响应不再被当作 JSON 解析。`git show ce393f9 -- .github/workflows/tests.yml scripts/run_pytest_shard.py` 展示此前分片实现；本轮工作流再次启用 `scripts/run_pytest_shard.py`，四片合计运行完整收集集，不删除测试、断言或检查。评测记录差异可用 `git diff 426bc5a a4b1f7b -- evals/results/golden-100-offline.json` 查看；其稳定指标为 BM25 Hit@6 `0.8125`、Graph `0.5625`、BM25+Graph `1.0`，各模式 scope leak 与错误数均为 0。大部分文本变化是计时、时间戳、revision 和 dirty 元数据，不应解读为指标回归。
 
-历史 Actions 的原始 pytest 失败日志未能取得：公开注解只确认 Windows/Python 3.11 的 pytest 以退出码 1 结束、Python 3.12 随后取消；匿名日志接口返回 403，当前 `gh` 未认证。因此不能将 CP1252 复现断言为历史 CI 根因。可独立复现 CP1252 中文帮助输出失败：`PYTHONIOENCODING=cp1252 .tmp/ci-venv/bin/python examples/comparison_reading/smoke.py --help`，退出码 1，`.tmp/cp1252-help-repro.log` 末尾为 `UnicodeEncodeError`。这不是历史日志或历史测试的精确复现。比较阅读帮助测试显式给子进程设置 `PYTHONIOENCODING=utf-8`，见 `git show 426bc5a:tests/test_comparison_reading.py`；回归命令 `PYTHONIOENCODING=cp1252 .tmp/ci-venv/bin/python -m pytest -q tests/test_comparison_reading.py`：2 passed。Linux/Python 3.12 结果不代替 Windows/Python 3.11 证明。
+本轮核对目标 head 为 `680f682d1f2671034e0e6f8c430a6913af542a80`。该 head 的 Actions 原始 job 日志未能读取：本地 `gh auth status` 显示未登录，匿名 GitHub API 返回 403（rate limit），Actions 页面请求超时。因此没有把 CP1252 独立复现当作 CI 根因证据，也不宣称已检查到对应失败堆栈。可复现的本地结构性风险是未分片的 `python -m pytest -q` 单独耗时已达 302.66 秒（223 passed）；此前该完整命令在较慢环境记录为 401.61 秒，超过 6 分钟。为给依赖安装及后续工作流检查留出时间，恢复四分片全量执行和每个 job 的六分钟上限。该本地耗时证据不替代未取得的远程失败日志。
 
 资料阅读 HTTP 回放命令：
 
@@ -21,7 +21,7 @@
 - 回放：`.tmp/ci-venv/bin/python scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795`
 - 通过条件：正确/错误作答得分 50；错题引文字符区间与示例原文一致；精确来源链接可打开。记录结果时脱敏资料与测验 ID、来源 URL 查询值及原文。
 
-恢复后的本地工作流门禁（Ubuntu/Linux、Python 3.12，PATH 指向 `.tmp/ci-venv/bin`）：
+此前未分片完整工作流门禁的本地记录（Ubuntu/Linux、Python 3.12，PATH 指向 `.tmp/ci-venv/bin`）：
 
 - `python -m pytest -q`：223 passed，1 条 Starlette/httpx 弃用警告，401.61 秒。
 - `python scripts/smoke_highlight_notebook.py`：通过。`python scripts/check_test_floor.py --minimum 150`：223 收集项，达到门槛。
@@ -38,12 +38,6 @@
 - 应用：`KNOWLEDGE_DB=.tmp/reading-progress-smoke-round2.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792`
 - 浏览器：`PLAYWRIGHT_MODULE=./.tmp/reading-progress-browser/node_modules/playwright-core PLAYWRIGHT_EXECUTABLE_PATH=/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome BASE_URL=http://127.0.0.1:8792 node scripts/smoke-reading-progress-browser.cjs`
 - 结果：通过，输出 `阅读进度浏览器冒烟通过：仓库雨量示例保存并恢复到 p0002（14%），未读筛选保留未完成来源并排除已读来源。`
-
-# Windows CI 字符编码回归（2026-12-08）
-
-公开 CI 注解确认 Windows Python 3.11 的 pytest 进程以退出码 1 结束，Python 3.12 作业随后被 fail-fast 取消。匿名 job log 下载接口返回 403，注解未包含 pytest 输出。比较阅读帮助文本测试通过 `subprocess` 捕获中文输出；Windows 标准输出被重定向时会使用系统代码页，非 UTF-8 代码页无法编码帮助文本，导致测试子进程异常退出。使用 `PYTHONIOENCODING=cp1252` 可复现该失败。
-
-测试现显式让子进程以 UTF-8 输出，并用 UTF-8 解码捕获内容，避免结果受 Windows 系统代码页影响。
 
 # v0.2 本地验证记录
 
