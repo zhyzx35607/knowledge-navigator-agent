@@ -425,15 +425,28 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 
 ## 验证
 
-以下命令从仓库根目录运行。CI 使用 Python 3.11、3.12 和 Node.js 22；先在当前虚拟环境安装与 CI 相同的锁定开发依赖：
+以下命令从仓库根目录运行。CI 在 Ubuntu、Windows 上分别使用 Python 3.11、3.12 和 Node.js 22。先在当前虚拟环境安装与 CI 相同的锁定开发依赖及项目本身：
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe scripts\check_test_floor.py --minimum 150
+```bash
+python -m pip install -r requirements-dev.lock
+python -m pip install --no-deps -e .
 ```
 
-Linux/macOS 将上述 Windows Python 路径换为已激活虚拟环境中的 `python`，并使用正斜杠路径。以下其余检查与 `.github/workflows/tests.yml` 保持一致（高亮笔记冒烟在 CI 的 Ubuntu/Python 3.12 作业运行）：
+CI 将 pytest 稳定分成 4 片；Linux/macOS 可依次运行：
+
+```bash
+for shard in 1 2 3 4; do
+  python scripts/run_pytest_shard.py --shard "$shard" --total 4
+done
+```
+
+Windows PowerShell 可运行：
+
+```powershell
+1..4 | ForEach-Object { python scripts/run_pytest_shard.py --shard $_ --total 4 }
+```
+
+以下检查与 `.github/workflows/tests.yml` 保持一致。高亮笔记冒烟仅在 CI 的 Ubuntu/Python 3.12/第 1 片运行：
 
 ```bash
 python scripts/smoke_highlight_notebook.py
@@ -447,7 +460,7 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-`pytest` 覆盖应用和 API 工作流；测试数量门槛、JavaScript 语法与 DOM 测试、离线 golden 评测分别由独立命令验证。阅读小测验还可按“从资料创建小测验”一节的步骤，用示例资料通过真实 HTTP 服务回放阅读、作答、错题复习和原文定位流程。
+`run_pytest_shard.py` 每次仍收集完整测试集，再按稳定顺序选择一片；CI 四片合计覆盖全部测试，不会跳过断言。测试数量门槛、JavaScript 语法与 DOM 测试、离线 golden 评测分别由独立命令验证。跨资料阅读、原文高亮和返回定位可用真实浏览器回放：`python3 scripts/smoke-cross-source-lookup.py --browser`；脚本实际导入三份示例资料，并将临时数据库放入系统临时目录。阅读小测验还可按“从资料创建小测验”一节的步骤，用示例资料通过真实 HTTP 服务回放阅读、作答、错题复习和原文定位流程。
 
 持续集成矩阵为 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测；`smoke_highlight_notebook.py` 仅在 Ubuntu/Python 3.12 作业运行。远程状态以 GitHub Actions 为准。
 

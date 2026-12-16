@@ -123,7 +123,8 @@ async function run(baseUrl, fixturePath) {
     await currentReadButton.click();
     await page.locator("#reading-dialog").waitFor({ state: "visible" });
     await page.locator("#reading-title").getByText(current.title, { exact: true }).waitFor({ timeout: 10000 });
-    await page.locator("#reading-body").getByText(fixture.query, { exact: false }).waitFor({ timeout: 10000 });
+    await page.waitForFunction(query => document.querySelector("#reading-body")?.textContent.includes(query),
+      fixture.query, { timeout: 10000 });
 
     const selectionCreated = await page.locator("#reading-body").evaluate((root, query) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

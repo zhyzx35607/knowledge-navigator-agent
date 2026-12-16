@@ -175,7 +175,7 @@ def run(browser: bool = False) -> None:
     port = available_port()
     base_url = f"http://127.0.0.1:{port}"
     process = None
-    with tempfile.TemporaryDirectory(prefix=".cross-source-lookup-smoke-", dir=ROOT) as run_dir:
+    with tempfile.TemporaryDirectory(prefix="cross-source-lookup-smoke-") as run_dir:
         database = Path(run_dir) / "knowledge.sqlite3"
         try:
             process = start_app(database, port)
