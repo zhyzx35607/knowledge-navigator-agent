@@ -9,19 +9,27 @@
 
 # CI 恢复与资料阅读回放（2026-12-16）
 
-保留 `push` 与 `pull_request` 触发及全部测试、测试数量门槛和 Compose 门禁。pytest 按稳定收集顺序分为 4 片，关闭 fail-fast；测试与 Compose job 各自有 6 分钟超时。本地 Linux/Python 3.12 对应四条 CI 分片命令均通过，分别为 56、56、56、55 项，最长分片 4 分 04 秒。高亮冒烟、测试数量门槛、Node 语法和竞态测试、100 例离线评测，以及 Compose build/up/health/down 均按工作流步骤通过。
+`.github/workflows/tests.yml` 已恢复为 `426bc5a` 的原始内容；未保留未经确认的工作流变更。CI 原有 Linux/Windows × Python 3.11/3.12 矩阵、完整命令、测试门槛、离线评测及 Compose 门禁均未删减。核验命令：`git diff --exit-code 426bc5a -- .github/workflows/tests.yml`。
 
-Windows 编码回归使用历史失败环境检查修复后的测试；旧实现曾在该环境因 CP1252 无法编码中文帮助文本而失败，当前实现用同一环境通过：
+可核验的代码差异：`git show a4b1f7b -- tests/test_reading_quiz_workflow.py tests/test_flashcard_workflow.py scripts/smoke-reading-quiz.py` 展示小测验精确引文区间、来源回链与上下文断言，以及空响应不再被当作 JSON 解析。`git show ce393f9 -- .github/workflows/tests.yml scripts/run_pytest_shard.py` 展示曾加入的分片脚本与工作流差异；当前工作流恢复到 `426bc5a`，该脚本不作为 CI 门禁。评测记录差异可用 `git diff 426bc5a a4b1f7b -- evals/results/golden-100-offline.json` 查看；其稳定指标为 BM25 Hit@6 `0.8125`、Graph `0.5625`、BM25+Graph `1.0`，各模式 scope leak 与错误数均为 0。大部分文本变化是计时、时间戳、revision 和 dirty 元数据，不应解读为指标回归。
 
-- `PYTHONIOENCODING=cp1252 .tmp/ci-venv/bin/python -m pytest -q tests/test_comparison_reading.py`：2 passed。历史失败由 CP1252 子进程无法编码中文帮助文本引起；测试现在固定 UTF-8 子进程环境。
+历史 Actions 的原始 pytest 失败日志未能取得：公开注解只确认 Windows/Python 3.11 的 pytest 以退出码 1 结束、Python 3.12 随后取消；匿名日志接口返回 403，当前 `gh` 未认证。因此不能将 CP1252 复现断言为历史 CI 根因。可独立复现 CP1252 中文帮助输出失败：`PYTHONIOENCODING=cp1252 .tmp/ci-venv/bin/python examples/comparison_reading/smoke.py --help`，退出码 1，`.tmp/cp1252-help-repro.log` 末尾为 `UnicodeEncodeError`。这不是历史日志或历史测试的精确复现。比较阅读帮助测试显式给子进程设置 `PYTHONIOENCODING=utf-8`，见 `git show 426bc5a:tests/test_comparison_reading.py`；回归命令 `PYTHONIOENCODING=cp1252 .tmp/ci-venv/bin/python -m pytest -q tests/test_comparison_reading.py`：2 passed。Linux/Python 3.12 结果不代替 Windows/Python 3.11 证明。
 
-使用隔离的本地资料库启动服务，将仓库示例资料导入应用，再从现有阅读测验和来源定位入口回放：
+资料阅读 HTTP 回放命令：
 
-- 服务：`KNOWLEDGE_DB=.tmp/reading-quiz.sqlite3 python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8795`
-- 回放：`python3 scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795`
-- 脱敏结果：通过；得分 50，错题出处定位到 `p0002` 的字符区间 47–51，返回的来源链接成功打开并匹配原文。未记录资料、测验或来源 ID，也不输出原文内容。
+- 服务：`KNOWLEDGE_DB=.tmp/reading-quiz.sqlite3 .tmp/ci-venv/bin/python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8795`
+- 回放：`.tmp/ci-venv/bin/python scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795`
+- 通过条件：正确/错误作答得分 50；错题引文字符区间与示例原文一致；精确来源链接可打开。记录结果时脱敏资料与测验 ID、来源 URL 查询值及原文。
 
-- `gitleaks detect --source . --no-git --redact --no-banner`：未发现密钥；`git diff --check`：通过。
+恢复后的本地工作流门禁（Ubuntu/Linux、Python 3.12，PATH 指向 `.tmp/ci-venv/bin`）：
+
+- `python -m pytest -q`：223 passed，1 条 Starlette/httpx 弃用警告，401.61 秒。
+- `python scripts/smoke_highlight_notebook.py`：通过。`python scripts/check_test_floor.py --minimum 150`：223 收集项，达到门槛。
+- 四条 `node --check`：全部通过；`node --test tests/ui_races.cjs`：32 passed；`node scripts/check_ui_test_floor.cjs 20`：32 项，达到门槛。
+- 工作流离线评测命令 `python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json`：通过，三种模式各 100 例；BM25 Hit@6 `0.8125`、Graph `0.5625`、BM25+Graph `1.0`，所有模式错误数与 scope leak 均为 0。
+- `docker compose build`、`docker compose up -d`、工作流健康检查 Python 命令及 `docker compose down --remove-orphans -v`：通过；健康接口返回 200/`ok`，容器、卷和网络已清理。Docker 提示本机未安装 buildx，但 build 成功。
+- 真实 HTTP 小测验：使用前述隔离数据库与服务命令运行 `.tmp/ci-venv/bin/python scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795`。脱敏输出为“通过；得分 50；错题出处链接已验证”，资料/测验 ID、URL 查询参数和原文均未保留在结果中。
+- `git diff --check`：通过；`gitleaks detect --source . --no-git --redact --no-banner`：全仓扫描未发现泄漏。暂存后另运行 `gitleaks protect --staged --redact --no-banner`。远程 Actions 和必需检查尚待推送后确认；在取得状态前不宣称远程 CI 全绿。
 
 # 阅读进度浏览器冒烟（2026-12-09）
 

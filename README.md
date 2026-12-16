@@ -432,21 +432,13 @@ python -m pip install -r requirements-dev.lock
 python -m pip install --no-deps -e .
 ```
 
-CI 将 pytest 稳定分成 4 片；Linux/macOS 可依次运行：
+运行完整 pytest 测试集：
 
 ```bash
-for shard in 1 2 3 4; do
-  python scripts/run_pytest_shard.py --shard "$shard" --total 4
-done
+python -m pytest -q
 ```
 
-Windows PowerShell 可运行：
-
-```powershell
-1..4 | ForEach-Object { python scripts/run_pytest_shard.py --shard $_ --total 4 }
-```
-
-以下检查与 `.github/workflows/tests.yml` 保持一致。高亮笔记冒烟仅在 CI 的 Ubuntu/Python 3.12/第 1 片运行：
+`scripts/run_pytest_shard.py` 是可选的本地分片辅助工具，不属于 CI 工作流；CI 始终运行完整 pytest 测试集。以下命令对应 `.github/workflows/tests.yml` 中的其余检查。高亮笔记冒烟仅在 CI 的 Ubuntu/Python 3.12 作业运行：
 
 ```bash
 python scripts/smoke_highlight_notebook.py
@@ -460,7 +452,7 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-`run_pytest_shard.py` 每次仍收集完整测试集，再按稳定顺序选择一片；CI 四片合计覆盖全部测试，不会跳过断言。测试数量门槛、JavaScript 语法与 DOM 测试、离线 golden 评测分别由独立命令验证。跨资料阅读、原文高亮和返回定位可用真实浏览器回放：`python3 scripts/smoke-cross-source-lookup.py --browser`；脚本实际导入三份示例资料，并将临时数据库放入系统临时目录。阅读小测验还可按“从资料创建小测验”一节的步骤，用示例资料通过真实 HTTP 服务回放阅读、作答、错题复习和原文定位流程。
+测试数量门槛、JavaScript 语法与 DOM 测试、离线 golden 评测分别由独立命令验证。Compose 服务门禁还会运行 `docker compose build`、`docker compose up -d`、健康检查及 `docker compose down --remove-orphans -v`。跨资料阅读、原文高亮和返回定位可用真实浏览器回放：`python3 scripts/smoke-cross-source-lookup.py --browser`；脚本实际导入三份示例资料，并将临时数据库放入系统临时目录。阅读小测验还可按“从资料创建小测验”一节的步骤，用示例资料通过真实 HTTP 服务回放阅读、作答、错题复习和原文定位流程。
 
 持续集成矩阵为 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测；`smoke_highlight_notebook.py` 仅在 Ubuntu/Python 3.12 作业运行。远程状态以 GitHub Actions 为准。
 
