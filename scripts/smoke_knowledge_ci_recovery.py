@@ -53,6 +53,9 @@ def run_workflow(temporary: Path) -> None:
     from navigator.main import create_app
 
     body = FIXTURE_PATH.read_text(encoding="utf-8").strip()
+    require("合成演示材料" in body, "回放资料未标识为合成脱敏样本")
+    require("[脱敏地点A]" in body and "[脱敏机构B]" in body and "[脱敏年份]" in body,
+            "回放资料缺少脱敏占位符")
     content = body.encode("utf-8")
     valid_file = {
         "filename": FIXTURE_PATH.name,
@@ -201,6 +204,9 @@ def run_workflow(temporary: Path) -> None:
             require(location.get("version") == [str(version)], "阅读笔记链接未保留资料版本")
             require(location.get("start") == [str(start)] and location.get("end") == [str(end)],
                     "阅读笔记链接未保留原文字符范围")
+            reader_page = client.get(note["reader_url"])
+            require(reader_page.status_code == 200,
+                    f"来源阅读链接未能打开，HTTP {reader_page.status_code}")
     finally:
         server.should_exit = True
         server_thread.join(timeout=10)
@@ -221,8 +227,8 @@ def main() -> int:
         return 1
 
     print(
-        "知识恢复冒烟通过：真实 HTTP 服务拒绝错误格式批次且未写入，"
-        "保留入口权限边界，导入本地档案资料、阅读保存版本，并验证 BM25 引文与笔记来源链接。"
+        "知识恢复冒烟通过：导入合成脱敏本地资料并阅读定位，"
+        "验证 BM25 引文与笔记来源页，且错误格式提示和批次回滚符合预期。"
     )
     return 0
 

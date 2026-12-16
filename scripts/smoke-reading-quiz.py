@@ -47,21 +47,44 @@ def main() -> None:
         first, second = quiz["questions"]
         if any("correct_index" in question for question in quiz["questions"]):
             raise RuntimeError("创建响应不应提前暴露正确答案")
-        first_correct_index = 0
-        second_wrong_index = 1
+        first_correct_option = "按主题建立集合"
+        second_correct_option = "核对原文"
+        second_wrong_option = "整理判断"
+        if first_correct_option not in first["options"]:
+            raise RuntimeError(f"第一题选项顺序不含预期正确答案：{first['options']}")
+        if second_correct_option not in second["options"] or second_wrong_option not in second["options"]:
+            raise RuntimeError(f"第二题选项顺序不含预期答案与干扰项：{second['options']}")
+        first_correct_index = first["options"].index(first_correct_option)
+        second_correct_index = second["options"].index(second_correct_option)
+        second_wrong_index = second["options"].index(second_wrong_option)
+        if first_correct_index != 0 or second_correct_index != 0 or second_wrong_index != 1:
+            raise RuntimeError(
+                "答案索引与生成选项顺序不一致："
+                f"第一题正确索引={first_correct_index}，"
+                f"第二题正确/错误索引={second_correct_index}/{second_wrong_index}"
+            )
         first_answer = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
             json={"question_id": first["id"], "selected_index": first_correct_index},
         )
         first_answer.raise_for_status()
-        if first_answer.json()["correct"] is not True:
+        first_result = first_answer.json()
+        if (
+            first_result["correct"] is not True
+            or first["options"][first_result["correct_index"]] != first_correct_option
+        ):
             raise RuntimeError("正确答案未被识别")
         second_answer = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
             json={"question_id": second["id"], "selected_index": second_wrong_index},
         )
         second_answer.raise_for_status()
-        if second_answer.json()["correct"] is not False:
+        second_result = second_answer.json()
+        if (
+            second_result["correct"] is not False
+            or second["options"][second_result["correct_index"]] != second_correct_option
+            or second["options"][second_wrong_index] != second_wrong_option
+        ):
             raise RuntimeError("错题未被识别")
         result = client.post(f"/api/reading-quizzes/{quiz['id']}/submit")
         result.raise_for_status()
@@ -90,7 +113,10 @@ def main() -> None:
         ):
             raise RuntimeError("测验得分或错题出处不符合预期")
 
-    print(f"冒烟通过：测验 {quiz['id']} 得分 {result['score']} 分；错题出处可打开 {source_url}")
+    print(
+        f"冒烟通过：正确选项索引 {first_correct_index}、错误选项索引 {second_wrong_index} "
+        f"与题目顺序相符；测验 {quiz['id']} 得分 {result['score']} 分；错题出处可打开 {source_url}"
+    )
 
 
 if __name__ == "__main__":

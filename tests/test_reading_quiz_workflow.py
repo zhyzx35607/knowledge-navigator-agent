@@ -51,14 +51,32 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert client.get(source["reader_url"]).status_code == 200
 
         first, second = quiz["questions"]
-        first_correct_index = 0
-        second_wrong_index = 1
+        first_correct_option = "按主题建立集合"
+        second_correct_option = "核对原文"
+        second_wrong_option = "整理判断"
+        assert first["options"] == [
+            first_correct_option,
+            "导入 UTF-8 笔记",
+            "先导入 UTF-8 笔记，再按主题建立集合",
+        ]
+        assert second["options"] == [
+            second_correct_option,
+            second_wrong_option,
+            "先整理判断，再核对原文",
+        ]
+        first_correct_index = first["options"].index(first_correct_option)
+        second_correct_index = second["options"].index(second_correct_option)
+        second_wrong_index = second["options"].index(second_wrong_option)
+        assert first_correct_index == 0
+        assert second_correct_index == 0
+        assert second_wrong_index == 1
         answered = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
             json={"question_id": first["id"], "selected_index": first_correct_index},
         )
         assert answered.status_code == 200, answered.text
         assert answered.json()["correct"] is True
+        assert first["options"][answered.json()["correct_index"]] == first_correct_option
         assert answered.json()["explanation"]
         assert answered.json()["source"]["quote"] == source["quote"]
 
@@ -68,6 +86,8 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         )
         assert answered.status_code == 200, answered.text
         assert answered.json()["correct"] is False
+        assert second["options"][answered.json()["correct_index"]] == second_correct_option
+        assert second["options"][second_wrong_index] == second_wrong_option
 
         result = client.post(f"/api/reading-quizzes/{quiz['id']}/submit")
         assert result.status_code == 200, result.text

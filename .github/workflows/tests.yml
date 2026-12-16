@@ -1,9 +1,13 @@
 name: Tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         python: ['3.11', '3.12']
@@ -17,6 +21,8 @@ jobs:
       - run: python -m pytest -q
       - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: python scripts/smoke_highlight_notebook.py
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: python scripts/smoke_knowledge_ci_recovery.py
       - run: python scripts/check_test_floor.py --minimum 150
       - uses: actions/setup-node@v4
         with:
@@ -31,6 +37,7 @@ jobs:
 
   compose-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
