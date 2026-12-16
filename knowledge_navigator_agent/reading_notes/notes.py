@@ -305,12 +305,16 @@ class ReadingNotes:
             raise ValueError("无法核对摘录原文位置，请在段落中重新选择")
         if paragraph_id:
             paragraph = by_id[paragraph_id]
+            paragraph_text = body[paragraph["start"]:paragraph["end"]]
             found = body.find(excerpt, paragraph["start"], paragraph["end"])
             if found >= 0:
                 next_found = body.find(excerpt, found + 1, paragraph["end"])
                 if next_found < 0:
                     return paragraph_id, found, found + len(excerpt)
-            return paragraph_id, None, None
+            visible_excerpt = ReadingNotes._visible_text(excerpt)
+            if visible_excerpt and visible_excerpt in ReadingNotes._visible_text(paragraph_text):
+                return paragraph_id, None, None
+            raise ValueError("无法核对摘录原文位置，请在段落中重新选择")
         matches = ReadingNotes._occurrences(body, excerpt)
         if len(matches) == 1:
             found = matches[0]

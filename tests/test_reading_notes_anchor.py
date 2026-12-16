@@ -44,6 +44,38 @@ def test_rendered_markdown_excerpt_keeps_verified_paragraph_anchor(tmp_path):
         assert saved["end"] is None
 
 
+def test_rendered_markdown_excerpt_without_offsets_keeps_verified_paragraph_anchor(tmp_path):
+    with TestClient(create_app(tmp_path / "reading-notes-no-offsets.sqlite3")) as client:
+        body = "巡查人员记录了**明显变化**，随后补充了现场情况。"
+        source = client.post("/api/documents", json={
+            "title": "巡查记录", "body": body,
+        }).json()
+
+        response = client.post("/api/reading-notes", json={
+            "document_id": source["id"], "quote": "记录了明显变化", "paragraph_id": "p0001",
+        })
+
+        assert response.status_code == 201
+        saved = response.json()
+        assert saved["paragraph_id"] == "p0001"
+        assert saved["start"] is None
+        assert saved["end"] is None
+
+
+def test_excerpt_without_offsets_cannot_claim_a_different_paragraph(tmp_path):
+    with TestClient(create_app(tmp_path / "reading-notes-wrong-paragraph.sqlite3")) as client:
+        source = client.post("/api/documents", json={
+            "title": "野外记录", "body": "第一段原文。\n\n第二段原文。",
+        }).json()
+
+        response = client.post("/api/reading-notes", json={
+            "document_id": source["id"], "quote": "第二段原文。", "paragraph_id": "p0001",
+        })
+
+        assert response.status_code == 400
+        assert client.get("/api/reading-notes").json() == []
+
+
 def test_rendered_markdown_excerpt_rejects_text_outside_selected_paragraph(tmp_path):
     with TestClient(create_app(tmp_path / "reading-notes.sqlite3")) as client:
         source = client.post("/api/documents", json={

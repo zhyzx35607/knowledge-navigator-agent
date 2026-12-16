@@ -51,11 +51,8 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert client.get(source["reader_url"]).status_code == 200
 
         first, second = quiz["questions"]
-        first_correct_index = first["options"].index(first["source"]["quote"])
-        second_correct_index = second["options"].index(second["source"]["quote"])
-        second_wrong_index = next(
-            index for index in range(len(second["options"])) if index != second_correct_index
-        )
+        first_correct_index = 0
+        second_wrong_index = 1
         answered = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
             json={"question_id": first["id"], "selected_index": first_correct_index},

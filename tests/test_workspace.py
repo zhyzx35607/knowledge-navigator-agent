@@ -2,6 +2,8 @@ import base64
 import hashlib
 import json
 import sqlite3
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -67,6 +69,59 @@ def test_import_count_total_bytes_and_request_limits(client):
     assert client.post("/api/documents/import", json={"files": [file(content=content)] * 9}).status_code == 422
     assert client.post("/api/documents/import", content=b" " * (3 * 1024 * 1024 + 1)).status_code == 413
     assert client.post("/api/documents/import", json={"files": [file()] * 20}).status_code == 201
+
+
+def test_imported_archive_search_citation_becomes_reading_note_anchor(tmp_path):
+    archive_path = Path(__file__).resolve().parents[1] / "examples/reading_notes/local-archive.md"
+    body = archive_path.read_text(encoding="utf-8").strip()
+    content = body.encode("utf-8")
+    query = "档号、页码或影像序号"
+
+    with TestClient(create_app(tmp_path / "archive-workflow.db")) as client:
+        before = client.get("/api/documents").json()
+        rejected = client.post("/api/documents/import", json={"files": [
+            file("local-archive.md", content),
+            file("unsupported.docx", b"not a supported document"),
+        ]})
+        assert rejected.status_code == 422
+        assert "不支持的文件格式 .docx" in rejected.json()["detail"]
+        assert client.get("/api/documents").json() == before
+
+        imported = client.post("/api/documents/import", json={
+            "files": [file("local-archive.md", content)],
+        })
+        assert imported.status_code == 201
+        source = imported.json()["imported"][0]
+
+        result = client.post("/api/search", json={
+            "query": query,
+            "document_ids": [source["id"]],
+            "entry_ids": [],
+            "retrieval_method": "bm25",
+        }).json()
+        assert result["status"] == "matched"
+        assert result["model_called"] is False
+        citation = next(item for item in result["citations"]
+                        if item["document_id"] == source["id"])
+        assert body[citation["start"]:citation["end"]] == citation["quote"]
+        assert query in citation["quote"]
+
+        saved = client.post("/api/reading-notes", json={
+            "document_id": source["id"],
+            "quote": citation["quote"],
+            "note": "Keep the archive locator attached to this excerpt.",
+            "source_version": citation["version"],
+            "source_digest": citation["digest"],
+            "start": citation["start"],
+            "end": citation["end"],
+        })
+        assert saved.status_code == 201, saved.text
+        note = saved.json()
+        location = parse_qs(urlsplit(note["reader_url"]).query)
+        assert location["document_id"] == [source["id"]]
+        assert location["version"] == [str(citation["version"])]
+        assert location["start"] == [str(citation["start"])]
+        assert location["end"] == [str(citation["end"])]
 
 
 def test_import_bom_unknown_collection_entry_and_database_rollback(client, monkeypatch):
