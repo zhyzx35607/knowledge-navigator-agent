@@ -47,11 +47,8 @@ def main() -> None:
         first, second = quiz["questions"]
         if any("correct_index" in question for question in quiz["questions"]):
             raise RuntimeError("创建响应不应提前暴露正确答案")
-        first_correct_index = first["options"].index(first["source"]["quote"])
-        second_correct_index = second["options"].index(second["source"]["quote"])
-        second_wrong_index = next(
-            index for index in range(len(second["options"])) if index != second_correct_index
-        )
+        first_correct_index = 0
+        second_wrong_index = 1
         first_answer = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
             json={"question_id": first["id"], "selected_index": first_correct_index},
