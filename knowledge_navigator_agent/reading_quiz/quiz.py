@@ -347,7 +347,8 @@ class QuizService:
                 answered_at=excluded.answered_at""",
                 (attempt["id"], payload.question_id, payload.selected_index, correct, self._now()),
             )
-        # Return immediate feedback, including explanation and exact citation.
+        # Feedback links to the selected passage; per-question citations remain
+        # available on the quiz and result payloads.
         answer = self.get(quiz_id, include_answers=True)
         item = next(item for item in answer["questions"] if item["id"] == payload.question_id)
         return {
@@ -357,7 +358,8 @@ class QuizService:
             "correct": bool(correct),
             "correct_index": item["correct_index"],
             "explanation": item["explanation"],
-            "source": item["source"],
+            "source": answer["source"],
+            "citation": item["citation"],
             "answered_count": answer["answered_count"],
             "total": answer["total"],
         }
@@ -418,6 +420,12 @@ class QuizService:
             answer = answers.get(item["id"])
             question_source = self._source(
                 quiz["document_id"], quiz["source_title"], quiz["source_version"],
+                item["quote"], quiz["selection_paragraph_id"],
+                quiz["selection_start"], quiz["selection_end"], quiz["source_digest"],
+            )
+            question_source["context_quote"] = quiz["selection_quote"]
+            citation = self._source(
+                quiz["document_id"], quiz["source_title"], quiz["source_version"],
                 item["quote"], item["paragraph_id"], item["start"], item["end"], quiz["source_digest"],
             )
             output = {
@@ -427,6 +435,7 @@ class QuizService:
                 "options": json.loads(item["options_json"]),
                 "explanation": item["explanation"],
                 "source": question_source,
+                "citation": citation,
                 "answered": answer is not None,
                 "selected_index": answer["selected_index"] if answer else None,
             }
@@ -511,6 +520,7 @@ class QuizService:
                 options = cls._distinct_options(first, [second, f"先{second}，再{first}"])
                 prompt = "根据原文，首先应该做什么？"
                 explanation = f"原文写明先“{first}”，再“{second}”。"
+                quote = first
             elif included:
                 subject = included.group(1).strip()
                 answer = included.group(2).strip(" ，,。；;\t\n")
@@ -520,6 +530,7 @@ class QuizService:
                 options = cls._distinct_options(answer, [shortened, reversed_items])
                 prompt = f"根据原文，{subject}包括哪些内容？"
                 explanation = f"原文列出的内容是：{answer}。"
+                quote = answer
             else:
                 answer = piece[:500]
                 # Other sentences from the user's selection make better
@@ -529,13 +540,14 @@ class QuizService:
                 options = cls._distinct_options(answer, distractors)
                 prompt = "根据原文，以下哪项说法正确？"
                 explanation = f"原文指出：“{answer}”"
+                quote = piece
             questions.append(
                 QuizQuestionInput(
                     prompt=prompt,
                     options=options,
                     correct_index=0,
                     explanation=explanation,
-                    quote=piece,
+                    quote=quote,
                 )
             )
         return questions

@@ -72,7 +72,9 @@ def main() -> None:
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         review.raise_for_status()
         review = review.json()
-        citation = review["incorrect"][0]["source"]
+        question = review["incorrect"][0]
+        source_context = question["source"]
+        citation = question["citation"]
         source_url = citation["reader_url"]
         query = parse_qs(urlsplit(source_url).query)
         expected_query = {
@@ -90,6 +92,8 @@ def main() -> None:
             result["score"] != 50
             or review["score_percent"] != 50
             or citation["quote"] not in selection
+            or source_context["reader_url"] != review["source"]["reader_url"]
+            or body[citation["start"] : citation["end"]] != citation["quote"]
         ):
             raise RuntimeError("测验得分或错题出处不符合预期")
 

@@ -40,7 +40,9 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert quiz["source"]["quote"] == selection
 
         source = quiz["questions"][0]["source"]
+        citation = quiz["questions"][0]["citation"]
         assert source["quote"] in selection
+        assert source["context_quote"] == selection
         assert source["document_id"] == document["id"]
         source_query = parse_qs(urlsplit(source["reader_url"]).query)
         assert source_query["document_id"] == [document["id"]]
@@ -49,6 +51,11 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert source_query["end"] == [str(source["end"])]
         assert source_query["version"] == [str(source["version"])]
         assert client.get(source["reader_url"]).status_code == 200
+        assert body[citation["start"] : citation["end"]] == citation["quote"]
+        citation_query = parse_qs(urlsplit(citation["reader_url"]).query)
+        assert citation_query["start"] == [str(citation["start"])]
+        assert citation_query["end"] == [str(citation["end"])]
+        assert client.get(citation["reader_url"]).status_code == 200
 
         first, second = quiz["questions"]
         first_correct_index = first["options"].index(first["source"]["quote"])
@@ -64,6 +71,7 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert answered.json()["correct"] is True
         assert answered.json()["explanation"]
         assert answered.json()["source"]["quote"] == selection
+        assert answered.json()["citation"]["reader_url"] == first["citation"]["reader_url"]
 
         answered = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
@@ -81,9 +89,12 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert len(result["incorrect"]) == 1
         assert result["incorrect"][0]["explanation"]
         assert result["incorrect"][0]["source"]["quote"] in selection
+        incorrect_citation = result["incorrect"][0]["citation"]
+        assert body[incorrect_citation["start"] : incorrect_citation["end"]] == incorrect_citation["quote"]
 
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200
         assert review.json()["score_percent"] == 50
         assert review.json()["incorrect"][0]["source"]["reader_url"] == source["reader_url"]
+        assert review.json()["incorrect"][0]["citation"]["reader_url"] == incorrect_citation["reader_url"]
 

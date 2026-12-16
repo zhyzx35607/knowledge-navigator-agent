@@ -4030,8 +4030,9 @@ async function showReadingQuizResult(result) {
     card.append(node('p', `你的答案：${question.options[question.selected_index]}`));
     card.append(node('p', `正确答案：${question.options[question.correct_index]}`));
     if (question.explanation) card.append(node('p', `解析：${question.explanation}`));
-    card.append(node('blockquote', question.source.quote));
-    card.append(quizSourceButton(question.source));
+    const citation = question.citation || question.source;
+    card.append(node('blockquote', citation.quote));
+    card.append(quizSourceButton(citation));
     return card;
   }));
 }
@@ -4101,15 +4102,16 @@ $('#reading-quiz-answer-form').onsubmit = async event => {
     $('#reading-quiz-answer-form').hidden = true;
     $('#reading-quiz-feedback-status').textContent = feedback.correct ? '回答正确。' : `回答错误，正确答案是：${question.options[feedback.correct_index]}`;
     $('#reading-quiz-explanation').textContent = feedback.explanation || '请结合原文出处复习这一题。';
-    $('#reading-quiz-answer-quote').textContent = feedback.source.quote;
+    const citation = feedback.citation || feedback.source;
+    $('#reading-quiz-answer-quote').textContent = citation.quote;
     $('#reading-quiz-answer-source').onclick = () => {
       $('#reading-quiz-dialog').close();
-      openDocumentReader(feedback.source.document_id, {
-        version: feedback.source.version,
-        start: feedback.source.start,
-        end: feedback.source.end,
-        quote: feedback.source.quote,
-        source_digest: feedback.source.digest,
+      openDocumentReader(citation.document_id, {
+        version: citation.version,
+        start: citation.start,
+        end: citation.end,
+        quote: citation.quote,
+        source_digest: citation.digest,
       });
     };
     $('#reading-quiz-next').textContent = dialog.position + 1 === quiz.total ? '查看成绩与错题' : '下一题';

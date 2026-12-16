@@ -41,18 +41,19 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+`setup.ps1` 使用 Python 3.12 创建 `.venv` 并安装运行依赖；安装完成后可重复运行 `start.ps1`。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
-其他系统：
+Linux 与 macOS（Python 3.11 或 3.12；首次安装需要网络）：
 
 ```bash
-export TMPDIR="${TMPDIR:-/tmp}"
-python -m venv "$TMPDIR/venv"
-source "$TMPDIR/venv/bin/activate"
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
+
+服务启动后打开 http://127.0.0.1:8792；按 `Ctrl+C` 停止。需要运行测试时，再安装开发依赖：`python -m pip install -r requirements-dev.lock`。
 
 ## 三分钟实际操作
 
@@ -83,7 +84,7 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 
 小测验适合在读完一段资料后立即检查理解。启动应用并打开要学习的资料，在原文中拖选一段或多段内容，点击“生成小测验”。在创建面板中确认测验名称和题目数量，再点击“创建并开始”；系统会根据选段生成题目和选项，并为每题保存资料版本、段落和字符范围。
 
-创建后每次显示一道题。选择答案并点击“确认答案”后，可看到对错、正确答案、解析和所引用的原文；点击“定位到原文出处”会打开资料并高亮对应范围。点击“下一题”继续作答，完成最后一题后会自动提交，结果页显示得分和错题。错题卡片包含你的答案、正确答案、解析和原文出处，点击出处即可回到资料复习。
+创建后每次显示一道题。选择答案并点击“确认答案”后，可看到对错、正确答案、解析和所引用的原文；点击“定位到原文出处”会打开资料并高亮对应范围。测验会保留选段上下文，并为每题记录精确引文位置。点击“下一题”继续作答，完成最后一题后会自动提交，结果页显示得分和错题。错题卡片包含你的答案、正确答案、解析和原文出处，点击出处即可回到该题的精确位置复习。
 
 测验和作答结果保存在本机 SQLite 数据库。出处链接包含原资料版本及字符范围；资料更新后仍指向测验创建时引用的内容位置，便于核对原文。
 
@@ -424,18 +425,31 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 
 ## 验证
 
+以下命令从仓库根目录运行。CI 使用 Python 3.11、3.12 和 Node.js 22；先在当前虚拟环境安装与 CI 相同的锁定开发依赖：
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
 .\.venv\Scripts\python.exe -m pytest -q
-node --check navigator/static/app.js
-node --test tests/ui_races.cjs
+.\.venv\Scripts\python.exe scripts\check_test_floor.py --minimum 150
 ```
 
-页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。
+Linux/macOS 将上述 Windows Python 路径换为已激活虚拟环境中的 `python`，并使用正斜杠路径。以下其余检查与 `.github/workflows/tests.yml` 保持一致（高亮笔记冒烟在 CI 的 Ubuntu/Python 3.12 作业运行）：
 
-当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+```bash
+python scripts/smoke_highlight_notebook.py
+python scripts/check_test_floor.py --minimum 150
+node --check navigator/static/app.js
+node --check navigator/static/concept-map.js
+node --check navigator/static/source-mindmap.js
+node --check navigator/static/source-glossary.js
+node --test tests/ui_races.cjs
+node scripts/check_ui_test_floor.cjs 20
+python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+```
 
-持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
+`pytest` 覆盖应用和 API 工作流；测试数量门槛、JavaScript 语法与 DOM 测试、离线 golden 评测分别由独立命令验证。阅读小测验还可按“从资料创建小测验”一节的步骤，用示例资料通过真实 HTTP 服务回放阅读、作答、错题复习和原文定位流程。
+
+持续集成矩阵为 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测；`smoke_highlight_notebook.py` 仅在 Ubuntu/Python 3.12 作业运行。远程状态以 GitHub Actions 为准。
 
 ## 代码与边界
 
