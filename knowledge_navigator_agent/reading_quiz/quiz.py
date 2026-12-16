@@ -508,6 +508,7 @@ class QuizService:
             if sequence:
                 first = sequence.group(1).strip(" ，,。；;\t\n")
                 second = sequence.group(2).strip(" ，,。；;\t\n")
+                answer = first
                 options = cls._distinct_options(first, [second, f"先{second}，再{first}"])
                 prompt = "根据原文，首先应该做什么？"
                 explanation = f"原文写明先“{first}”，再“{second}”。"
@@ -535,7 +536,7 @@ class QuizService:
                     options=options,
                     correct_index=0,
                     explanation=explanation,
-                    quote=piece,
+                    quote=answer,
                 )
             )
         return questions
