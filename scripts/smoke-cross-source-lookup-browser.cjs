@@ -102,8 +102,18 @@ async function run(baseUrl, fixturePath) {
       args: ["--no-sandbox"],
     });
     const page = await browser.newPage({ viewport: { width: 1365, height: 500 } });
+    const consoleErrors = [];
     const pageErrors = [];
+    const serverErrors = [];
+    page.on("console", message => {
+      if (message.type() === "error") consoleErrors.push(`${message.text()} (${message.location().url})`);
+    });
     page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("response", response => {
+      if (response.status() >= 500 && response.status() < 600) {
+        serverErrors.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+      }
+    });
     const base = new URL(baseUrl);
     await page.goto(base.href, { waitUntil: "domcontentloaded" });
     const currentReadButton = page.getByRole("button", { name: `阅读 ${current.title}`, exact: true });
@@ -123,7 +133,7 @@ async function run(baseUrl, fixturePath) {
     await currentReadButton.click();
     await page.locator("#reading-dialog").waitFor({ state: "visible" });
     await page.locator("#reading-title").getByText(current.title, { exact: true }).waitFor({ timeout: 10000 });
-    await page.locator("#reading-body").getByText(fixture.query, { exact: false }).waitFor({ timeout: 10000 });
+    await page.locator("#reading-body").getByText(fixture.query, { exact: false }).first().waitFor({ timeout: 10000 });
 
     const selectionCreated = await page.locator("#reading-body").evaluate((root, query) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -248,7 +258,9 @@ async function run(baseUrl, fixturePath) {
       "修改查询词后没有重新找到原文。");
     requireValue((await resultTitles(page, "精确匹配")).size > 0, "修改查询词后界面没有恢复原文结果。");
 
+    requireValue(consoleErrors.length === 0, `浏览器控制台出现错误：${consoleErrors.join("；")}`);
     requireValue(pageErrors.length === 0, `阅读器页面脚本出现异常：${pageErrors.join("；")}`);
+    requireValue(serverErrors.length === 0, `浏览器请求出现 HTTP 5xx：${serverErrors.join("；")}`);
 
     console.log(`跨资料浏览器冒烟通过：从“${current.title}”选中原文，验证默认排除当前资料、精确/关键词分组、项目与集合筛选、点击高亮、返回恢复位置及修改查询词重试。`);
   } finally {
