@@ -87,20 +87,13 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 
 测验和作答结果保存在本机 SQLite 数据库。出处链接包含原资料版本及字符范围；资料更新后仍指向测验创建时引用的内容位置，便于核对原文。
 
-在一个终端用工作区内的 SQLite 文件启动应用：
+运行下面的端到端冒烟命令。脚本会启动隔离应用和临时 SQLite 数据库，经真实导入接口导入示例资料，并在结束时自动停止应用、清理数据库：
 
 ```bash
-mkdir -p .tmp
-KNOWLEDGE_DB="$PWD/.tmp/reading-quiz.sqlite3" python3 -m uvicorn navigator.main:app --host 127.0.0.1 --port 8795
+python3 scripts/smoke_current_head_ci_recovery.py
 ```
 
-保持应用运行，在另一个终端执行示例资料的真实 HTTP 冒烟流程：
-
-```bash
-python3 scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795
-```
-
-脚本会导入 `examples/研究方法.md`，创建小测验、提交一题正确答案和一题错误答案，并检查得分、错题及可打开的精确原文出处。应用使用 `.tmp/reading-quiz.sqlite3`，不会修改默认个人资料库；完成后可在启动应用的终端按 `Ctrl+C` 停止。
+脚本会导入 `examples/研究方法.md`，创建小测验、提交一题正确答案和一题错误答案，并检查得分、错题及可打开的精确原文出处；不会修改默认个人资料库。
 
 ## 离线阅读包
 
@@ -436,6 +429,24 @@ node --check navigator/static/source-glossary.js
 node --test tests/ui_races.cjs
 node scripts/check_ui_test_floor.cjs 20
 .\.venv\Scripts\python.exe -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+```
+
+Linux、macOS 或已激活项目虚拟环境的 Bash 用户，可在仓库根目录运行同一组检查：
+
+```bash
+python -m pip install -r requirements-dev.lock
+python -m pip install --no-deps -e .
+python -m pytest -q
+python scripts/smoke_highlight_notebook.py
+python scripts/check_test_floor.py --minimum 150
+node --check navigator/static/app.js
+node --check navigator/static/concept-map.js
+node --check navigator/static/source-mindmap.js
+node --check navigator/static/source-glossary.js
+node --test tests/ui_races.cjs
+node scripts/check_ui_test_floor.cjs 20
+python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+python scripts/smoke_current_head_ci_recovery.py
 ```
 
 页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。

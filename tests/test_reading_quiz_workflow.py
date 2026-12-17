@@ -50,29 +50,39 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert source_query["version"] == [str(source["version"])]
         assert client.get(source["reader_url"]).status_code == 200
 
-        first, second = quiz["questions"]
-        first_correct_index = first["options"].index(first["source"]["quote"])
-        second_correct_index = second["options"].index(second["source"]["quote"])
-        second_wrong_index = next(
-            index for index in range(len(second["options"])) if index != second_correct_index
+        ordered_question = next(
+            question for question in quiz["questions"]
+            if question["source"]["quote"] == "核对原文"
+        )
+        other_question = next(
+            question for question in quiz["questions"] if question is not ordered_question
+        )
+        assert ordered_question["prompt"] == "根据原文，首先应该做什么？"
+        assert ordered_question["source"]["quote"] == "核对原文"
+        assert ordered_question["source"]["quote"] in ordered_question["options"]
+        ordered_correct_index = ordered_question["options"].index("核对原文")
+        other_correct_index = other_question["options"].index(other_question["source"]["quote"])
+        other_wrong_index = next(
+            index for index in range(len(other_question["options"]))
+            if index != other_correct_index
         )
         answered = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
-            json={"question_id": first["id"], "selected_index": first_correct_index},
+            json={"question_id": ordered_question["id"], "selected_index": ordered_correct_index},
         )
         assert answered.status_code == 200, answered.text
         assert answered.json()["correct"] is True
         assert answered.json()["explanation"]
         assert answered.json()["source"]["quote"] == selection
-        assert answered.json()["question_source"] == first["source"]
+        assert answered.json()["question_source"] == ordered_question["source"]
 
         answered = client.post(
             f"/api/reading-quizzes/{quiz['id']}/answers",
-            json={"question_id": second["id"], "selected_index": second_wrong_index},
+            json={"question_id": other_question["id"], "selected_index": other_wrong_index},
         )
         assert answered.status_code == 200, answered.text
         assert answered.json()["correct"] is False
-        assert answered.json()["question_source"] == second["source"]
+        assert answered.json()["question_source"] == other_question["source"]
 
         result = client.post(f"/api/reading-quizzes/{quiz['id']}/submit")
         assert result.status_code == 200, result.text
@@ -87,5 +97,5 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200
         assert review.json()["score_percent"] == 50
-        assert review.json()["incorrect"][0]["source"]["reader_url"] == second["source"]["reader_url"]
+        assert review.json()["incorrect"][0]["source"]["reader_url"] == other_question["source"]["reader_url"]
 
