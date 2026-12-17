@@ -424,18 +424,35 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 
 ## 验证
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m pytest -q
+在仓库根目录安装测试依赖后，可按持续集成（CI）的 Python 与 Node 检查顺序运行：
+
+```bash
+python -m pip install -r requirements-dev.lock
+python -m pip install --no-deps -e .
+python -m pytest -q
+python scripts/check_test_floor.py --minimum 150
 node --check navigator/static/app.js
+node --check navigator/static/concept-map.js
+node --check navigator/static/source-mindmap.js
+node --check navigator/static/source-glossary.js
 node --test tests/ui_races.cjs
+node scripts/check_ui_test_floor.cjs 20
+python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-页面结构测试需要 Node.js 18+，持续集成（CI）使用 Node.js 22。
+CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。Ubuntu + Python 3.12 还会运行高亮笔记冒烟：
 
-当前验证 **196 项 Python 测试通过、1 项跳过，27 项 DOM 测试通过**。覆盖旧库迁移、整批导入回滚、集合交集、历史、闪卡、引文板与比较阅读持久化/导出、过期导出、续问隔离、闪卡排程/来源链接、向量协议/缓存/版本/数值稳定、工具越界拒绝和并发编辑冲突。外部模型与向量协议测试使用明确的 `httpx.MockTransport`，不代表已联网测得模型效果。阅读路径、闪卡、引文板和比较阅读工作流通过重启 Uvicorn、真实 HTTP 或 Chromium 浏览器验证了进度、摘录位置、来源链接和 Markdown 导出；DOM 测试覆盖翻开支持原文、把握评分和队列完成。
+```bash
+python scripts/smoke_highlight_notebook.py
+```
 
-持续集成已配置 Windows/Linux × Python 3.11/3.12，并运行 JavaScript 检查与离线标准题集评测。远程状态以 GitHub Actions 为准。当前 TestClient 有一条已有的 Starlette/httpx 弃用警告。
+要用示例资料回放跨资料导航和出处定位，可运行：
+
+```bash
+python scripts/smoke_current_head_ci_recovery.py
+```
+
+脚本会在临时 SQLite 数据库中导入真实示例资料，检查跨资料命中、Unicode 原文偏移、来源版本与阅读器链接；不会更改项目数据库。完整 CI 还包含 Docker Compose 构建及健康检查，需要本机已安装 Docker Compose。远程必需检查的结果以 GitHub Actions 中对应提交 SHA 的状态为准。
 
 ## 代码与边界
 
