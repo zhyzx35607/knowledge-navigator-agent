@@ -30,11 +30,13 @@ def free_port() -> int:
         return listener.getsockname()[1]
 
 
-def request(base: str, path: str, payload: dict | None = None) -> tuple[int, object, str]:
+def request(
+    base: str, path: str, payload: dict | None = None, *, timeout: float = 5
+) -> tuple[int, object, str]:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if body is not None else {}
     try:
-        response = urlopen(Request(base + path, data=body, headers=headers), timeout=5)
+        response = urlopen(Request(base + path, data=body, headers=headers), timeout=timeout)
     except HTTPError as error:
         response = error
     with response:
@@ -49,34 +51,60 @@ def require(condition: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
+def stop_process(process: subprocess.Popen[bytes]) -> None:
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def startup_failure(
+    process: subprocess.Popen[bytes], log_handle, log_path: Path, message: str
+) -> None:
+    stop_process(process)
+    log_handle.flush()
+    log_handle.close()
+    log = log_path.read_text(encoding="utf-8", errors="replace").strip()
+    if log:
+        message += f"\nUvicorn 日志：\n{log[-4000:]}"
+    raise RuntimeError(message)
+
+
 def run_smoke() -> dict:
     with TemporaryDirectory(prefix="current-head-ci-recovery-") as temporary:
         database = Path(temporary) / "knowledge.sqlite3"
         port = free_port()
         environment = os.environ.copy()
         environment["KNOWLEDGE_DB"] = str(database)
+        log_path = Path(temporary) / "uvicorn.log"
+        log_handle = log_path.open("w", encoding="utf-8")
         process = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "navigator.main:app", "--host", "127.0.0.1",
              "--port", str(port), "--no-access-log"],
             cwd=ROOT,
             env=environment,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdout=log_handle,
+            stderr=subprocess.STDOUT,
         )
         base = f"http://127.0.0.1:{port}"
         try:
-            deadline = time.monotonic() + 20
+            deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 if process.poll() is not None:
-                    raise RuntimeError("Uvicorn 在服务就绪前退出")
+                    startup_failure(process, log_handle, log_path, "Uvicorn 在服务就绪前退出")
                 try:
-                    status, health, _ = request(base, "/api/health")
+                    status, health, _ = request(base, "/api/health", timeout=1)
                     if status == 200 and health.get("status") == "ok":
                         break
                 except (URLError, TimeoutError, ConnectionError):
-                    time.sleep(0.1)
+                    time.sleep(0.2)
             else:
-                raise RuntimeError("等待本地 Uvicorn 服务就绪超时")
+                startup_failure(
+                    process, log_handle, log_path, "等待本地 Uvicorn 服务就绪超时（60 秒）"
+                )
 
             status, reader, content_type = request(base, "/")
             require(status == 200 and 'id="reading-body"' in reader and "text/html" in content_type,
@@ -135,12 +163,8 @@ def run_smoke() -> dict:
 
             return {"imported": len(imported), "matches": len(matches), "source": source["title"]}
         finally:
-            process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
+            stop_process(process)
+            log_handle.close()
 
 
 if __name__ == "__main__":
