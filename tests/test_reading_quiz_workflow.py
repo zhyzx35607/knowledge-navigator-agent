@@ -39,16 +39,16 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         assert all("correct_index" not in question for question in quiz["questions"])
         assert quiz["source"]["quote"] == selection
 
-        source = quiz["questions"][0]["source"]
-        assert source["quote"] in selection
-        assert source["document_id"] == document["id"]
-        source_query = parse_qs(urlsplit(source["reader_url"]).query)
+        first_source = quiz["questions"][0]["source"]
+        assert first_source["quote"] in selection
+        assert first_source["document_id"] == document["id"]
+        source_query = parse_qs(urlsplit(first_source["reader_url"]).query)
         assert source_query["document_id"] == [document["id"]]
-        assert source_query["paragraph_id"] == [source["paragraph_id"]]
-        assert source_query["start"] == [str(source["start"])]
-        assert source_query["end"] == [str(source["end"])]
-        assert source_query["version"] == [str(source["version"])]
-        assert client.get(source["reader_url"]).status_code == 200
+        assert source_query["paragraph_id"] == [first_source["paragraph_id"]]
+        assert source_query["start"] == [str(first_source["start"])]
+        assert source_query["end"] == [str(first_source["end"])]
+        assert source_query["version"] == [str(first_source["version"])]
+        assert client.get(first_source["reader_url"]).status_code == 200
 
         first, second = quiz["questions"]
         first_correct_index = first["options"].index(first["source"]["quote"])
@@ -85,5 +85,5 @@ def test_create_answer_score_and_review_source_from_example_document(tmp_path):
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200
         assert review.json()["score_percent"] == 50
-        assert review.json()["incorrect"][0]["source"]["reader_url"] == source["reader_url"]
+        assert review.json()["incorrect"][0]["source"]["reader_url"] == second["source"]["reader_url"]
 
