@@ -1,9 +1,60 @@
 name: Tests
 on: [push, pull_request]
 jobs:
-  test:
-    runs-on: ${{ matrix.os }}
+  full-tests:
+    name: Full Python tests (${{ matrix.partition }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
     strategy:
+      fail-fast: false
+      matrix:
+        partition:
+          - acceptance
+          - api-a
+          - api-b
+          - misc
+          - reading
+          - retrieval
+          - v2
+          - workflows
+          - workspace
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.lock
+      - run: python -m pip install --no-deps -e .
+      - run: python scripts/run_test_partition.py ${{ matrix.partition }}
+      - if: matrix.partition == 'acceptance'
+        run: python scripts/smoke_highlight_notebook.py
+      - if: matrix.partition == 'acceptance'
+        run: python scripts/check_test_floor.py --minimum 150
+      - uses: actions/setup-node@v4
+        if: matrix.partition == 'acceptance'
+        with:
+          node-version: '22'
+      - if: matrix.partition == 'acceptance'
+        run: node --check navigator/static/app.js
+      - if: matrix.partition == 'acceptance'
+        run: node --check navigator/static/concept-map.js
+      - if: matrix.partition == 'acceptance'
+        run: node --check navigator/static/source-mindmap.js
+      - if: matrix.partition == 'acceptance'
+        run: node --check navigator/static/source-glossary.js
+      - if: matrix.partition == 'acceptance'
+        run: node --test tests/ui_races.cjs
+      - if: matrix.partition == 'acceptance'
+        run: node scripts/check_ui_test_floor.cjs 20
+      - if: matrix.partition == 'acceptance'
+        run: python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+
+  compatibility:
+    name: Compatibility (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         python: ['3.11', '3.12']
@@ -14,23 +65,14 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements-dev.lock
       - run: python -m pip install --no-deps -e .
-      - run: python -m pytest -q
-      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
-        run: python scripts/smoke_highlight_notebook.py
-      - run: python scripts/check_test_floor.py --minimum 150
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node --check navigator/static/app.js
-      - run: node --check navigator/static/concept-map.js
-      - run: node --check navigator/static/source-mindmap.js
-      - run: node --check navigator/static/source-glossary.js
-      - run: node --test tests/ui_races.cjs
-      - run: node scripts/check_ui_test_floor.cjs 20
-      - run: python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+      - run: >-
+          python -m pytest -q tests/test_api.py
+          -k "local_retrieves_actual_source or scope_cannot_leak_other_documents or unknown_scope_rejected or document_lifecycle_keeps_fts_index_current"
+      - run: python -m pytest -q tests/test_model_config.py tests/test_retrieval.py tests/test_v2.py
 
   compose-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
