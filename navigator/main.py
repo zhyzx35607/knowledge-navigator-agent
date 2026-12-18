@@ -20,6 +20,7 @@ from knowledge_navigator_agent.bilingual_reader import (
 from knowledge_navigator_agent.reading_progress import split_paragraphs
 from knowledge_navigator_agent.reading_quiz import QuizService
 from knowledge_navigator_agent.reading_quiz import create_router as create_reading_quiz_router
+from knowledge_navigator_agent.source_quizzes import create_router as create_source_quiz_router
 from knowledge_navigator_agent.reading_history import ReadingHistory
 from knowledge_navigator_agent.reading_history import create_router as create_reading_history_router
 from knowledge_navigator_agent.comparison_reading import ComparisonReading
@@ -332,6 +333,7 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     app.include_router(create_reading_export_router(reading_export))
     app.include_router(create_reading_summary_router(reading_summaries))
     app.include_router(create_reading_quiz_router(reading_quizzes))
+    app.include_router(create_source_quiz_router(store, model))
     app.include_router(create_source_mindmap_router(store, model, source_mindmaps))
     app.include_router(create_source_glossary_router(store, model, source_glossaries))
     app.include_router(create_evidence_collection_router(store, evidence_collections))

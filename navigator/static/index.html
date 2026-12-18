@@ -261,6 +261,26 @@
     </form>
   </dialog>
   <dialog id="reading-quiz-dialog" aria-labelledby="reading-quiz-dialog-title">
+    <section id="reading-quiz-chapter-panel" hidden>
+      <div class="dialog-heading"><div><div class="eyebrow">从资料章节自测</div><h2 id="reading-quiz-chapter-title">创建章节小测验</h2></div><button id="reading-quiz-close-chapter" class="icon-button" type="button" aria-label="关闭小测验">×</button></div>
+      <p class="muted compact">没有选中文字时，可以选择完整章节生成题目；生成后可逐题编辑并确认保存。</p>
+      <form id="reading-quiz-chapter-form">
+        <label for="reading-quiz-chapter-select">章节</label><select id="reading-quiz-chapter-select" required></select>
+        <label for="reading-quiz-chapter-count">题目数量</label><input id="reading-quiz-chapter-count" type="number" min="3" max="5" value="3" required>
+        <p id="reading-quiz-chapter-status" class="muted compact" role="status" aria-live="polite"></p>
+        <p id="reading-quiz-chapter-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button id="reading-quiz-chapter-cancel" class="entry-button" type="button">取消</button><button id="reading-quiz-chapter-generate" class="primary" type="submit">生成题目</button></div>
+      </form>
+      <section class="reading-quiz-saved-section" aria-labelledby="reading-quiz-saved-title"><h3 id="reading-quiz-saved-title">已保存的测验</h3><div id="reading-quiz-saved-list" class="reading-quiz-saved-list"></div></section>
+    </section>
+    <section id="reading-quiz-preview-panel" hidden>
+      <div class="dialog-heading"><div><div class="eyebrow">章节题目预览</div><h2 id="reading-quiz-preview-title">编辑测验</h2></div><button id="reading-quiz-close-preview" class="icon-button" type="button" aria-label="关闭小测验">×</button></div>
+      <p class="muted compact">题干、选项、正确答案和解析可以编辑；出处定位由系统保留，不能修改。</p>
+      <label for="reading-quiz-preview-name">测验名称</label><input id="reading-quiz-preview-name" maxlength="160" required>
+      <div id="reading-quiz-preview-list" class="reading-quiz-preview-list"></div>
+      <p id="reading-quiz-preview-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="reading-quiz-preview-cancel" class="entry-button" type="button">取消</button><button id="reading-quiz-save" class="primary" type="button">确认保存并开始</button></div>
+    </section>
     <section id="reading-quiz-create-panel">
       <div class="dialog-heading"><div><div class="eyebrow">从原文自测</div><h2 id="reading-quiz-dialog-title">创建阅读小测验</h2></div><button id="reading-quiz-close" class="icon-button" type="button" aria-label="关闭小测验">×</button></div>
       <p class="muted compact">测验会引用当前资料的已保存版本和所选原文，答题后可回到出处复习。</p>
@@ -282,7 +302,7 @@
     <section id="reading-quiz-result-panel" hidden>
       <div class="dialog-heading"><div><div class="eyebrow">完成测验</div><h2 id="reading-quiz-result-title">测验结果</h2></div><button id="reading-quiz-close-result" class="icon-button" type="button" aria-label="关闭测验结果">×</button></div>
       <p id="reading-quiz-score" aria-live="polite"></p><h3>错题回看</h3><div id="reading-quiz-mistakes"></div>
-      <div class="dialog-actions"><button id="reading-quiz-done" class="primary" type="button">完成复习</button></div>
+      <div class="dialog-actions"><button id="reading-quiz-redo" class="entry-button" type="button" hidden>重新作答</button><button id="reading-quiz-done" class="primary" type="button">完成复习</button></div>
     </section>
   </dialog>
   <dialog id="reading-note-dialog" aria-labelledby="reading-note-title">

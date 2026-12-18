@@ -357,7 +357,7 @@ class QuizService:
             "correct": bool(correct),
             "correct_index": item["correct_index"],
             "explanation": item["explanation"],
-            "source": answer["source"],
+            "source": item["source"],
             "answered_count": answer["answered_count"],
             "total": answer["total"],
         }
@@ -384,6 +384,33 @@ class QuizService:
             )
             conn.execute("UPDATE reading_quizzes SET status='completed',completed_at=? WHERE id=?", (now, quiz_id))
         return self.result(quiz_id)
+
+    def redo(self, quiz_id: str) -> dict:
+        """Reset a saved quiz's current attempt while keeping its questions."""
+        now = self._now()
+        with self.store.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            quiz = conn.execute("SELECT id FROM reading_quizzes WHERE id=?", (quiz_id,)).fetchone()
+            if quiz is None:
+                raise LookupError("测验不存在")
+            attempt = conn.execute(
+                "SELECT id FROM reading_quiz_attempts WHERE quiz_id=?", (quiz_id,)
+            ).fetchone()
+            if attempt is None:
+                raise LookupError("测验作答记录不存在")
+            conn.execute("DELETE FROM reading_quiz_answers WHERE attempt_id=?", (attempt["id"],))
+            conn.execute(
+                """UPDATE reading_quiz_attempts
+                SET status='in_progress',score=NULL,total=(
+                    SELECT COUNT(*) FROM reading_quiz_questions WHERE quiz_id=?
+                ),created_at=?,completed_at=NULL WHERE id=?""",
+                (quiz_id, now, attempt["id"]),
+            )
+            conn.execute(
+                "UPDATE reading_quizzes SET status='in_progress',completed_at=NULL WHERE id=?",
+                (quiz_id,),
+            )
+        return self.get(quiz_id)
 
     def result(self, quiz_id: str) -> dict:
         quiz = self.get(quiz_id, include_answers=True)
@@ -607,6 +634,12 @@ def create_router(quizzes: QuizService) -> APIRouter:
             raise HTTPException(status_code=404, detail="测验不存在")
         return value
 
+    def redo(quiz_id: str):
+        try:
+            return quizzes.redo(quiz_id)
+        except LookupError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+
     # Keep both names so links from older reader builds continue to work.
     for prefix in ("/api/reading-quizzes", "/api/quizzes"):
         router.add_api_route(prefix, list_quizzes, methods=["GET"], name=f"list_{prefix.strip('/').replace('/', '_')}")
@@ -616,4 +649,5 @@ def create_router(quizzes: QuizService) -> APIRouter:
         router.add_api_route(prefix + "/{quiz_id}/submit", submit, methods=["POST"], name=f"submit_{prefix.strip('/').replace('/', '_')}")
         router.add_api_route(prefix + "/{quiz_id}/result", result, methods=["GET"], name=f"result_{prefix.strip('/').replace('/', '_')}")
         router.add_api_route(prefix + "/{quiz_id}/review", result, methods=["GET"], name=f"review_{prefix.strip('/').replace('/', '_')}")
+        router.add_api_route(prefix + "/{quiz_id}/redo", redo, methods=["POST"], name=f"redo_{prefix.strip('/').replace('/', '_')}")
     return router
