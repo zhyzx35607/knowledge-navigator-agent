@@ -2,7 +2,7 @@ services:
   navigator:
     build: .
     ports:
-      - "8000:8000"
+      - "${NAVIGATOR_PORT:-8000}:8000"
     volumes:
       - navigator-data:/data
     restart: unless-stopped

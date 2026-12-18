@@ -1,12 +1,9 @@
 name: Tests
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+on: [push, pull_request]
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -16,9 +13,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
       - run: python -m pip install -r requirements-dev.lock
       - run: python -m pip install --no-deps -e .
       - run: python -m pytest -q
+        env:
+          PYTEST_ADDOPTS: -n 2 --dist loadfile
       - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: python scripts/smoke_highlight_notebook.py
       - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
@@ -37,12 +38,13 @@ jobs:
 
   compose-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
       - run: docker compose up -d
       - run: |
-          python -c "import time,urllib.request; url='http://127.0.0.1:8000/api/health'; deadline=time.time()+60
+          python -c "import os,time,urllib.request; url='http://127.0.0.1:{}/api/health'.format(os.getenv('NAVIGATOR_PORT','8000')); deadline=time.time()+60
           while time.time()<deadline:
               try:
                   response=urllib.request.urlopen(url,timeout=2)

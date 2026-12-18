@@ -486,10 +486,11 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。Ubuntu + Python 3.12 还会运行高亮笔记冒烟：
+CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。CI 为 pytest 设置 `PYTEST_ADDOPTS="-n 2 --dist loadfile"`，以两个进程按文件分配完整测试集，不删减或跳过既有用例；每个作业限时六分钟。Ubuntu + Python 3.12 还会运行高亮笔记与主题知识包真实 HTTP 冒烟：
 
 ```bash
 python scripts/smoke_highlight_notebook.py
+python scripts/smoke_topic_knowledge_pack.py
 ```
 
 要用示例资料回放跨资料导航和出处定位，可运行：
@@ -499,6 +500,8 @@ python scripts/smoke_current_head_ci_recovery.py
 ```
 
 脚本会在临时 SQLite 数据库中导入真实示例资料，检查跨资料命中、Unicode 原文偏移、来源版本与阅读器链接；不会更改项目数据库。完整 CI 还包含 Docker Compose 构建及健康检查，需要本机已安装 Docker Compose。远程必需检查的结果以 GitHub Actions 中对应提交 SHA 的状态为准。
+
+Compose 默认使用宿主机 8000 端口；端口已占用时，可设置环境变量 `NAVIGATOR_PORT` 后原样执行 Compose 和 CI 健康检查命令，两者使用同一端口。离线评测输出包含时间戳、代码哈希与本机延迟，验证会重新生成这些运行信息；本次主题包变更不需要重写已提交的评测结果。
 
 ## 代码与边界
 
