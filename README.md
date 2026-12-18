@@ -34,25 +34,35 @@
 
 ## 安装与运行
 
-Windows（首次安装需要网络）：
+Windows 首次安装需要网络、Python Launcher（`py`）和 Python 3.12。项目支持 Python 3.11 及以上；下方也提供使用 Python 3.11 的手动安装方式。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+`setup.ps1` 使用 Python 3.12 创建项目内的 `.venv` 并安装依赖；`start.ps1` 不安装依赖，只启动应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
-其他系统：
+如需在 Windows 上使用 Python 3.11，可在 PowerShell 中手动创建同名虚拟环境并安装依赖；随后仍可使用 `start.ps1`：
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -m pip install --no-deps -e .
+powershell -ExecutionPolicy Bypass -File scripts/start.ps1
+```
+
+Linux、macOS 或其他 POSIX shell 用户（Python 3.11 及以上）：
 
 ```bash
-export TMPDIR="${TMPDIR:-/tmp}"
-python -m venv "$TMPDIR/venv"
-source "$TMPDIR/venv/bin/activate"
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
+
+默认安装支持 TXT、Markdown、HTML、JSON 和 CSV；如需 PDF 导入，在虚拟环境中额外运行 `python -m pip install '.[pdf]'`。Windows 的启动脚本会读取 `.env` 中的白名单配置项；在其他平台手动启动时，请自行将配置设为进程环境变量。
 
 ## 三分钟实际操作
 
@@ -454,6 +464,8 @@ python scripts/smoke_current_head_ci_recovery.py
 
 脚本会在临时 SQLite 数据库中导入真实示例资料，检查跨资料命中、Unicode 原文偏移、来源版本与阅读器链接；不会更改项目数据库。完整 CI 还包含 Docker Compose 构建及健康检查，需要本机已安装 Docker Compose。远程必需检查的结果以 GitHub Actions 中对应提交 SHA 的状态为准。
 
+也可运行 `python scripts/smoke_platform_navigation_recovery.py`，在隔离临时目录创建并导入中文标题资料，经真实应用 HTTP 入口执行跨资料导航，核对命中版本中的 Unicode 原文偏移及来源阅读器深链接。此回放核对应用响应和实际版本正文，不模拟浏览器中的 JavaScript 阅读器交互。
+
 ## 代码与边界
 
 - `store.py`：事务、兼容迁移、集合、历史与向量缓存。
@@ -464,7 +476,7 @@ python scripts/smoke_current_head_ci_recovery.py
 - `static/`：文件选择/拖放、集合、续问、研究记录、阅读路径、闪卡复习与导出。
 - `quote_board.py`：引文板持久化、来源上下文、标签/顺序、重复检测和 Markdown 学习包导出。
 
-当前为单人本地应用，无多用户鉴权、PDF/Word 解析、向量数据库服务或生产规模性能验收。引用校验保证来源和版本，不自动证明回答语义正确。没有运行真实外部模型效果评测。
+当前为单人本地应用，无多用户鉴权、Word 解析、向量数据库服务或生产规模性能验收。PDF 导入需安装可选依赖。引用校验保证来源和版本，不自动证明回答语义正确。没有运行真实外部模型效果评测。
 
 来源、适配边界和许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；新增代码 MIT，`navigator/protocol.py` 保留 Mulan PSL v2。项目未携带原平台数据、认证、私有依赖或 Git 历史。
 
