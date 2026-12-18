@@ -486,7 +486,7 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。CI 为 pytest 设置 `PYTEST_ADDOPTS="-n auto --maxprocesses=4 --dist worksteal --durations=10"`，按可用 CPU 启动最多四个进程并动态均衡完整测试集，避免大文件独占一个进程拖慢 Windows 作业；不删减或跳过既有用例，并输出最慢十项的耗时。每个作业限时六分钟，保留全部 `push`、`pull_request` 触发范围。Ubuntu + Python 3.12 还会运行高亮笔记与主题知识包真实 HTTP 冒烟：
+CI 在 Ubuntu 与 Windows、Python 3.11 与 3.12 的完整矩阵中运行全部 pytest 用例和测试数量下限检查。pytest 设置 `PYTEST_ADDOPTS="-n auto --maxprocesses=4 --dist worksteal --durations=10"`，按可用 CPU 启动最多四个进程并动态均衡完整测试集，避免大文件独占一个进程拖慢 Windows 作业；不删减或跳过既有用例，并输出最慢十项的耗时。为避免同一套静态检查与离线评测在四个矩阵组合中重复占用时间，Node.js 22 检查、Python 3.12 的冒烟与 golden 离线评测分别在独立并行作业中运行。每个作业限时六分钟，保留全部 `push`、`pull_request` 触发范围。Python 冒烟检查会验证高亮笔记与主题知识包真实 HTTP 流程：
 
 ```bash
 python scripts/smoke_highlight_notebook.py

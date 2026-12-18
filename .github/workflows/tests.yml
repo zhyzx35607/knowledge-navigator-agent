@@ -20,11 +20,29 @@ jobs:
       - run: python -m pytest -q
         env:
           PYTEST_ADDOPTS: -n auto --maxprocesses=4 --dist worksteal --durations=10
-      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
-        run: python scripts/smoke_highlight_notebook.py
-      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
-        run: python scripts/smoke_topic_knowledge_pack.py
       - run: python scripts/check_test_floor.py --minimum 150
+
+  python-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+      - run: python -m pip install -r requirements-dev.lock
+      - run: python -m pip install --no-deps -e .
+      - run: python scripts/smoke_highlight_notebook.py
+      - run: python scripts/smoke_topic_knowledge_pack.py
+      - run: python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
+
+  ui-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -34,7 +52,6 @@ jobs:
       - run: node --check navigator/static/source-glossary.js
       - run: node --test tests/ui_races.cjs
       - run: node scripts/check_ui_test_floor.cjs 20
-      - run: python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 
   compose-smoke:
     runs-on: ubuntu-latest
