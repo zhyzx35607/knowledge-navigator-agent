@@ -632,6 +632,8 @@ def create_router(quizzes: QuizService) -> APIRouter:
         value = quizzes.result(quiz_id)
         if value is None:
             raise HTTPException(status_code=404, detail="测验不存在")
+        if value["status"] != "completed":
+            raise HTTPException(status_code=409, detail="测验尚未提交")
         return value
 
     def redo(quiz_id: str):

@@ -144,6 +144,16 @@ def test_source_quiz_chapters_generate_offsets_and_question_count_bounds(tmp_pat
             )
             assert response.status_code == 422, response.text
 
+        assert len(model.messages) == 2
+        for count, messages in zip((3, 5), model.messages):
+            assert messages[0]["role"] == "system"
+            assert json.loads(messages[1]["content"]) == {
+                "来源标题": document["title"],
+                "章节标题": chapter["title"],
+                "题目数量": count,
+                "章节原文": BODY[chapter["start"]:chapter["end"]],
+            }
+
 
 def test_source_quiz_rejects_stale_source_and_hallucinated_quote(tmp_path):
     model = SourceQuizModel()
@@ -280,7 +290,24 @@ def test_source_quiz_preview_can_be_saved_answered_persisted_and_redone(tmp_path
 
         review = client.get(f"/api/reading-quizzes/{quiz['id']}/review")
         assert review.status_code == 200, review.text
-        assert review.json()["score_percent"] == 67
+        review_result = review.json()
+        assert review_result["score_percent"] == 67
+        incorrect = review_result["incorrect"]
+        assert len(incorrect) == 1
+        wrong_question = quiz["questions"][1]
+        wrong_review = incorrect[0]
+        assert wrong_review["id"] == wrong_question["id"]
+        assert wrong_review["explanation"] == generated["questions"][1]["explanation"]
+        assert wrong_review["source"] == wrong_question["source"]
+        wrong_source = wrong_review["source"]
+        assert BODY[wrong_source["start"]:wrong_source["end"]] == wrong_source["quote"]
+        wrong_source_query = parse_qs(urlsplit(wrong_source["reader_url"]).query)
+        assert wrong_source_query["paragraph_id"] == [wrong_source["paragraph_id"]]
+        assert wrong_source_query["start"] == [str(wrong_source["start"])]
+        assert wrong_source_query["end"] == [str(wrong_source["end"])]
+        assert wrong_source_query["version"] == [str(wrong_source["version"])]
+        assert wrong_source_query["source_digest"] == [wrong_source["digest"]]
+        assert client.get(wrong_source["reader_url"]).status_code == 200
 
         quiz_id = quiz["id"]
         original_question_ids = [question["id"] for question in quiz["questions"]]
