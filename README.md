@@ -486,7 +486,7 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。CI 为 pytest 设置 `PYTEST_ADDOPTS="-n 2 --dist loadfile"`，以两个进程按文件分配完整测试集，不删减或跳过既有用例；每个作业限时六分钟。Ubuntu + Python 3.12 还会运行高亮笔记与主题知识包真实 HTTP 冒烟：
+CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。CI 为 pytest 设置 `PYTEST_ADDOPTS="-n auto --maxprocesses=4 --dist worksteal --durations=10"`，按可用 CPU 启动最多四个进程并动态均衡完整测试集，避免大文件独占一个进程拖慢 Windows 作业；不删减或跳过既有用例，并输出最慢十项的耗时。每个作业限时六分钟，保留全部 `push`、`pull_request` 触发范围。Ubuntu + Python 3.12 还会运行高亮笔记与主题知识包真实 HTTP 冒烟：
 
 ```bash
 python scripts/smoke_highlight_notebook.py
