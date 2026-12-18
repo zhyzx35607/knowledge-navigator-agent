@@ -20,6 +20,7 @@
 - 勾选已导入资料即可下载离线阅读包，包内目录支持标题搜索、章节跳转和资料切换，并保留来源链接、导入时间及已保存的本地资源。
 - 将主题笔记、读书笔记、阅读路径、引文板和其他摘录保存在本机，随时回看原文并导出带出处的 Markdown。
 - 保存带版本核验引用的研究记录，并在最多四层的研究树中追问和导出报告。可配置真实向量嵌入与模型服务；未配置时不生成模拟向量。
+- 将真实检索结果命名保存为主题知识包，之后按名字重看问题、回答和来源引文，或导出 Markdown；重看和导出不重新检索，也不调用模型。
 
 技术栈：Python 3.11+、FastAPI、SQLite、原生 HTML/CSS/JavaScript。新增代码 MIT，来源协议适配文件保留 Mulan PSL v2。
 
@@ -265,6 +266,51 @@ KNOWLEDGE_DB=./data/knowledge-trails-demo.sqlite3 python3 -m uvicorn navigator.m
 - 读取和导出历史时，在当前数据库快照中比对版本、哈希与原文。历史回答不会自动更新；任何旧引用都逐项标记过期。文档删除不删除研究记录。
 
 主要接口：`/api/documents/import`、`/api/collections`、`/api/search`、`/api/research`、`/api/research/{id}/export?format=md|json`、`/api/trails`、`/api/trails/{id}/export.md`、`/api/flashcards`、`/api/flashcards/from-trail/{trail_id}`、`/api/flashcards/due`、`/api/flashcards/export.md|.csv`、`/api/quote-boards`、`/api/quote-boards/{id}/quotes`、`/api/quote-boards/{id}/export.md`、`/api/highlight-notebooks`、`/api/highlight-notebooks/{id}/excerpts`、`/api/highlight-notebooks/{id}/export.md`、`/api/source-mindmaps`、`/api/source-mindmaps/{id}/export.svg|export.md`。启动后的 `/docs` 可查看其余 API；批量导入的 JSON 结构是 `files: [{filename, content_base64}]`，可附 `collection_id`、`entry_ids`。
+
+## 保存与重看主题知识包
+
+1. 导入资料后，选择“本地检索”和“关键词 BM25”进行真实检索；本地检索不依赖模型服务。
+2. 等待结果和原文引文返回，填写主题包名字，再点“保存为主题包”。保存的是这一次服务器检索产生的研究记录，不接受客户端伪造的回答或引文。同名主题包会拒绝保存，不覆盖旧包。
+3. 从顶部“主题包”按名字查找并打开，重看原问题、回答和每条命中来源的标题、版本、引文、原文定位及 SHA256 哈希；也可导出 Markdown。重看和导出只读取保存的快照并核验来源状态，不重新检索或调用模型。
+
+主题包只保存命中来源的引文快照，不是全文离线包。删除原研究记录或来源资料后，主题包中的原问题、回答和引文仍可查看；来源更新或删除会标注状态，不会悄悄替换原引文。引用快照不代表来源当前仍然有效，也不保证回答语义正确；已删除资料的全文不能靠主题包恢复。需要保存完整资料离线阅读时，请使用“离线阅读包”；需要手动收集摘录、批注和调整顺序时，请使用“主题笔记”。
+
+主题包接口：
+
+- `POST /api/topic-packs`：提交 `{"name":"主题名称","research_id":"真实检索返回的研究标识"}`，从现有研究记录创建主题包；同名返回 `409`。
+- `GET /api/topic-packs?name=精确名称`：按完整名称精确查找，返回数组；没有匹配时为 `[]`。不传 `name` 则列出全部主题包。
+- `GET /api/topic-packs/{id}`：读取主题包及当前来源核验状态。
+- `GET /api/topic-packs/{id}/export.md`：导出保留原问题、回答、引文和来源信息的 Markdown。
+
+先按“安装与运行”启动应用，再在另一个 Bash 终端执行下面的 `curl` / Python 示例。它会在当前资料库新增一份演示资料和一个独立命名的主题包，从 `/api/search` 的真实返回值提取 `research_id`，不使用虚构标识；Python 仅用于读取 JSON 和生成名字，不调用模型。
+
+```bash
+base_url="${BASE_URL:-http://127.0.0.1:8792}"
+document_id="$(curl -fsS "$base_url/api/documents" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"主题包演示资料","body":"主题包保存检索时的问题、回答和原文引文。重看主题包无需重新检索，导出的 Markdown 保留来源标题、版本和位置。"}' \
+  | python -c 'import json, sys; print(json.load(sys.stdin)["id"])')"
+research_id="$(curl -fsS "$base_url/api/search" \
+  -H 'Content-Type: application/json' \
+  -d "{\"query\":\"主题包\",\"document_ids\":[\"$document_id\"],\"mode\":\"local\",\"retrieval_method\":\"bm25\"}" \
+  | python -c 'import json, sys; result = json.load(sys.stdin); assert result["status"] == "matched" and result["citations"]; print(result["research_id"])')"
+pack_name="主题包示例-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+pack_id="$(curl -fsS "$base_url/api/topic-packs" \
+  -H 'Content-Type: application/json' \
+  -d "{\"name\":\"$pack_name\",\"research_id\":\"$research_id\"}" \
+  | python -c 'import json, sys; print(json.load(sys.stdin)["id"])')"
+curl -fsS --get "$base_url/api/topic-packs" --data-urlencode "name=$pack_name"
+curl -fsS "$base_url/api/topic-packs/$pack_id"
+export_path="${TMPDIR:-/tmp}/topic-pack-$pack_id.md"
+curl -fsS "$base_url/api/topic-packs/$pack_id/export.md" -o "$export_path"
+printf '\n已导出：%s\n' "$export_path"
+```
+
+可运行下面的主题包冒烟脚本复现保存、重启后读取和 Markdown 导出。脚本在 `TMPDIR` 下创建临时资料与隔离数据库，通过 HTTP 访问真实应用；不改动日常资料库，也不依赖模型服务：
+
+```bash
+python scripts/smoke_topic_knowledge_pack.py
+```
 
 ## 阅读时整理主题笔记
 

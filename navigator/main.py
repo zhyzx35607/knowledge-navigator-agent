@@ -62,7 +62,7 @@ from knowledge_navigator_agent.parallel_reading import (
 )
 
 from .agent import AgentFailure, run_agent
-from .exporting import tree_export
+from .exporting import topic_pack_markdown, tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig, ModelFailure
@@ -230,6 +230,12 @@ class BilingualCorrectionInput(BaseModel):
 class QuoteBoardInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=120)
+
+
+class TopicPackInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=120)
+    research_id: str = Field(min_length=1, max_length=64)
 
 
 class QuoteSaveInput(BaseModel):
@@ -952,6 +958,34 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     @app.get("/api/research")
     def research_records():
         return store.research_records()
+
+    @app.post("/api/topic-packs", status_code=201)
+    def create_topic_pack(value: TopicPackInput):
+        try:
+            return store.create_topic_pack(value.name, value.research_id)
+        except FileExistsError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/api/topic-packs")
+    def topic_packs(name: str | None = Query(default=None, min_length=1, max_length=120)):
+        return store.topic_packs(name=name)
+
+    @app.get("/api/topic-packs/{pack_id}")
+    def topic_pack(pack_id: str):
+        result = store.topic_pack(pack_id)
+        if result is None:
+            raise HTTPException(404, "主题包不存在")
+        return result
+
+    @app.get("/api/topic-packs/{pack_id}/export.md")
+    def export_topic_pack(pack_id: str):
+        content = topic_pack_markdown(topic_pack(pack_id))
+        return Response(content, media_type="text/markdown",
+                        headers={"Content-Disposition": f'attachment; filename="topic-pack-{pack_id}.md"'})
 
     @app.get("/api/research/{record_id}")
     def research(record_id: str):

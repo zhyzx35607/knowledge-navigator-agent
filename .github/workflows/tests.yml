@@ -1,5 +1,9 @@
 name: Tests
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 jobs:
   test:
     runs-on: ${{ matrix.os }}
@@ -17,6 +21,8 @@ jobs:
       - run: python -m pytest -q
       - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: python scripts/smoke_highlight_notebook.py
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: python scripts/smoke_topic_knowledge_pack.py
       - run: python scripts/check_test_floor.py --minimum 150
       - uses: actions/setup-node@v4
         with:

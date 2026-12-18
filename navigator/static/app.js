@@ -7,6 +7,8 @@ let activeRecord = null, resolveConfirmation = null, continuationParentId = null
 let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
 let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
+let activeScreen = 'search', topicPacks = [], activeTopicPackId = null;
+let topicPackListRevision = 0, topicPackDetailRevision = 0, topicPackSaveRevision = 0;
 let flashcards = [], dueFlashcards = [], flashcardStats = null, flashcardSets = [], editingFlashcardId = null, flashcardRevision = 0;
 let flashcardSetCreateTarget = '#review-card-set';
 let reviewQueue = [], reviewPosition = 0, reviewRevealed = false;
@@ -1726,8 +1728,155 @@ $('#quote-board-form').onsubmit = async event => {
   finally { submit.disabled = false; }
 };
 
+function canSaveTopicPack(record) {
+  return Boolean(record?.research_id && record.status !== 'failed' && record.citations?.length);
+}
+
+function renderTopicPackList() {
+  const list = $('#topic-pack-list');
+  list.replaceChildren();
+  if (!topicPacks.length) {
+    list.append(node('p', '还没有主题包。完成一次带引用的检索后，可在结果中保存。', 'muted compact'));
+    return;
+  }
+  for (const pack of topicPacks) {
+    const button = node('button', '', `quote-board-list-item${pack.id === activeTopicPackId ? ' active' : ''}`);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(pack.id === activeTopicPackId));
+    button.append(node('strong', pack.name), node('small', `${pack.citation_count} 条引用 · ${new Date(pack.created_at).toLocaleString()}`));
+    button.onclick = () => openTopicPack(pack.id);
+    list.append(button);
+  }
+}
+
+function renderTopicPack(pack) {
+  const detail = $('#topic-pack-detail'), citations = pack.citations || [];
+  const heading = node('div', '', 'quote-board-detail-heading');
+  const actions = node('div', '', 'quote-board-actions');
+  const exportLink = node('a', '导出 Markdown', 'entry-button');
+  exportLink.href = `/api/topic-packs/${encodeURIComponent(pack.id)}/export.md`;
+  exportLink.download = '';
+  actions.append(exportLink);
+  heading.append(node('h2', pack.name), actions);
+  const staleCount = pack.stale_citation_count || citations.filter(item => item.stale).length;
+  const stale = pack.evidence_status === 'stale' || staleCount > 0;
+  const freshness = node('p', stale
+    ? `${staleCount ? `${staleCount} 条` : '部分'}引用已过期。回答与引用保留保存时的快照，请重新检索并核对来源。`
+    : '回答与引用保留保存时的快照，引用与当前文档一致。', stale ? 'freshness stale-note' : 'freshness');
+  freshness.setAttribute('role', 'status');
+  detail.replaceChildren(heading,
+    node('p', `保存于 ${new Date(pack.created_at).toLocaleString()}${pack.checked_at ? ` · 最近核对 ${new Date(pack.checked_at).toLocaleString()}` : ''}`, 'muted compact'),
+    freshness, node('h3', '研究问题'), node('p', pack.query, 'trail-notes'),
+    node('h3', '回答'), node('p', pack.answer || '本次研究未生成回答。', 'trail-notes'),
+    node('h3', `全部引用（${citations.length}）`));
+  citations.forEach((citation, index) => {
+    const card = renderCitation(citation, index);
+    if (citation.document_id) {
+      const source = node('a', `查看来源原文 · ${citation.title} · v${citation.version}`, 'entry-button');
+      source.href = evidenceReaderLink(citation);
+      source.onclick = event => {
+        if (event && (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+        event?.preventDefault();
+        return openSourcePassage(citation.document_id, citation);
+      };
+      const links = node('div', '', 'record-actions');
+      links.append(source); card.append(links);
+    }
+    detail.append(card);
+  });
+  detail.hidden = false;
+}
+
+async function openTopicPack(id) {
+  if (activeScreen !== 'topic-packs') return;
+  const revision = ++topicPackDetailRevision;
+  activeTopicPackId = id;
+  renderTopicPackList();
+  $('#topic-pack-error').hidden = true;
+  $('#topic-pack-detail').hidden = true;
+  $('#topic-pack-status').textContent = '正在读取主题包…';
+  try {
+    const pack = await api(`/api/topic-packs/${encodeURIComponent(id)}`);
+    if (revision !== topicPackDetailRevision || activeScreen !== 'topic-packs') return;
+    renderTopicPack(pack);
+    $('#topic-pack-status').textContent = `已打开“${pack.name}” · ${pack.citations.length} 条引用`;
+  } catch (error) {
+    if (revision === topicPackDetailRevision && activeScreen === 'topic-packs') {
+      $('#topic-pack-status').textContent = '';
+      showError(error, '#topic-pack-error');
+    }
+  }
+}
+
+async function loadTopicPacks(openSelection = true) {
+  const revision = ++topicPackListRevision, detailRevision = topicPackDetailRevision;
+  $('#topic-pack-error').hidden = true;
+  $('#topic-pack-status').textContent = '正在读取主题包列表…';
+  try {
+    const packs = await api('/api/topic-packs');
+    if (revision !== topicPackListRevision || activeScreen !== 'topic-packs') return;
+    topicPacks = packs;
+    if (!packs.some(pack => pack.id === activeTopicPackId)) activeTopicPackId = packs[0]?.id || null;
+    renderTopicPackList();
+    if (detailRevision !== topicPackDetailRevision) return;
+    if (openSelection && activeTopicPackId) await openTopicPack(activeTopicPackId);
+    else {
+      $('#topic-pack-status').textContent = `${packs.length} 个主题包`;
+      if (!packs.length) $('#topic-pack-detail').hidden = true;
+    }
+  } catch (error) {
+    if (revision === topicPackListRevision && activeScreen === 'topic-packs') {
+      $('#topic-pack-status').textContent = '';
+      showError(error, '#topic-pack-error');
+    }
+  }
+}
+
+async function saveTopicPack(event) {
+  event?.preventDefault();
+  $('#topic-pack-save-error').hidden = true;
+  if (!canSaveTopicPack(activeRecord)) {
+    showError(new Error('请先完成一次带有引用证据的检索，再保存为主题包。'), '#topic-pack-save-error');
+    return;
+  }
+  const name = $('#topic-pack-name').value.trim();
+  if (!name || name.length > 120) {
+    showError(new Error('请输入 1–120 个字符的主题包名称。'), '#topic-pack-save-error');
+    $('#topic-pack-name').focus();
+    return;
+  }
+  if ($('#save-topic-pack').disabled) return;
+  const researchId = activeRecord.research_id, revision = ++topicPackSaveRevision;
+  $('#save-topic-pack').disabled = true;
+  $('#topic-pack-save-status').hidden = false;
+  $('#topic-pack-save-status').textContent = '正在保存主题包…';
+  try {
+    const pack = await api('/api/topic-packs', { method: 'POST', body: JSON.stringify({ name, research_id: researchId }) });
+    if (revision === topicPackSaveRevision && activeRecord?.research_id === researchId) {
+      $('#topic-pack-save-status').textContent = `已保存为“${pack.name}”，可在“主题包”中重新打开。`;
+      if (activeScreen === 'search') activeTopicPackId = pack.id;
+    }
+    if (activeScreen === 'topic-packs') await loadTopicPacks(false);
+  } catch (error) {
+    if (revision === topicPackSaveRevision && activeRecord?.research_id === researchId) {
+      $('#topic-pack-save-status').hidden = true;
+      showError(error, '#topic-pack-save-error');
+    }
+  } finally {
+    if (revision === topicPackSaveRevision) $('#save-topic-pack').disabled = !canSaveTopicPack(activeRecord);
+  }
+}
+
+$('#topic-pack-form').onsubmit = saveTopicPack;
+
 function renderResult(result, historical = false) {
   activeRecord = result;
+  ++topicPackSaveRevision;
+  $('#topic-pack-form').hidden = !canSaveTopicPack(result);
+  $('#topic-pack-name').value = '';
+  $('#save-topic-pack').disabled = !canSaveTopicPack(result);
+  $('#topic-pack-save-status').hidden = true;
+  $('#topic-pack-save-error').hidden = true;
   $('#result-title').textContent = historical ? '研究记录' : '检索结果';
   $('#answer').textContent = result.answer || result.message || '本次未生成回答。';
   $('#result-mode').textContent = result.status === 'failed' ? '检索失败 · 已保存动作摘要' : result.model_called ? `智能体 · ${result.model_calls} 步` : '本地检索 · 未调用模型';
@@ -1782,12 +1931,14 @@ async function loadHistory() {
   if (revision === historyRevision) renderHistory(records);
 }
 async function openRecord(id) {
+  setScreen('search');
   const revision = ++viewRevision; $('#error').hidden = true;
   try { const record = await api(`/api/research/${encodeURIComponent(id)}`); if (revision === viewRevision) renderResult(record, true); }
   catch (error) { if (revision === viewRevision) showError(error); }
 }
 async function search(event, originalScope = null) {
   event?.preventDefault();
+  setScreen('search');
   const requestRevision = ++searchRevision;
   const revision = ++viewRevision; activeRecord = null; $('#error').hidden = true; $('#result').hidden = true; $('#welcome').hidden = true; $('#workspace').hidden = true;
   renderEvidence();
@@ -1938,13 +2089,18 @@ $('#download-offline-pack').onclick = async () => {
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 
 function setScreen(name) {
+  if (activeScreen !== name) {
+    activeScreen = name;
+    ++viewRevision; ++topicPackListRevision; ++topicPackDetailRevision;
+  }
   const queue = name === 'reading-queue', reading = name === 'trails', cards = name === 'flashcards';
+  const packs = name === 'topic-packs';
   const favorites = name === 'source-favorites';
   const comparisons = name === 'source-comparisons';
   const boards = name === 'quote-boards', evidence = name === 'evidence-collections', notes = name === 'reading-notes';
   const summaries = name === 'reading-summaries', glossary = name === 'reading-glossary';
-  const secondary = queue || favorites || comparisons || reading || cards || boards || evidence || notes || summaries || glossary;
-  const searchElements = ['.intro', '.search-card', '.suggestions', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
+  const secondary = packs || queue || favorites || comparisons || reading || cards || boards || evidence || notes || summaries || glossary;
+  const searchElements = ['.intro', '.search-card', '.suggestions', '#reading-history-section', '#error', '#result', '#workspace', '#welcome', '.history-section', '.main-footer'];
   if (secondary && !searchScreenState) {
     searchScreenState = new Map(searchElements.map(selector => [selector, $(selector).hidden]));
   }
@@ -1954,6 +2110,7 @@ function setScreen(name) {
     for (const [selector, hidden] of searchScreenState) $(selector).hidden = hidden;
     searchScreenState = null;
   }
+  $('#topic-packs-screen').hidden = !packs;
   $('#reading-queue-screen').hidden = !queue;
   $('#source-favorites-screen').hidden = !favorites;
   $('#source-comparisons-screen').hidden = !comparisons;
@@ -1966,6 +2123,7 @@ function setScreen(name) {
   $('#reading-summaries-panel').hidden = !summaries;
   $('#evidence-pane').hidden = secondary;
   if (secondary) $('#search-nav').classList.remove('active'); else $('#search-nav').classList.add('active');
+  if (packs) $('#topic-packs-nav').classList.add('active'); else $('#topic-packs-nav').classList.remove('active');
   if (queue) $('#reading-queue-nav').classList.add('active'); else $('#reading-queue-nav').classList.remove('active');
   if (favorites) $('#source-favorites-nav').classList.add('active'); else $('#source-favorites-nav').classList.remove('active');
   if (comparisons) $('#source-comparisons-nav').classList.add('active'); else $('#source-comparisons-nav').classList.remove('active');
@@ -2998,6 +3156,8 @@ $('#review-unmastered').onclick = async () => {
 };
 
 $('#search-nav').onclick = () => setScreen('search');
+$('#topic-packs-nav').onclick = () => { setScreen('topic-packs'); return loadTopicPacks(); };
+$('#topic-packs-refresh').onclick = () => loadTopicPacks();
 $('#source-comparisons-nav').onclick = async () => {
   setScreen('source-comparisons');
   $('#source-comparison-error').hidden = true;

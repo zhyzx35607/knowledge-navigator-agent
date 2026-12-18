@@ -2,6 +2,7 @@
 import json
 import re
 from html import escape
+from urllib.parse import urlencode
 
 
 def block(text):
@@ -30,6 +31,72 @@ def research_markdown(record):
             item = pair[side]
             lines += [block(f"{item['title']} v{item['version']} · {item['start']}–{item['end']}\n{item['quote']}")]
     lines += ["", "## 保存时的动作摘要", "", block(json.dumps(record.get("trace", []), ensure_ascii=False, indent=2)), ""]
+    return "\n".join(lines)
+
+
+def topic_pack_markdown(pack):
+    freshness_labels = {
+        "current": "保存的引用与当前文档一致",
+        "relocated": "原文仍存在，但在当前版本中的位置已变化",
+        "changed": "警告：保存的引用已过期，当前内容已变化",
+        "missing": "警告：保存的引用已过期，当前版本中未找到原文",
+        "deleted": "警告：保存引用所对应的文档已删除",
+    }
+    metadata_keys = (
+        "id", "created_at", "research_id", "recorded_at", "mode", "status",
+        "evidence_status", "checked_at", "stale_citation_count",
+    )
+    lines = [
+        "# 主题知识包", "", "## 名称", "", block(pack["name"]), "",
+        "## 保存信息", "", block(json.dumps(
+            {key: pack.get(key) for key in metadata_keys}, ensure_ascii=False, indent=2)), "",
+        "这是保存的研究结果快照。引用复核只比较来源版本和原文，不验证回答语义；导出不会重新检索或调用模型。",
+        "", "## 当前引用状态", "", block(json.dumps({
+            "evidence_status": pack.get("evidence_status"),
+            "checked_at": pack.get("checked_at"),
+            "stale_citation_count": pack.get("stale_citation_count"),
+        }, ensure_ascii=False, indent=2)),
+    ]
+    if pack.get("stale_citation_count", 0):
+        lines += ["", "警告：一个或多个保存的引用已过期，请查看各来源的复核状态。"]
+    lines += ["", "## 问题", "", block(pack["query"]), "",
+              "## 回答", "", block(pack.get("answer", pack.get("message", "本次未生成回答。")))]
+
+    for index, citation in enumerate(pack.get("citations", []), 1):
+        freshness = citation.get("freshness", "unknown")
+        label = freshness_labels.get(freshness, "引用状态未知")
+        if citation.get("stale_reason"):
+            label = "警告：" + str(citation["stale_reason"])
+        metadata = {key: value for key, value in citation.items()
+                    if key not in {"quote", "parent_quote", "current_quote"}}
+        original_url = "/?" + urlencode({
+            "document_id": citation.get("document_id", ""),
+            "version": citation.get("version", ""),
+            "start": citation.get("start", ""),
+            "end": citation.get("end", ""),
+            "citation_id": citation.get("citation_id", ""),
+        })
+        lines += [
+            "", f"## 来源 {index}", "", "复核状态：", "", block(label), "",
+            "保存的来源信息、版本、位置与 SHA256：", "",
+            block(json.dumps(metadata, ensure_ascii=False, indent=2)), "",
+            "保存时的原文引句：", "", block(citation.get("quote", "")), "",
+            f"[打开保存版本来源]({original_url})",
+        ]
+        if citation.get("parent_quote") is not None:
+            lines += ["", "保存时的上下文：", "", block(citation["parent_quote"])]
+        if citation.get("current_quote"):
+            lines += ["", "复核时当前版本匹配到的原文：", "", block(citation["current_quote"])]
+        if freshness == "relocated" and citation.get("current_version") is not None:
+            current_url = "/?" + urlencode({
+                "document_id": citation.get("document_id", ""),
+                "version": citation["current_version"],
+                "start": citation.get("current_start", ""),
+                "end": citation.get("current_end", ""),
+                "citation_id": citation.get("citation_id", ""),
+            })
+            lines += ["", f"[打开当前版本位置]({current_url})"]
+    lines.append("")
     return "\n".join(lines)
 
 

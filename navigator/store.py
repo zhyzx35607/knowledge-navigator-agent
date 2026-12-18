@@ -71,6 +71,9 @@ class Store:
                 CREATE TABLE IF NOT EXISTS research_records (
                     id TEXT PRIMARY KEY, created_at TEXT NOT NULL, query TEXT NOT NULL,
                     mode TEXT NOT NULL, status TEXT NOT NULL, snapshot TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS topic_packs (
+                    id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL, snapshot TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS embedding_vectors (
                     cache_key TEXT PRIMARY KEY,
                     chunk_id TEXT NOT NULL REFERENCES chunks(id) ON DELETE CASCADE,
@@ -437,17 +440,21 @@ class Store:
             if not row:
                 return None
             result = {**json.loads(row["snapshot"]), "research_id": row["id"], "recorded_at": row["created_at"]}
-            stale_count = 0
-            for citation in result.get("citations", []):
-                current = conn.execute("SELECT version,digest,body FROM documents WHERE id=?",
-                                       (citation["document_id"],)).fetchone()
-                citation.update(verify_citation(citation, current))
-                stale_count += int(citation["stale"])
-            result["stale_citation_count"] = stale_count
-            result["evidence_status"] = ("stale" if stale_count else "current"
-                                         if result.get("citations") else "none")
-            result["checked_at"] = datetime.now(timezone.utc).isoformat()
-            return result
+            return self._verify_snapshot(conn, result)
+
+    @staticmethod
+    def _verify_snapshot(conn, result):
+        stale_count = 0
+        for citation in result.get("citations", []):
+            current = conn.execute("SELECT version,digest,body FROM documents WHERE id=?",
+                                   (citation["document_id"],)).fetchone()
+            citation.update(verify_citation(citation, current))
+            stale_count += int(citation["stale"])
+        result["stale_citation_count"] = stale_count
+        result["evidence_status"] = ("stale" if stale_count else "current"
+                                     if result.get("citations") else "none")
+        result["checked_at"] = datetime.now(timezone.utc).isoformat()
+        return result
 
     def research_depth(self, record_id):
         parents = {row["id"]: row["parent_research_id"] for row in self.research_records()}
@@ -485,6 +492,49 @@ class Store:
                     WHERE json_extract(snapshot,'$.parent_research_id')=?""", (record_id,)).fetchone():
                 raise ValueError("请先删除该节点的分支")
             return conn.execute("DELETE FROM research_records WHERE id=?", (record_id,)).rowcount > 0
+
+    def create_topic_pack(self, name, research_id):
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
+            raise ValueError("主题包名称不能为空且不能超过120个字符")
+        if not isinstance(research_id, str) or not research_id.strip():
+            raise ValueError("研究记录标识不能为空")
+        name = name.strip()
+        pack_id, created_at = uuid.uuid4().hex, datetime.now(timezone.utc).isoformat()
+        with self.connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM research_records WHERE id=?", (research_id,)).fetchone()
+            if not row:
+                raise LookupError("研究记录不存在")
+            snapshot = {**json.loads(row["snapshot"]), "research_id": row["id"], "recorded_at": row["created_at"]}
+            if not snapshot.get("citations"):
+                raise ValueError("研究记录没有可保存的引用证据")
+            try:
+                conn.execute("INSERT INTO topic_packs VALUES (?,?,?,?)", (
+                    pack_id, name, created_at, json.dumps(snapshot, ensure_ascii=False)))
+            except sqlite3.IntegrityError as exc:
+                raise FileExistsError("已存在同名主题包，请使用其他名称") from exc
+            result = {**snapshot, "id": pack_id, "name": name, "created_at": created_at}
+            return self._verify_snapshot(conn, result)
+
+    def topic_packs(self, name=None):
+        with self.connection() as conn:
+            query = """SELECT id,name,created_at,json_extract(snapshot,'$.query') AS query,
+                json_array_length(snapshot,'$.citations') AS citation_count,
+                json_extract(snapshot,'$.research_id') AS research_id FROM topic_packs"""
+            if name is not None:
+                query += " WHERE name=?"
+            query += " ORDER BY created_at DESC,id DESC"
+            return [dict(row) for row in conn.execute(query, (name,) if name is not None else ())]
+
+    def topic_pack(self, pack_id):
+        with self.connection() as conn:
+            conn.execute("BEGIN")
+            row = conn.execute("SELECT * FROM topic_packs WHERE id=?", (pack_id,)).fetchone()
+            if not row:
+                return None
+            result = {**json.loads(row["snapshot"]), "id": row["id"],
+                      "name": row["name"], "created_at": row["created_at"]}
+            return self._verify_snapshot(conn, result)
 
     def scoped_chunks(self, scope):
         if not scope:
