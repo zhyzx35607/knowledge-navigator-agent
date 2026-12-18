@@ -357,7 +357,7 @@ class QuizService:
             "correct": bool(correct),
             "correct_index": item["correct_index"],
             "explanation": item["explanation"],
-            "source": item["source"],
+            "source": answer["source"],
             "answered_count": answer["answered_count"],
             "total": answer["total"],
         }
