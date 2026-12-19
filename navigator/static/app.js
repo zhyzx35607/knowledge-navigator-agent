@@ -1753,6 +1753,7 @@ function renderResult(result, historical = false) {
   $('#trace').replaceChildren(...(result.trace || []).map(item => node('li', item.detail + (Number.isFinite(item.model_ms) ? ` · 模型 ${item.model_ms} ms` : '') + (Number.isFinite(item.tool_ms) ? ` · 工具 ${item.tool_ms} ms` : '') + (item.retrieval ? ` · 路径 ${item.retrieval.path}` : ''))));
   $('#record-actions').hidden = !result.research_id;
   for (const format of ['md', 'json', 'html']) $(`#export-${format}`).href = `/api/research/${encodeURIComponent(result.research_id)}/export?format=${format}`;
+  $('#export-answer-md').href = `/api/research/${encodeURIComponent(result.research_id)}/answer.md`;
   $('#result').hidden = false; $('#welcome').hidden = true; $('#workspace').hidden = true;
 }
 function renderHistory(records) {

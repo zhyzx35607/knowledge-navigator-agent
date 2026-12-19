@@ -6,6 +6,7 @@ See THIRD_PARTY_NOTICES.md for source revision and adaptation boundaries.
 from __future__ import annotations
 
 from .verification import conflicts
+from .citation_links import citation_source_url
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -43,10 +44,14 @@ def validate_result(proposal: Proposal, evidence: list[dict], scope: list[str],
                     if "start" in item else item["quote"] not in current["body"])):
             raise InvalidResult("引用文档已更新、删除或原文不匹配，请重新检索")
         supported_entries.update(current["entry_ids"])
-        citations.append({key: item[key] for key in
-                          ("citation_id", "document_id", "title", "version", "digest", "quote",
-                           "start", "end", "parent_start", "parent_end", "parent_quote", "channel_ranks")
-                          if key in item})
+        citation = {key: item[key] for key in
+                    ("citation_id", "document_id", "title", "version", "digest", "quote",
+                     "start", "end", "parent_start", "parent_end", "parent_quote", "channel_ranks")
+                    if key in item}
+        source_url = citation_source_url(citation)
+        if source_url:
+            citation["source_url"] = source_url
+        citations.append(citation)
     entries = []
     for entry_id in dict.fromkeys(proposal.entry_ids):
         if entry_id not in allowed or entry_id not in supported_entries:

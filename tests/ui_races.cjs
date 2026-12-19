@@ -73,6 +73,7 @@ test('late history response cannot replace the selected record or its exports', 
   pending.get('/api/research/A')(record('A')); await first;
   assert.equal(element('#answer').textContent, 'Answer B');
   assert.match(element('#export-md').href, /\/B\/export/);
+  assert.match(element('#export-answer-md').href, /\/B\/answer\.md$/);
   assert.equal(vm.runInContext('activeRecord.research_id', context), 'B');
 });
 

@@ -45,7 +45,7 @@
     </section>
     <div class="suggestions"><span>试一试</span><button data-query="每周复盘">每周复盘</button><button data-query="知识卡片">知识卡片</button><button data-query="RAG 检索来源">RAG 检索来源</button></div>
     <p id="error" class="error" role="alert" hidden></p>
-    <section id="result" aria-live="polite" hidden><div class="result-heading"><h2 id="result-title">检索结果</h2><span id="result-mode" class="tag"></span></div><p id="record-meta" class="muted compact"></p><p id="freshness" class="freshness" hidden></p><div id="record-actions" class="record-actions" hidden><a id="export-md" class="entry-button" download>导出 Markdown</a><a id="export-html" class="entry-button" download>打印版 HTML</a><a id="export-json" class="entry-button" download>导出 JSON</a><button id="save-to-trail" class="entry-button" hidden>保存到阅读路径</button><button id="continue-record" class="entry-button">继续这次研究</button><button id="rerun-record" class="entry-button">按原范围重新检索</button><button id="delete-record" class="danger">删除记录</button></div><p id="answer"></p><div id="retrieval-channels" class="retrieval-channels"></div><button id="show-evidence" class="entry-button" aria-controls="evidence-pane" hidden>查看原文证据</button><div id="recommendations"></div><details class="trace"><summary>查看保存的处理过程</summary><ol id="trace"></ol></details></section>
+    <section id="result" aria-live="polite" hidden><div class="result-heading"><h2 id="result-title">检索结果</h2><span id="result-mode" class="tag"></span></div><p id="record-meta" class="muted compact"></p><p id="freshness" class="freshness" hidden></p><div id="record-actions" class="record-actions" hidden><a id="export-md" class="entry-button" download>导出 Markdown</a><a id="export-answer-md" class="entry-button" download>导出当前回答 Markdown</a><a id="export-html" class="entry-button" download>打印版 HTML</a><a id="export-json" class="entry-button" download>导出 JSON</a><button id="save-to-trail" class="entry-button" hidden>保存到阅读路径</button><button id="continue-record" class="entry-button">继续这次研究</button><button id="rerun-record" class="entry-button">按原范围重新检索</button><button id="delete-record" class="danger">删除记录</button></div><p id="answer"></p><div id="retrieval-channels" class="retrieval-channels"></div><button id="show-evidence" class="entry-button" aria-controls="evidence-pane" hidden>查看原文证据</button><div id="recommendations"></div><details class="trace"><summary>查看保存的处理过程</summary><ol id="trace"></ol></details></section>
     <section id="reading-queue-screen" hidden aria-labelledby="reading-queue-title">
       <div class="result-heading"><div><div class="eyebrow">个人阅读队列</div><h1 id="reading-queue-title">阅读队列</h1></div><div class="queue-toolbar"><button id="queue-daily" class="primary" type="button">生成今日清单</button><a id="queue-export" class="entry-button" href="/api/reading-queue/export.md" download>导出已读笔记</a></div></div>
       <p class="muted queue-intro">按优先级、主题和日期安排下一份资料，从上次停下的段落继续。</p>
@@ -205,7 +205,7 @@
   </main>
   <aside id="evidence-pane" class="evidence-pane" aria-labelledby="evidence-title">
     <h2 id="evidence-title" tabindex="-1">原文证据</h2>
-    <p id="evidence-empty" class="muted compact">检索命中后在这里核对引文与矛盾证据。</p>
+    <p id="evidence-empty" class="muted compact">本次研究没有可引用的原文证据。</p>
     <div id="conflicts"></div><div id="citations" class="citations"></div>
   </aside>
   <dialog id="version-dialog"><form method="dialog"><div class="dialog-heading"><h2>版本比较</h2><button aria-label="关闭">×</button></div></form>
