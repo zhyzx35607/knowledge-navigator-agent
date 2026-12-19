@@ -2,6 +2,7 @@
 import json
 import re
 from html import escape
+from urllib.parse import urljoin
 
 
 def block(text):
@@ -31,6 +32,25 @@ def research_markdown(record):
             lines += [block(f"{item['title']} v{item['version']} · {item['start']}–{item['end']}\n{item['quote']}")]
     lines += ["", "## 保存时的动作摘要", "", block(json.dumps(record.get("trace", []), ensure_ascii=False, indent=2)), ""]
     return "\n".join(lines)
+
+
+def answer_markdown(record, base_url):
+    lines = ["# 问题", "", block(record.get("query", "")), "", "# 回答", "",
+             block(record.get("answer", record.get("message", "本次未生成回答。"))), "", "# 引用"]
+    citations = record.get("citations", [])
+    if not citations:
+        lines += ["", "无引用。"]
+    for index, citation in enumerate(citations, 1):
+        title = citation.get("title", "来源资料")
+        source_url = citation.get("source_url")
+        if source_url:
+            title = f"[{title}]({urljoin(base_url, source_url)})"
+        version = citation.get("version", "未知")
+        start = citation.get("start", "未知")
+        end = citation.get("end", "未知")
+        lines += ["", f"## 引用 {index}", "", f"来源：{title} · v{version} · 字符 {start}–{end}",
+                  "", block(citation.get("quote", citation.get("snippet", "")))]
+    return "\n".join(lines) + "\n"
 
 
 def tree_export(tree, format, *, record_id=None):

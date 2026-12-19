@@ -62,7 +62,7 @@ from knowledge_navigator_agent.parallel_reading import (
 )
 
 from .agent import AgentFailure, run_agent
-from .exporting import tree_export
+from .exporting import answer_markdown, tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig, ModelFailure
@@ -959,6 +959,16 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         if record is None:
             raise HTTPException(404, "研究记录不存在")
         return record
+
+    @app.get("/api/research/{record_id}/answer.md")
+    def export_research_answer(record_id: str, request: Request):
+        record = store.research(record_id)
+        if record is None:
+            raise HTTPException(404, "研究记录不存在")
+        content = answer_markdown(record, str(request.base_url))
+        filename_id = re.sub(r"[^A-Za-z0-9_-]", "_", record_id)
+        return Response(content, media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="answer-{filename_id}.md"'})
 
     @app.get("/api/research/{record_id}/tree")
     def research_tree(record_id: str):
