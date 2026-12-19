@@ -192,7 +192,11 @@ def run() -> int:
                 base_url,
                 f"/api/research/{urllib.parse.quote(research_id, safe='')}/answer.md",
             )
-            answer_markdown = answer_body.decode("utf-8")
+            answer_path = Path(run_dir) / f"answer-{research_id}.md"
+            answer_path.write_bytes(answer_body)
+            if not answer_path.is_file() or answer_path.stat().st_size != len(answer_body):
+                raise RuntimeError("单条回答 Markdown 导出未写入实际文件")
+            answer_markdown = answer_path.read_text(encoding="utf-8")
             if (not answer_type.startswith("text/markdown")
                     or f"\n{QUERY}\n" not in answer_markdown
                     or f"\n{result['answer']}\n" not in answer_markdown
@@ -232,7 +236,7 @@ def run() -> int:
         finally:
             stop_app(process)
 
-    print(f"引用 HTTP 冒烟通过：导入 1 份资料，BM25 核验 {citation_count} 条 Unicode 引用，研究记录和 Markdown 导出有效，无命中请求正确返回证据不足。")
+    print(f"引用 HTTP 冒烟通过：导入 1 份资料，BM25 核验 {citation_count} 条 Unicode 引用，研究记录和实际 Markdown 文件导出有效，无命中请求正确返回证据不足。")
     return citation_count
 
 
