@@ -116,9 +116,9 @@ python3 scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795
 python3 scripts/smoke_offline_reading_pack.py
 ```
 
-Windows 用户升级或排查资料包问题时，可运行独立进程复验：脚本会启动本地应用，以临时 Markdown 资料实际调用导入和下载 HTTP 接口，并检查生成 ZIP 中的正文与来源链接。数据库、资料和 ZIP 均放在临时目录，不会改动个人资料库；无需配置模型服务。
+Windows 用户可按上面的步骤从资料列表下载并打开离线阅读包。维护者或需要复现本机安装问题的用户，可在仓库根目录的 PowerShell 中运行下面的命令。脚本会启动独立应用进程，以临时 Markdown 资料通过真实 HTTP 接口完成导入和下载，并核对 ZIP 中的正文、来源链接和离线阅读器文件；数据库、资料及 ZIP 均在系统临时目录中，用后自动清理，也无需配置模型服务。
 
-```bash
+```powershell
 python scripts/smoke_windows_topic_pack_recovery.py
 ```
 
