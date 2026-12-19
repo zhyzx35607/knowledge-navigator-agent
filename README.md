@@ -116,6 +116,12 @@ python3 scripts/smoke-reading-quiz.py --url http://127.0.0.1:8795
 python3 scripts/smoke_offline_reading_pack.py
 ```
 
+Windows 用户升级或排查资料包问题时，可运行独立进程复验：脚本会启动本地应用，以临时 Markdown 资料实际调用导入和下载 HTTP 接口，并检查生成 ZIP 中的正文与来源链接。数据库、资料和 ZIP 均放在临时目录，不会改动个人资料库；无需配置模型服务。
+
+```bash
+python scripts/smoke_windows_topic_pack_recovery.py
+```
+
 雨水花园示例引用的现场照片未保存在知识库，阅读器会用中文说明该资源未包含，并保留正文中的图片链接以便联网访问。离线打包只读取已保存且当前用户有权使用的正文、本地图片和附件；不会联网抓取未保存资源，也不会绕过登录或付费限制。
 
 ## 阅读队列与进度
