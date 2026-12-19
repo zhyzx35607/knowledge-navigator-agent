@@ -4,6 +4,8 @@ let sourceComparisons = [], activeSourceComparison = null;
 const sourceComparisonHighlights = new Map(), sourceComparisonSaveQueues = new Map();
 const favoriteOperations = new Set();
 let activeRecord = null, resolveConfirmation = null, continuationParentId = null, searchRevision = 0;
+let excerptResultNumbers = [];
+const excerptDownloads = new Set();
 let versionRevision = 0;
 let viewRevision = 0, libraryRevision = 0, historyRevision = 0, editorRevision = 0;
 let trails = [], trailDraft = [], editingTrailId = null, trailRevision = 0, searchScreenState = null;
@@ -1313,12 +1315,113 @@ function renderChannels(retrieval = {}) {
 }
 
 function renderEvidence(citations = [], conflicts = []) {
+  excerptResultNumbers = [];
   renderConflicts(conflicts);
   $('#citations').replaceChildren(...citations.map(renderCitation));
   const hasEvidence = citations.length > 0 || conflicts.length > 0;
   $('#evidence-empty').hidden = hasEvidence;
   $('#show-evidence').hidden = !hasEvidence;
+  renderExcerptSelection();
+  $('#excerpt-export-error').hidden = true;
+  $('#excerpt-export-status').textContent = '';
 }
+
+function selectedExcerptNumbers() {
+  return activeRecord?.research_id ? excerptResultNumbers : [];
+}
+
+function renderExcerptSelection() {
+  const recordId = activeRecord?.research_id;
+  const selected = selectedExcerptNumbers();
+  const busy = excerptDownloads.has(viewRevision);
+  $('#excerpt-export-panel').hidden = !recordId || !activeRecord.citations?.length;
+  $('#excerpt-result-order').value = selected.join(',');
+  $('#excerpt-result-order').disabled = !recordId || busy;
+  $('#excerpt-apply-order').disabled = !recordId || busy;
+  $('#excerpt-clear-selection').disabled = busy || !selected.length;
+  $('#excerpt-export-download').disabled = busy || !selected.length;
+  $('#excerpt-export-download').textContent = busy ? '正在导出…' : '下载阅读摘录（Markdown）';
+  document.querySelectorAll('#citations input.excerpt-result-checkbox').forEach(input => {
+    input.checked = selected.includes(Number(input.dataset.resultNumber));
+    input.disabled = busy;
+  });
+}
+
+function setExcerptSelection(resultNumbers) {
+  if (!activeRecord?.research_id) return;
+  excerptResultNumbers = resultNumbers;
+  renderExcerptSelection();
+  $('#excerpt-export-error').hidden = true;
+  $('#excerpt-export-status').textContent = resultNumbers.length
+    ? `已选择 ${resultNumbers.length} 条摘录，导出顺序：${resultNumbers.join(' → ')}。`
+    : '尚未选择摘录。';
+}
+
+$('#excerpt-apply-order').onclick = () => {
+  $('#excerpt-export-error').hidden = true;
+  try {
+    const value = $('#excerpt-result-order').value.trim();
+    if (!value) throw new Error('请输入至少一个结果编号，或使用“清空选择”。');
+    const parts = value.split(/[,，\s]+/);
+    if (parts.some(part => !/^[1-9]\d*$/.test(part))) throw new Error('结果编号必须是从 1 开始的整数，例如 3,1。');
+    const resultNumbers = parts.map(Number);
+    const total = activeRecord?.citations?.length || 0;
+    if (resultNumbers.some(number => !Number.isSafeInteger(number) || number > total)) throw new Error(`结果编号超出范围，请输入 1–${total} 之间的编号。`);
+    if (new Set(resultNumbers).size !== resultNumbers.length) throw new Error('结果编号不可重复。');
+    setExcerptSelection(resultNumbers);
+  } catch (error) { showError(error, '#excerpt-export-error'); }
+};
+$('#excerpt-result-order').onkeydown = event => {
+  if (event.key === 'Enter') { event.preventDefault(); $('#excerpt-apply-order').click(); }
+};
+$('#excerpt-clear-selection').onclick = () => setExcerptSelection([]);
+$('#excerpt-export-download').onclick = async () => {
+  const recordId = activeRecord?.research_id;
+  const revision = viewRevision;
+  const resultNumbers = [...selectedExcerptNumbers()];
+  if (!recordId || !resultNumbers.length || excerptDownloads.has(revision)) return;
+  excerptDownloads.add(revision);
+  renderExcerptSelection();
+  $('#excerpt-export-error').hidden = true;
+  $('#excerpt-export-status').textContent = '正在生成阅读摘录…';
+  let downloadUrl = null;
+  try {
+    const response = await fetch(`/api/research/${encodeURIComponent(recordId)}/excerpts/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ result_numbers: resultNumbers }),
+    });
+    if (!response.ok) {
+      let message = '阅读摘录导出失败，请稍后重试。';
+      try {
+        const detail = await response.json();
+        if (typeof detail.detail === 'string') message = detail.detail;
+      } catch {}
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    if (revision !== viewRevision || activeRecord?.research_id !== recordId) return;
+    const filename = /filename="([^"]+)"/.exec(response.headers?.get?.('Content-Disposition') || '')?.[1]
+      || `reading-excerpts-${recordId}.md`;
+    downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    $('#excerpt-export-status').textContent = `已发起下载：${filename}。保存位置由浏览器下载设置决定。`;
+  } catch (error) {
+    if (revision === viewRevision && activeRecord?.research_id === recordId) {
+      showError(error, '#excerpt-export-error');
+      $('#excerpt-export-status').textContent = '未能导出阅读摘录，请检查错误后重试。';
+    }
+  } finally {
+    excerptDownloads.delete(revision);
+    if (revision === viewRevision && activeRecord?.research_id === recordId) renderExcerptSelection();
+    if (downloadUrl) window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+  }
+};
 
 $('#show-evidence').onclick = () => {
   const heading = $('#evidence-title');
@@ -1329,7 +1432,22 @@ $('#show-evidence').onclick = () => {
 function renderCitation(item, index) {
   const card = node('article', '', `citation${item.stale ? ' stale' : ''}`), head = node('header');
   head.append(node('span', `${index + 1}. ${item.title}`), node('small', `v${item.version}${item.stale ? ' · 已过期' : ''}`));
-  card.append(head, node('blockquote', item.quote || item.body));
+  card.append(head);
+  if (activeRecord?.research_id) {
+    const resultNumber = index + 1;
+    const choice = node('label', '', 'excerpt-result-choice');
+    const input = node('input', '', 'excerpt-result-checkbox');
+    input.type = 'checkbox';
+    input.dataset.resultNumber = resultNumber;
+    input.setAttribute('aria-label', `选择结果 ${resultNumber}`);
+    input.onchange = () => {
+      const selected = selectedExcerptNumbers();
+      setExcerptSelection(input.checked ? [...selected, resultNumber] : selected.filter(number => number !== resultNumber));
+    };
+    choice.append(input, node('span', '加入阅读摘录'));
+    card.append(choice);
+  }
+  card.append(node('blockquote', item.quote || item.body));
   if (item.parent_quote && Number.isInteger(item.start)) {
     const context = node('details', '', 'parent-evidence');
     const quote = node('blockquote');
@@ -1782,7 +1900,8 @@ async function loadHistory() {
   if (revision === historyRevision) renderHistory(records);
 }
 async function openRecord(id) {
-  const revision = ++viewRevision; $('#error').hidden = true;
+  const revision = ++viewRevision; activeRecord = null; $('#error').hidden = true;
+  renderEvidence();
   try { const record = await api(`/api/research/${encodeURIComponent(id)}`); if (revision === viewRevision) renderResult(record, true); }
   catch (error) { if (revision === viewRevision) showError(error); }
 }

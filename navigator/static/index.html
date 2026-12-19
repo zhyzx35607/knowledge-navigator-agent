@@ -206,6 +206,20 @@
   <aside id="evidence-pane" class="evidence-pane" aria-labelledby="evidence-title">
     <h2 id="evidence-title" tabindex="-1">原文证据</h2>
     <p id="evidence-empty" class="muted compact">检索命中后在这里核对引文与矛盾证据。</p>
+    <section id="excerpt-export-panel" class="excerpt-export-panel" aria-labelledby="excerpt-export-title" hidden>
+      <h3 id="excerpt-export-title">阅读摘录</h3>
+      <p class="muted compact">从本次检索结果选择原文，下载包含出处的 Markdown，不会重新检索。</p>
+      <label for="excerpt-result-order">摘录顺序（结果编号）</label>
+      <input id="excerpt-result-order" type="text" placeholder="例如：3,1" aria-describedby="excerpt-result-order-help" autocomplete="off">
+      <p id="excerpt-result-order-help" class="muted compact">按勾选顺序导出；也可输入编号后应用顺序，支持逗号或空格分隔。</p>
+      <div class="excerpt-export-actions">
+        <button id="excerpt-apply-order" type="button" class="entry-button">应用顺序</button>
+        <button id="excerpt-clear-selection" type="button" class="entry-button">清空选择</button>
+        <button id="excerpt-export-download" type="button" class="primary" disabled>下载阅读摘录（Markdown）</button>
+      </div>
+      <p id="excerpt-export-status" class="muted compact" role="status" aria-live="polite"></p>
+      <p id="excerpt-export-error" class="error" role="alert" hidden></p>
+    </section>
     <div id="conflicts"></div><div id="citations" class="citations"></div>
   </aside>
   <dialog id="version-dialog"><form method="dialog"><div class="dialog-heading"><h2>版本比较</h2><button aria-label="关闭">×</button></div></form>

@@ -32,7 +32,9 @@ function harness() {
   const elements = new Map(), pending = new Map(), requests = new Map(), created = [];
   const element = selector => { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); };
   const context = vm.createContext({
-    document: { querySelector: element, querySelectorAll: () => [], body: new Element('body'),
+    document: { querySelector: element, querySelectorAll: selector => selector === '#citations input.excerpt-result-checkbox'
+      ? element('#citations').children.flatMap(card => card.children.filter(child => child.className === 'excerpt-result-choice')
+        .flatMap(choice => choice.children.filter(child => child.className === 'excerpt-result-checkbox'))) : [], body: new Element('body'),
       createElement: tag => { const createdElement = new Element(tag); created.push(createdElement); return createdElement; },
       createTextNode: text => Object.assign(new Element('#text'), { textContent: text }) },
     location: { pathname: '/' }, __NAVIGATOR_TEST__: true, console,
@@ -53,8 +55,8 @@ function harness() {
         return Promise.resolve({ ok: true, status: 200, json: async () => data });
       }
       requests.set(url, options);
-      return new Promise(resolve => pending.set(url, data => resolve({ ok: true, status: 200,
-        json: async () => data, blob: async () => data })));
+      return new Promise(resolve => pending.set(url, (data, response = {}) => resolve({ ok: true, status: 200,
+        json: async () => data, blob: async () => data, headers: { get: () => null }, ...response })));
     },
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../navigator/static/app.js'), 'utf8'), context);
@@ -85,6 +87,122 @@ test('late search does not overwrite history opened while the search was running
   assert.equal(element('#answer').textContent, 'Answer B');
   assert.match(element('#export-json').href, /\/B\/export/);
   assert.equal(element('#search-button').disabled, false);
+});
+
+const excerptRecord = id => ({ ...record(id), citations: [1, 2, 3].map(number => ({
+  title: `来源 ${number}`, quote: `原文 ${number}`, document_id: `来源-${number}`, version: 1,
+})) });
+
+test('阅读摘录按勾选先后排列，并对非法顺序显示中文错误', () => {
+  const { context, element, requests } = harness();
+  context.result = excerptRecord('摘录');
+  vm.runInContext('renderResult(result)', context);
+  const choices = context.document.querySelectorAll('#citations input.excerpt-result-checkbox');
+  assert.equal(choices.length, 3);
+  assert.equal(element('#excerpt-export-download').disabled, true);
+  for (const index of [2, 0]) { choices[index].checked = true; choices[index].onchange(); }
+  assert.equal(element('#excerpt-result-order').value, '3,1');
+  assert.deepEqual(choices.map(input => input.checked), [true, false, true]);
+  for (const value of ['', '1,1', '0', '1.5', '4', '无效']) {
+    element('#excerpt-result-order').value = value;
+    element('#excerpt-apply-order').onclick();
+    assert.equal(element('#excerpt-export-error').hidden, false);
+    assert.match(element('#excerpt-export-error').textContent, /编号|范围|重复/);
+    assert.equal(vm.runInContext('selectedExcerptNumbers().join(",")', context), '3,1');
+  }
+  element('#excerpt-result-order').value = '2，1';
+  element('#excerpt-apply-order').onclick();
+  assert.equal(element('#excerpt-result-order').value, '2,1');
+  assert.deepEqual(choices.map(input => input.checked), [true, true, false]);
+  element('#excerpt-clear-selection').onclick();
+  assert.equal(element('#excerpt-result-order').value, '');
+  assert.equal(element('#excerpt-export-download').disabled, true);
+  assert.deepEqual(choices.map(input => input.checked), [false, false, false]);
+  assert.equal(requests.size, 0);
+});
+
+test('阅读摘录仅发送当前记录的所选顺序，并显示下载文件名和保存位置', async () => {
+  const { context, element, pending, requests, created } = harness();
+  context.result = excerptRecord('当前记录');
+  vm.runInContext('renderResult(result); setExcerptSelection([3, 1])', context);
+  const downloading = element('#excerpt-export-download').onclick();
+  const path = `/api/research/${encodeURIComponent('当前记录')}/excerpts/export`;
+  assert.equal(requests.get(path).method, 'POST');
+  assert.deepEqual(JSON.parse(requests.get(path).body), { result_numbers: [3, 1] });
+  assert.equal(requests.has('/api/search'), false);
+  assert.equal(element('#excerpt-export-download').disabled, true);
+  assert.equal(element('#excerpt-result-order').disabled, true);
+  const markdown = { text: '阅读摘录' };
+  pending.get(path)(markdown, { headers: { get: () => 'attachment; filename="reading-excerpts-selected.md"' } });
+  await downloading;
+  const link = created.at(-1);
+  assert.equal(context.downloadedBlob, markdown);
+  assert.equal(link.download, 'reading-excerpts-selected.md');
+  assert.equal(link.clicked, true);
+  assert.equal(link.removed, true);
+  assert.match(element('#excerpt-export-status').textContent, /reading-excerpts-selected\.md/);
+  assert.match(element('#excerpt-export-status').textContent, /保存位置由浏览器下载设置决定/);
+  assert.equal(element('#excerpt-export-download').disabled, false);
+  assert.equal(element('#excerpt-result-order').value, '3,1');
+});
+
+test('打开记录期间立即清空摘录选择，回访也不恢复旧选择', async () => {
+  const { context, element, pending } = harness();
+  context.result = excerptRecord('A');
+  vm.runInContext('renderResult(result); setExcerptSelection([2])', context);
+  const opening = vm.runInContext('openRecord("B")', context);
+  assert.equal(element('#excerpt-export-panel').hidden, true);
+  assert.equal(element('#excerpt-result-order').value, '');
+  assert.equal(element('#excerpt-result-order').disabled, true);
+  assert.equal(element('#excerpt-export-download').disabled, true);
+  assert.equal(element('#citations').children.length, 0);
+  pending.get('/api/research/B')(excerptRecord('B'));
+  await opening;
+  vm.runInContext('setExcerptSelection([1])', context);
+  const returning = vm.runInContext('openRecord("A")', context);
+  pending.get('/api/research/A')(excerptRecord('A'));
+  await returning;
+  assert.equal(element('#excerpt-result-order').value, '');
+  assert.equal(element('#excerpt-export-download').disabled, true);
+});
+
+test('迟到摘录下载不能污染切换后回访的同一记录', async () => {
+  const { context, element, pending } = harness();
+  context.result = excerptRecord('A');
+  vm.runInContext('renderResult(result); setExcerptSelection([3])', context);
+  const downloading = element('#excerpt-export-download').onclick();
+  for (const id of ['B', 'A']) {
+    const opening = vm.runInContext(`openRecord("${id}")`, context);
+    pending.get(`/api/research/${id}`)(excerptRecord(id));
+    await opening;
+  }
+  vm.runInContext('setExcerptSelection([2])', context);
+  const status = element('#excerpt-export-status').textContent;
+  assert.equal(element('#excerpt-export-download').disabled, false);
+  pending.get('/api/research/A/excerpts/export')({ text: '过期的下载' });
+  await downloading;
+  assert.equal(context.downloadedBlob, undefined);
+  assert.equal(element('#excerpt-export-status').textContent, status);
+  assert.equal(element('#excerpt-result-order').value, '2');
+  assert.equal(element('#excerpt-export-error').hidden, true);
+});
+
+test('摘录导出失败保留选择供重试，并兼容没有附件头的响应', async () => {
+  const { context, element, pending, created } = harness();
+  context.result = excerptRecord('A');
+  vm.runInContext('renderResult(result); setExcerptSelection([2, 1])', context);
+  const failed = element('#excerpt-export-download').onclick();
+  pending.get('/api/research/A/excerpts/export')({ detail: '结果编号超出检索结果范围' }, { ok: false, status: 422 });
+  await failed;
+  assert.equal(element('#excerpt-export-error').hidden, false);
+  assert.equal(element('#excerpt-export-error').textContent, '结果编号超出检索结果范围');
+  assert.equal(element('#excerpt-export-download').disabled, false);
+  assert.equal(element('#excerpt-result-order').value, '2,1');
+  const retrying = element('#excerpt-export-download').onclick();
+  pending.get('/api/research/A/excerpts/export')({ text: '阅读摘录' }, { headers: undefined });
+  await retrying;
+  assert.equal(created.at(-1).download, 'reading-excerpts-A.md');
+  assert.equal(element('#excerpt-export-error').hidden, true);
 });
 
 test('cross-source project lookup uses its visible entry selections and rejects an empty scope', async () => {
@@ -262,7 +380,7 @@ test('scope conflict evidence and hierarchical citation highlights render as tex
       parent_start: 0, start: 7, end: 23, channel_ranks: { bm25: 1, graph: 2 } }] };
   vm.runInContext('renderResult(result)', context);
   assert.match(element('#conflicts').children[0].children[0].textContent, /timeout/);
-  assert.equal(element('#citations').children[0].children[1].textContent, 'timeout = 30 ms.');
+  assert.equal(element('#citations').children[0].children.find(child => child.tagName === 'blockquote').textContent, 'timeout = 30 ms.');
   assert.match(element('#retrieval-channels').children.map(item => item.textContent).join(' '), /图谱 1/);
 });
 
