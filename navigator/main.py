@@ -62,7 +62,7 @@ from knowledge_navigator_agent.parallel_reading import (
 )
 
 from .agent import AgentFailure, run_agent
-from .exporting import tree_export
+from .exporting import reading_excerpts_markdown, tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig, ModelFailure
@@ -85,6 +85,18 @@ class Search(BaseModel):
     retrieval_method: Literal["bm25", "hybrid", "fusion", "graph", "dense"] = "bm25"
     parent_research_id: str | None = Field(default=None, max_length=64)
     mode: Literal["local", "model"] = "local"
+
+
+class ReadingExcerptsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    result_numbers: list[Any]
+
+    @field_validator("result_numbers", mode="before")
+    @classmethod
+    def result_numbers_list(cls, result_numbers: Any) -> list[Any]:
+        if not isinstance(result_numbers, list):
+            raise ValueError("结果编号必须为列表")
+        return result_numbers
 
 
 class OfflineReadingPackInput(BaseModel):
@@ -975,6 +987,16 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         return Response(content, media_type=types[format],
                         headers={"Content-Disposition": f'attachment; filename="research-{record_id}.{format}"'})
 
+    @app.post("/api/research/{record_id}/excerpts/export")
+    def export_reading_excerpts(record_id: str, value: ReadingExcerptsInput, request: Request):
+        record = research(record_id)
+        try:
+            content = reading_excerpts_markdown(record, value.result_numbers, base_url=str(request.base_url))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(content, media_type="text/markdown",
+                        headers={"Content-Disposition": f'attachment; filename="reading-excerpts-{record_id}.md"'})
+
     @app.delete("/api/research/{record_id}", status_code=204)
     def delete_research(record_id: str):
         try:
@@ -990,6 +1012,10 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
             raise HTTPException(404, "入口不在服务器白名单中")
         return {"entry": entry, "documents": [item for item in store.documents()
                                              if entry_id in item["entry_ids"]]}
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        return Response(status_code=204)
 
     static = Path(__file__).with_name("static")
     app.mount("/static", StaticFiles(directory=static), name="static")

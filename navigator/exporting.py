@@ -2,12 +2,55 @@
 import json
 import re
 from html import escape
+from urllib.parse import urlencode
 
 
 def block(text):
     text = str(text)
     fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", text)), default=0))
     return f"{fence}text\n{text}\n{fence}"
+
+
+def reading_excerpts_markdown(record, result_numbers, *, base_url="") -> str:
+    if not isinstance(result_numbers, list) or not result_numbers:
+        raise ValueError("请提供非空的结果编号列表")
+    if any(type(number) is not int for number in result_numbers):
+        raise ValueError("结果编号必须是整数")
+    if len(set(result_numbers)) != len(result_numbers):
+        raise ValueError("结果编号不能重复")
+    citations = record.get("citations", [])
+    if any(number < 1 or number > len(citations) for number in result_numbers):
+        raise ValueError("结果编号超出检索结果范围")
+
+    lines = ["# 阅读摘录", "", "摘录保留保存时的检索原文，按所选编号顺序排列。", "", "## 检索词", "",
+             block(record["query"])]
+    for key, label in (("research_id", "检索记录"), ("recorded_at", "保存时间")):
+        if record.get(key) is not None:
+            lines += ["", block(f"{label}：{record[key]}")]
+    for number in result_numbers:
+        citation = citations[number - 1]
+        metadata = [f"标题：{citation['title']}", f"文档 ID：{citation['document_id']}",
+                    f"引用 ID：{citation['citation_id']}"]
+        params = {"document_id": citation["document_id"]}
+        for key, label in (("version", "来源版本"), ("start", "起始字符偏移"), ("end", "结束字符偏移")):
+            if citation.get(key) is not None:
+                metadata.append(f"{label}：{citation[key]}")
+                params[key] = citation[key]
+        if citation.get("start") is not None or citation.get("end") is not None:
+            metadata.append("字符偏移从 0 起，结束位置不含。")
+        else:
+            metadata.append("字符位置：未记录")
+        if citation.get("digest"):
+            metadata.append(f"SHA256：{citation['digest']}")
+        if citation.get("stale"):
+            metadata.append("当前复核：" + citation.get("stale_reason", "引用已过期，请核对来源"))
+        elif citation.get("freshness") == "relocated":
+            metadata.append("当前复核：文档已更新，原文仍存在；此处保留保存时的位置。")
+        params["read"] = 1
+        source_url = base_url.rstrip("/") + "/?" + urlencode(params)
+        lines += ["", f"## 结果 {number}", "", "### 来源", "", block("\n".join(metadata)), "",
+                  f"[打开来源文档]({source_url})", "", "### 原文", "", block(citation["quote"])]
+    return "\n".join(lines) + "\n"
 
 
 def research_markdown(record):
