@@ -456,7 +456,9 @@ py -3.12 -m pip install --no-deps -e .
 py -3.12 -m pytest -vv tests/test_knowledge_navigator_indexing.py
 ```
 
-修复位于 `knowledge_navigator/indexing/core.py`：CRLF 的 `\r` 不进入正文，分块先按 Unicode 字符切片，再累计 UTF-8 字节偏移。回归测试使用 `🌱`（4 字节）和 `max_chars=2`，逐块核对原文、标题、CRLF 及字节范围。历史 Windows 3.12 失败运行的 Actions 日志在当前未登录会话中不可读取，因此这里记录可复现回归，不将推导出的异常冒充为历史 CI 日志或已确认的历史首错。
+工作流中 pytest 的完整命令是 `python -m pytest -q`；单测命令用于隔离定位。旧版基线 `a0f79e9` 上用同一回归用例复现的首个异常是 `ValueError: unable to split UTF-8 input`，位置为 `knowledge_navigator/indexing/core.py:87`。触发输入为 `# 研究\r\n🌱甲乙\r\n次行\r\n` 和 `max_chars=2`：旧实现按 UTF-8 字节切两字节，四字节的 `🌱` 不能形成合法片段，逐字节回退到空片段后抛错。当前实现位于 `knowledge_navigator/indexing/core.py`：按 Unicode 字符数切块，再累计每块 UTF-8 编码长度计算原文件字节偏移；同时把 CRLF 中的 `\r` 排除在正文外、保留两个换行字节的偏移推进。回归测试逐块核对原文、标题、CRLF 及字节范围。
+
+这次复现明确说明了旧实现的失败命令、异常和行号，但不能冒充历史 GitHub Actions 原始日志；该日志在本次未登录会话中无法读取。CI 中 Windows + Python 3.12 现在会运行下方正式接口冒烟，其他既有 pytest、Node、golden 评测检查均保留。
 
 在 Windows 或 Linux/macOS 上运行完整问答端到端冒烟：
 
@@ -464,7 +466,7 @@ py -3.12 -m pytest -vv tests/test_knowledge_navigator_indexing.py
 py -3.12 scripts/smoke_windows_ci_recovery.py
 ```
 
-该脚本启动真实 Uvicorn 应用和隔离 SQLite 数据库，通过正式 `/api/search` 导入并检索示例资料，核对回答、Unicode 引用原文位置、来源阅读器链接、研究记录持久化、Markdown 导出和无命中响应。CI 的工作流命令及其他断言保持不变；完整验证结果以最终提交 SHA 对应的 GitHub Actions 必需检查为准。
+该脚本启动真实 Uvicorn 应用和隔离 SQLite 数据库，通过正式 `POST /api/search` 导入并检索示例资料，核对 BM25 检索、回答、Unicode 引用原文位置、来源阅读器链接、研究记录持久化、Markdown 导出和无命中响应。成功时会在终端和 Windows Python 3.12 的 CI 日志打印脱敏的端到端 JSON 记录，包含检索路径、命中摘要、回答、来源标题/版本/字符范围及阅读器验证结果；不会打印临时文档 ID、数据库路径或摘要指纹。完整验证结果仍以最终提交完整 SHA 对应的 GitHub Actions 必需检查为准。
 
 CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。Ubuntu + Python 3.12 还会运行高亮笔记冒烟：
 

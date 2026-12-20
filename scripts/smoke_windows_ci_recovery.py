@@ -231,7 +231,7 @@ def verify_citations(
     return len(citations)
 
 
-def run_smoke() -> dict[str, int]:
+def run_smoke() -> dict[str, object]:
     source_bytes = SOURCE.read_bytes()
     source_body = source_bytes.decode("utf-8").strip()
     port = free_port()
@@ -347,10 +347,42 @@ def run_smoke() -> dict[str, int]:
                 and no_hit.get("model_called") is False,
                 "无命中 /api/search 没有返回证据不足响应",
             )
+            retrieval = result["retrieval"]
+            sources = result["citations"]
+            record = {
+                "endpoint": "POST /api/search",
+                "query": QUERY,
+                "status": result["status"],
+                "retrieval": {
+                    "requested": retrieval.get("requested"),
+                    "path": retrieval.get("path"),
+                    "bm25_candidates": retrieval.get("bm25_candidates"),
+                    "result_count": len(sources),
+                },
+                "answer": result["answer"],
+                "results": [
+                    {
+                        "title": citation["title"],
+                        "version": citation["version"],
+                        "excerpt": citation["quote"],
+                    }
+                    for citation in sources
+                ],
+                "sources": [
+                    {
+                        "title": citation["title"],
+                        "version": citation["version"],
+                        "characters": f"{citation['start']}–{citation['end']}",
+                        "reader_verified": True,
+                    }
+                    for citation in sources
+                ],
+                "no_hit_status": no_hit["status"],
+            }
         finally:
             stop_app(process)
 
-    return {"imported": 1, "citations": citation_count}
+    return {"imported": 1, "citations": citation_count, "record": record}
 
 
 def main() -> int:
@@ -364,6 +396,8 @@ def main() -> int:
         f"正式 /api/search 返回回答并核验 {outcome['citations']} 条 Unicode 来源引用，"
         "阅读器链接、研究持久化、Markdown 导出和无命中响应均有效。"
     )
+    print("端到端问答记录：")
+    print(json.dumps(outcome["record"], ensure_ascii=False, indent=2))
     return 0
 
 
