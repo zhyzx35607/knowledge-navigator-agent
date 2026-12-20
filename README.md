@@ -446,6 +446,26 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
+### Windows Python 3.12 索引回归复现
+
+索引回归覆盖 CRLF 行边界与 UTF-8 多字节分块：小于单个 UTF-8 字符字节数的 `max_chars` 仍按字符切分，返回的起止位置仍按原文件字节计数。可用 Python 3.12 单独复现并查看完整 pytest 输出：
+
+```powershell
+py -3.12 -m pip install -r requirements-dev.lock
+py -3.12 -m pip install --no-deps -e .
+py -3.12 -m pytest -vv tests/test_knowledge_navigator_indexing.py
+```
+
+修复位于 `knowledge_navigator/indexing/core.py`：CRLF 的 `\r` 不进入正文，分块先按 Unicode 字符切片，再累计 UTF-8 字节偏移。回归测试使用 `🌱`（4 字节）和 `max_chars=2`，逐块核对原文、标题、CRLF 及字节范围。历史 Windows 3.12 失败运行的 Actions 日志在当前未登录会话中不可读取，因此这里记录可复现回归，不将推导出的异常冒充为历史 CI 日志或已确认的历史首错。
+
+在 Windows 或 Linux/macOS 上运行完整问答端到端冒烟：
+
+```powershell
+py -3.12 scripts/smoke_windows_ci_recovery.py
+```
+
+该脚本启动真实 Uvicorn 应用和隔离 SQLite 数据库，通过正式 `/api/search` 导入并检索示例资料，核对回答、Unicode 引用原文位置、来源阅读器链接、研究记录持久化、Markdown 导出和无命中响应。CI 的工作流命令及其他断言保持不变；完整验证结果以最终提交 SHA 对应的 GitHub Actions 必需检查为准。
+
 CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。Ubuntu + Python 3.12 还会运行高亮笔记冒烟：
 
 ```bash
