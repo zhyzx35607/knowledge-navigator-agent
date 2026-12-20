@@ -404,6 +404,43 @@ test('highlight maps code-point offsets across an emoji and shows route ranks', 
   assert.equal(card.children[3].textContent, 'dense #2 · graph #1');
 });
 
+test('current citation opens its exact source while stale citations do not link', () => {
+  const { context } = harness();
+  const [current, stale] = vm.runInContext(`[
+    renderCitation({title:'来源',quote:'原文摘录',citation_id:'source:v1:0',document_id:'source',
+      digest:'123456789012',source_url:'/?document_id=source&read=1&version=1&start=0&end=4&source_digest=123456789012'}, 0),
+    renderCitation({title:'旧来源',quote:'过期摘录',citation_id:'old:v1:0',document_id:'old',
+      digest:'123456789012',stale:true,source_url:'/?document_id=old&read=1'}, 1)
+  ]`, context);
+  const source = current.children.find(child => child.tagName === 'a');
+  assert.equal(source.textContent, '打开原文出处');
+  assert.equal(source.href, '/?document_id=source&read=1&version=1&start=0&end=4&source_digest=123456789012');
+  assert.equal(stale.children.some(child => child.tagName === 'a'), false);
+});
+
+test('citation deep links carry their digest into source verification', async () => {
+  const { context } = harness();
+  let opened = null;
+  vm.runInContext(`
+    api = async path => path === '/api/health' ? {model_configured:true,embedding_configured:true} : [];
+    loadLibrary = async () => {};
+    loadHistory = async () => {};
+    loadTrails = async () => {};
+    loadQuoteBoards = async () => {};
+    loadEvidenceCollections = async () => {};
+    loadSourceComparisonList = async () => {};
+    loadReadingHistory = async () => {};
+    loadReadingExportSources = async () => {};
+    loadFlashcards = async () => {};
+    openDocumentReader = async (documentId, evidence) => { globalThis.openedEvidence = {documentId, evidence}; };
+    location.search = '?document_id=source&read=1&version=2&start=4&end=8&citation_id=source%3Av2%3A1&source_digest=abc123';
+  `, context);
+  await vm.runInContext('initialize()', context);
+  opened = context.openedEvidence;
+  assert.equal(opened.documentId, 'source');
+  assert.equal(opened.evidence.source_digest, 'abc123');
+});
+
 test('relocated evidence shows version while a changed citation shows its diff', () => {
   const { context } = harness();
   const [relocated, stale] = vm.runInContext(`[

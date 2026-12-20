@@ -1346,6 +1346,11 @@ function renderCitation(item, index) {
   if (item.diff?.length) card.append(node('pre', item.diff.join('\n'), 'citation-diff'));
   if (item.stale) card.append(node('p', `${item.stale_reason}。这里保留的是研究当时的原文。`, 'stale-note'));
   if (item.citation_id) card.append(node('small', `来源 ${item.document_id} · ${item.citation_id} · SHA256 ${item.digest.slice(0, 12)}`, 'source-meta'));
+  if (item.source_url && item.citation_id && !item.stale) {
+    const source = node('a', '打开原文出处', 'entry-button');
+    source.href = item.source_url;
+    card.append(source);
+  }
   if (item.document_id && !item.stale && documents.some(doc => doc.id === item.document_id)) {
     const makeCard = node('button', '用这段引文制成闪卡', 'entry-button');
     makeCard.type = 'button'; makeCard.onclick = () => startFlashcardFromQuote(item);
@@ -3232,6 +3237,7 @@ async function initialize() {
         start: Number(parameters.get('start')),
         end: Number(parameters.get('end')),
         citation_id: parameters.get('citation_id') || '',
+        source_digest: parameters.get('source_digest') || '',
       } : parameters.get('location_valid') === '0' ? { location_valid: false } : paragraphLink ? {
         version: parameters.has('version') ? Number(parameters.get('version')) : undefined,
         paragraph_id: parameters.get('paragraph_id'),
@@ -3242,6 +3248,7 @@ async function initialize() {
         start: Number(parameters.get('start')),
         end: Number(parameters.get('end')),
         citation_id: parameters.get('citation_id') || '',
+        source_digest: parameters.get('source_digest') || '',
       });
     }
     if (documentId && !trailId && !passageLink && !readingLink) {
