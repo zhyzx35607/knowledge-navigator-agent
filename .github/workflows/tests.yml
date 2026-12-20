@@ -7,7 +7,7 @@ on:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 6
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -19,7 +19,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements-dev.lock
       - run: python -m pip install --no-deps -e .
-      - run: python -m pytest -q
+      - run: python -m pytest -q -n 4
       - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: python scripts/smoke_highlight_notebook.py
       - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
@@ -30,6 +30,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        name: Verify pinned Playwright Core packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for directory in .factory-tmp/browser .factory-tmp/offline-browser; do
+            npm ci --ignore-scripts --no-audit --no-fund --prefix "$directory"
+            node -e "const version=require('./$directory/node_modules/playwright-core/package.json').version; if (version !== '1.65.2') throw new Error('unexpected playwright-core ' + version);"
+          done
       - run: node --check navigator/static/app.js
       - run: node --check navigator/static/concept-map.js
       - run: node --check navigator/static/source-mindmap.js
