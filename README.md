@@ -34,14 +34,14 @@
 
 ## 安装与运行
 
-Windows（首次安装需要网络）：
+Windows（首次安装需要网络；新建虚拟环境时需要能通过 `py -3.12` 调用 Python 3.12；请在仓库根目录打开 PowerShell）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+安装脚本会创建（若不存在）`.venv` 并安装运行依赖；启动脚本使用该虚拟环境运行应用。打开 http://127.0.0.1:8792；端口冲突时可运行 `powershell -ExecutionPolicy Bypass -File scripts/start.ps1 -Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
 其他系统：
 
@@ -430,7 +430,13 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 
 ## 验证
 
-在仓库根目录安装测试依赖后，可按持续集成（CI）的 Python 与 Node 检查顺序运行：
+Windows PowerShell（在仓库根目录完成上文安装后）可运行以下命令安装开发依赖并执行 Python pytest：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/test.ps1
+```
+
+该脚本只运行 Python pytest，不包括下方的 Node 检查、离线评测或完整 CI 检查。在仓库根目录安装测试依赖后，可按持续集成（CI）的 Python 与 Node 检查顺序运行：
 
 ```bash
 python -m pip install -r requirements-dev.lock
