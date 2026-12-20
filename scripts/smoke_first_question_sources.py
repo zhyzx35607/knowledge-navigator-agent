@@ -231,13 +231,26 @@ def run() -> int:
             no_hit_id = no_hit.get("research_id")
             if not no_hit_id or json_request(base_url, f"/api/research/{no_hit_id}").get("status") != "not_found":
                 raise RuntimeError("The unsupported question was not persisted as not found")
+
+            print("首次本地资料问答出处核对：通过")
+            print(f"磁盘中文文档：{source_path}")
+            print(f"正式导入文档：{title}（document_id={document_id}）")
+            print(f"首次问题：{QUERY}")
+            print(f"本地检索回答：{result['answer']}")
+            for index, citation in enumerate(result["citations"], start=1):
+                print(
+                    f"引用 {index}：{title} v{citation['version']}"
+                    f"[{citation['start']}:{citation['end']}] 原文：{citation['quote']!r}"
+                )
+                print(f"来源阅读器路径：{citation['source_url']}")
+            print(f"无依据问题：{no_hit_query}")
+            print(
+                f"无依据问题结果：status={no_hit['status']}，"
+                f"citations={len(no_hit['citations'])}，答案：{no_hit['answer']}"
+            )
+            print("外部模型效果验证：未完成（本次仅运行本地模式，未调用外部模型）。")
         finally:
             stop_app(process)
-
-    print(
-        f"首次本地问答出处冒烟通过：写入并导入 1 份中文资料，核对 {citation_count} 条原文引用与定位，"
-        "确认事实可在出处片段中核对、研究记录已保存，且无依据问题没有伪造引用。"
-    )
     return citation_count
 
 
