@@ -483,3 +483,34 @@ test('offline pack button downloads only selected saved documents from the pack 
   assert.equal(element('#offline-pack-status').textContent, '已下载 1 篇资料。');
   assert.equal(element('#download-offline-pack').disabled, false);
 });
+
+test('note-link cards keep API text literal and explain unavailable targets', () => {
+  const { context } = harness();
+  const card = vm.runInContext(`renderReaderNoteLink({
+    text: '<img src=x onerror=alert(1)>', href: '../missing.md#heading', fragment: 'heading',
+    target_source_path: 'missing.md', status: 'missing_heading', target_document_id: 'missing',
+    context: 'A literal <script> citation.'
+  }, 'outgoing')`, context);
+  assert.equal(card.children[0].textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(card.children.some(child => child.tagName === 'button'), false);
+  assert.match(card.children.at(-1).textContent, /找不到标题片段/);
+  assert.equal(card.children[4].textContent, 'A literal <script> citation.');
+});
+
+test('note-link loading is non-blocking, ignores stale responses, and skips historical versions', async () => {
+  const { context, element, pending } = harness();
+  const reader = element('#reading-dialog');
+  reader.open = true; reader.dataset.documentId = 'source'; reader.dataset.revision = '4';
+  vm.runInContext('resetReaderNoteLinks()', context);
+  const loading = vm.runInContext("loadReaderNoteLinks('source', '4', { version: 2 }, 2)", context);
+  const endpoint = '/api/documents/source/links';
+  reader.dataset.revision = '5';
+  pending.get(endpoint)({ source_path: 'folder/source.md', outgoing: [], incoming: [] });
+  await loading;
+  assert.equal(element('#reading-note-links-source').textContent, '');
+  assert.equal(element('#reading-note-links-status').textContent, '正在读取笔记链接…');
+
+  const historical = vm.runInContext("loadReaderNoteLinks('source', '5', { version: 1 }, 2)", context);
+  await historical;
+  assert.match(element('#reading-note-links-status').textContent, /历史版本不显示当前笔记链接/);
+});

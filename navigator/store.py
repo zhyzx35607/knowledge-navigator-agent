@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 from .chunking import code_blocks, hierarchy
 from .graph_index import index_chunk, ranking
+from .importing import validate_source_path
 from .verification import verify_citation
 
 UNCHANGED = object()
@@ -60,7 +61,7 @@ class Store:
                 CREATE TABLE IF NOT EXISTS documents (
                     id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL,
                     entry_ids TEXT NOT NULL, version INTEGER NOT NULL, imported_at TEXT,
-                    digest TEXT NOT NULL, updated_at TEXT NOT NULL);
+                    digest TEXT NOT NULL, updated_at TEXT NOT NULL, source_path TEXT);
                 CREATE TABLE IF NOT EXISTS chunks (
                     id TEXT PRIMARY KEY, document_id TEXT NOT NULL REFERENCES documents(id)
                     ON DELETE CASCADE, quote TEXT NOT NULL);
@@ -89,6 +90,8 @@ class Store:
                 conn.execute("ALTER TABLE documents ADD COLUMN collection_id TEXT REFERENCES collections(id) ON DELETE SET NULL")
             if "imported_at" not in columns:
                 conn.execute("ALTER TABLE documents ADD COLUMN imported_at TEXT")
+            if "source_path" not in columns:
+                conn.execute("ALTER TABLE documents ADD COLUMN source_path TEXT")
             conn.executescript("""
                 CREATE TABLE IF NOT EXISTS document_versions (
                     document_id TEXT, version INTEGER, title TEXT, body TEXT, digest TEXT,
@@ -232,7 +235,9 @@ class Store:
         return self.reading_progress(document_id, paragraph_ids)
 
     def put(self, id: str, title: str, body: str, entry_ids: list[str], expected_version=None,
-            collection_id=UNCHANGED):
+            collection_id=UNCHANGED, source_path=UNCHANGED):
+        if source_path is not UNCHANGED:
+            source_path = validate_source_path(source_path)
         with self.connection() as conn:
             # Lock before checking the version so another writer cannot pass
             # the same optimistic-lock check before this update commits.
@@ -249,6 +254,8 @@ class Store:
             self._put(conn, id, title, body, entry_ids)
             if collection_id is not UNCHANGED:
                 conn.execute("UPDATE documents SET collection_id=? WHERE id=?", (collection_id, id))
+            if source_path is not UNCHANGED:
+                conn.execute("UPDATE documents SET source_path=? WHERE id=?", (source_path, id))
             return self._document(conn.execute("SELECT * FROM documents WHERE id=?", (id,)).fetchone())
 
     def _put(self, conn, id, title, body, entry_ids):
@@ -399,10 +406,12 @@ class Store:
             if not set(entry_ids) <= known:
                 raise PermissionError("文档绑定了白名单外的入口")
             for item in items:
+                source_path = validate_source_path(item.get("source_path"))
                 document_id = uuid.uuid4().hex
                 self._put(conn, document_id, item["filename"], item["body"], list(entry_ids))
-                conn.execute("UPDATE documents SET collection_id=? WHERE id=?", (collection_id, document_id))
-                imported.append({"id": document_id, "title": item["filename"]})
+                conn.execute("UPDATE documents SET collection_id=?,source_path=? WHERE id=?",
+                             (collection_id, source_path, document_id))
+                imported.append({"id": document_id, "title": item["filename"], "source_path": source_path})
         return imported
 
     def save_research(self, result):

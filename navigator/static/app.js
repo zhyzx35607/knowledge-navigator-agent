@@ -1839,7 +1839,7 @@ function chooseImport(files) {
 async function encodeFile(file) {
   const bytes = new Uint8Array(await file.arrayBuffer()); let binary = '';
   for (let index = 0; index < bytes.length; index += 8192) binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
-  return { filename: file.name, content_base64: btoa(binary) };
+  return { filename: file.name, source_path: file.webkitRelativePath || file.name, content_base64: btoa(binary) };
 }
 $('#import-form').onsubmit = async event => {
   event.preventDefault(); $('#import-error').hidden = true; $('#submit-import').disabled = true; $('#choose-files').disabled = true;
@@ -3647,6 +3647,119 @@ $('#reading-body').addEventListener('keydown', event => {
   }
 });
 
+function resetReaderNoteLinks() {
+  $('#reading-note-links-source').textContent = '';
+  $('#reading-note-links-status').textContent = '正在读取笔记链接…';
+  $('#reading-note-links-outgoing').replaceChildren();
+  $('#reading-note-links-incoming').replaceChildren();
+}
+
+function readerNoteLinksCurrent(documentId, revision) {
+  const reader = $('#reading-dialog');
+  return reader.open && reader.dataset.documentId === documentId && String(reader.dataset.revision) === String(revision);
+}
+
+function appendReaderNoteLinkDetail(card, label, value) {
+  if (value === null || value === undefined || value === '') return;
+  const detail = node('p', '', 'muted compact');
+  detail.textContent = `${label}：${value}`;
+  card.append(detail);
+}
+
+function renderReaderNoteLink(link, direction) {
+  const card = node('article', '', 'reading-note-link');
+  const title = direction === 'outgoing'
+    ? (link.text || link.target_title || link.target_source_path || link.href)
+    : (link.source_title || link.source_path || link.href);
+  card.append(node('strong', title));
+  appendReaderNoteLinkDetail(card, '来源路径', direction === 'outgoing' ? link.target_source_path : link.source_path);
+  appendReaderNoteLinkDetail(card, '原始链接', link.href);
+  appendReaderNoteLinkDetail(card, '标题片段', link.fragment ? `#${link.fragment}` : '无');
+  if (link.context) card.append(node('p', link.context, 'reading-note-link-context'));
+
+  const status = link.status || (link.resolved ? 'resolved' : 'missing');
+  let unavailableReason = '';
+  if (status === 'missing') unavailableReason = '目标笔记不存在。';
+  else if (status === 'ambiguous') unavailableReason = '目标路径对应多篇笔记，无法确定唯一目标。';
+  else if (status === 'missing_heading') unavailableReason = `找不到标题片段「${link.fragment || ''}」。`;
+  else if (!link.target_document_id) unavailableReason = '没有可打开的目标笔记。';
+
+  if (unavailableReason) {
+    card.append(node('p', unavailableReason, 'reading-note-link-unavailable'));
+    if (status === 'ambiguous' && Array.isArray(link.target_candidates) && link.target_candidates.length) {
+      const candidates = node('ul', '', 'reading-note-link-candidates');
+      for (const candidate of link.target_candidates) {
+        const title = candidate.title || candidate.source_path || candidate.id || '未命名笔记';
+        const label = candidate.source_path && candidate.source_path !== title
+          ? `${title}（${candidate.source_path}）`
+          : title;
+        candidates.append(node('li', label));
+      }
+      card.append(candidates);
+    }
+    return card;
+  }
+
+  const button = node('button', direction === 'outgoing' ? '打开目标笔记' : '回到引用位置', 'entry-button');
+  button.type = 'button';
+  button.onclick = () => {
+    if (direction === 'outgoing') {
+      const evidence = {
+        ...(Number.isInteger(link.target_version) ? { version: link.target_version } : {}),
+        ...(link.target_digest ? { source_digest: link.target_digest } : {}),
+        ...(Number.isInteger(link.target_start) && Number.isInteger(link.target_end)
+          ? {
+            start: link.target_start,
+            end: link.target_end,
+            ...(link.target_quote ? { quote: link.target_quote } : {}),
+          }
+          : {}),
+      };
+      openDocumentReader(link.target_document_id, evidence).catch(error => showError(error, '#reading-error'));
+      return;
+    }
+
+    const evidence = {
+      version: link.source_version,
+      source_digest: link.source_digest,
+      paragraph_id: link.paragraph_id,
+      start: link.context_start,
+      end: link.context_end,
+      quote: link.context,
+    };
+    openDocumentReader(link.source_document_id, evidence).catch(error => showError(error, '#reading-error'));
+  };
+  card.append(button);
+  return card;
+}
+
+async function loadReaderNoteLinks(documentId, revision, source, latestVersion) {
+  const sourceLabel = $('#reading-note-links-source');
+  const status = $('#reading-note-links-status');
+  if (source.version !== latestVersion) {
+    sourceLabel.textContent = '当前查看的是历史版本。';
+    status.textContent = '历史版本不显示当前笔记链接，避免把新版关系误认为与此版本一致。';
+    return;
+  }
+
+  try {
+    const result = await api(`/api/documents/${encodeURIComponent(documentId)}/links`);
+    if (!readerNoteLinksCurrent(documentId, revision)) return;
+    sourceLabel.textContent = result.source_path ? `来源路径：${result.source_path}` : '';
+    const outgoing = Array.isArray(result.outgoing) ? result.outgoing : [];
+    const incoming = Array.isArray(result.incoming) ? result.incoming : [];
+    $('#reading-note-links-outgoing').replaceChildren(...outgoing.map(link => renderReaderNoteLink(link, 'outgoing')));
+    $('#reading-note-links-incoming').replaceChildren(...incoming.map(link => renderReaderNoteLink(link, 'incoming')));
+    status.textContent = outgoing.length || incoming.length
+      ? `找到 ${outgoing.length} 条出链、${incoming.length} 条入链。`
+      : '没有找到相对 Markdown 笔记链接。';
+  } catch (error) {
+    if (!readerNoteLinksCurrent(documentId, revision)) return;
+    sourceLabel.textContent = '';
+    status.textContent = `笔记链接载入失败：${error.message}`;
+  }
+}
+
 async function openDocumentReader(documentId, evidence = null) {
   appendReadingProgressControls();
   const reader = $('#reading-dialog'), body = $('#reading-body');
@@ -3662,17 +3775,19 @@ async function openDocumentReader(documentId, evidence = null) {
       await persistReadingProgress(previousDocumentId);
     } catch (error) {
       if (previousDocumentId === documentId) {
-        $('#reading-status').textContent = `进度保存失败：${error.message}`;
+        if (String(reader.dataset.revision) === String(revision)) $('#reading-status').textContent = `进度保存失败：${error.message}`;
         return;
       }
     }
   }
+  if (String(reader.dataset.revision) !== String(revision)) return;
   reader.dataset.progressEnabled = 'false';
   reader.dataset.trackProgress = 'false';
   reader.dataset.documentId = documentId;
   renderReaderFavoriteButton();
   $('#reading-status').textContent = '正在载入原文…';
   $('#reading-error').hidden = true;
+  resetReaderNoteLinks();
   body.replaceChildren();
   if (!reader.open) reader.showModal();
   try {
@@ -3681,6 +3796,7 @@ async function openDocumentReader(documentId, evidence = null) {
       api(`/api/documents/${encodeURIComponent(documentId)}/versions`),
       api(`/api/reading-progress/${encodeURIComponent(documentId)}`),
     ]);
+    if (String(reader.dataset.revision) !== String(revision)) return;
     await loadReadingHistory();
     loadReadingExportSources();
     const version = Number.isInteger(evidence?.version) ? evidence.version : versions[0]?.version;
@@ -3738,11 +3854,14 @@ async function openDocumentReader(documentId, evidence = null) {
     $('#reading-snooze').disabled = false;
     if (reader.dataset.progressEnabled !== 'true') $('#reading-progress-summary').textContent = '历史版本不记录阅读进度。';
     reader.dataset.trackProgress = 'false';
+    loadReaderNoteLinks(documentId, revision, source, versions[0]?.version);
   } catch (error) { if (String(reader.dataset.revision) === String(revision)) showError(error, '#reading-error'); }
 }
 
 $('#reading-dialog').addEventListener('close', () => {
   clearTimeout(readingProgressTimer);
+  const reader = $('#reading-dialog');
+  reader.dataset.revision = String((Number(reader.dataset.revision) || 0) + 1);
   const documentId = $('#reading-dialog').dataset.documentId;
   if (documentId && $('#reading-dialog').dataset.progressEnabled === 'true') {
     saveCurrentReadingPosition().catch(() => {});

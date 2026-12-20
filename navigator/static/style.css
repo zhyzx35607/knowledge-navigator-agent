@@ -152,6 +152,20 @@ main { justify-self: center; margin: 0; }
 .reading-body { max-height: min(62vh, 720px); overflow: auto; margin-top: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcf8; color: var(--ink); font-size: 14px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .reading-body:focus { outline: 2px solid #a2cbb7; outline-offset: 2px; }
 .reading-highlight { background: #fae89c; color: inherit; scroll-margin: 40px; }
+.reading-note-links { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #f7faf5; }
+.reading-note-links h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.reading-note-links h4 { margin: 0 0 9px; font-size: 12px; font-weight: 600; }
+.reading-note-links-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.reading-note-links-columns > section { min-width: 0; }
+.reading-note-link-list { display: grid; gap: 9px; max-height: 290px; overflow: auto; }
+.reading-note-link { min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.reading-note-link strong { font-size: 12px; font-weight: 600; }
+.reading-note-link p, #reading-note-links-source { overflow-wrap: anywhere; }
+.reading-note-link-context { margin: 9px 0; padding-left: 9px; border-left: 2px solid #c6d6bd; color: #566960; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reading-note-link-candidates { margin: 7px 0 0; padding-left: 20px; color: #73542e; font-size: 12px; overflow-wrap: anywhere; }
+.reading-note-link .entry-button { margin: 9px 0 0; padding: 7px 10px; font-size: 11px; }
+.reading-note-link .entry-button:disabled { cursor: not-allowed; }
+.reading-note-link-unavailable { color: #9a5a2e; }
 .reading-dialog .dialog-actions { justify-content: space-between; align-items: center; }
 .reading-dialog .dialog-actions .primary { margin-left: auto; }
 .reading-dialog .dialog-actions > div { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
@@ -179,6 +193,7 @@ main { justify-self: center; margin: 0; }
 .cross-source-empty { margin: 0; padding: 12px; border-radius: 8px; background: white; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .bilingual-original .entry-button { margin: 9px 0 0; padding: 7px 10px; }
 @media (max-width: 730px) {
+  .reading-note-links-columns { grid-template-columns: minmax(0, 1fr); }
   .evidence-source-filter { width: 100%; align-items: stretch; flex-direction: column; }
   .evidence-source-filter select { width: 100%; }
   .reading-dialog.lookup-open .reading-layout { grid-template-columns: 1fr; }

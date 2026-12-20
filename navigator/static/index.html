@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"><link rel="stylesheet" href="/static/source-mindmap.css"><link rel="stylesheet" href="/static/source-glossary.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知径 · 个人知识导航</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/concept-map.css"><link rel="stylesheet" href="/static/source-mindmap.css"><link rel="stylesheet" href="/static/source-glossary.css"></head>
 <body>
   <aside class="sidebar">
     <a class="brand" href="/"><span class="brand-mark">知</span><span>知径<small>知识导航</small></span></a>
@@ -227,6 +227,16 @@
     <div id="reading-layout" class="reading-layout">
       <section class="reading-main" aria-label="资料原文">
         <div id="reading-body" class="reading-body" tabindex="0"></div>
+        <section id="reading-note-links" class="reading-note-links" aria-labelledby="reading-note-links-title">
+          <h3 id="reading-note-links-title">笔记链接导航</h3>
+          <p id="reading-note-links-source" class="muted compact"></p>
+          <p class="muted compact">只沿相对 Markdown 文件链接阅读，不会修改笔记；保留链接中的标题片段（fragment）。</p>
+          <p id="reading-note-links-status" class="muted compact" role="status" aria-live="polite"></p>
+          <div class="reading-note-links-columns">
+            <section aria-labelledby="reading-note-links-outgoing-title"><h4 id="reading-note-links-outgoing-title">出链 · 继续阅读</h4><div id="reading-note-links-outgoing" class="reading-note-link-list"></div></section>
+            <section aria-labelledby="reading-note-links-incoming-title"><h4 id="reading-note-links-incoming-title">入链 · 谁引用了这篇笔记</h4><div id="reading-note-links-incoming" class="reading-note-link-list"></div></section>
+          </div>
+        </section>
         <div class="dialog-actions"><span class="muted compact">选中原文后可查找其他资料、保存到主题笔记、制作复习卡、生成小测验、写读书笔记或加入术语表。</span><div><button id="find-cross-source" class="entry-button" type="button">在其他资料中查找</button><button id="save-selected-excerpt" class="entry-button" type="button">保存为重点</button><button id="create-review-card" class="entry-button" type="button">制作复习卡</button><button id="create-reading-quiz" class="entry-button" type="button">生成小测验</button><button id="save-reading-note" class="primary" type="button">写读书笔记</button><button id="save-reading-glossary" class="entry-button" type="button">加入阅读术语</button></div></div>
         <section id="reading-highlights" class="reading-highlights" aria-label="本资料已保存的主题摘录"></section>
       </section>
