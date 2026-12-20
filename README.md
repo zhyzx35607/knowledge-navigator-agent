@@ -435,7 +435,7 @@ Windows 启动脚本只读取白名单变量，不执行 `.env`。手动启动�
 ```bash
 python -m pip install -r requirements-dev.lock
 python -m pip install --no-deps -e .
-python -m pytest -q
+python -m pytest -q -n 2
 python scripts/check_test_floor.py --minimum 150
 node --check navigator/static/app.js
 node --check navigator/static/concept-map.js
@@ -456,7 +456,7 @@ py -3.12 -m pip install --no-deps -e .
 py -3.12 -m pytest -vv tests/test_knowledge_navigator_indexing.py
 ```
 
-工作流中 pytest 的完整命令是 `python -m pytest -q`；单测命令用于隔离定位。旧版基线 `a0f79e9` 上用同一回归用例复现的首个异常是 `ValueError: unable to split UTF-8 input`，位置为 `knowledge_navigator/indexing/core.py:87`。触发输入为 `# 研究\r\n🌱甲乙\r\n次行\r\n` 和 `max_chars=2`：旧实现按 UTF-8 字节切两字节，四字节的 `🌱` 不能形成合法片段，逐字节回退到空片段后抛错。当前实现位于 `knowledge_navigator/indexing/core.py`：按 Unicode 字符数切块，再累计每块 UTF-8 编码长度计算原文件字节偏移；同时把 CRLF 中的 `\r` 排除在正文外、保留两个换行字节的偏移推进。回归测试逐块核对原文、标题、CRLF 及字节范围。
+工作流中 pytest 的完整命令是 `python -m pytest -q -n 2`；pytest-xdist 以两个 worker 并行执行所有既有测试，不筛选、不跳过测试。单测命令用于隔离定位。旧版基线 `a0f79e9` 上用同一回归用例复现的首个异常是 `ValueError: unable to split UTF-8 input`，位置为 `knowledge_navigator/indexing/core.py:87`。触发输入为 `# 研究\r\n🌱甲乙\r\n次行\r\n` 和 `max_chars=2`：旧实现按 UTF-8 字节切两字节，四字节的 `🌱` 不能形成合法片段，逐字节回退到空片段后抛错。当前实现位于 `knowledge_navigator/indexing/core.py`：按 Unicode 字符数切块，再累计每块 UTF-8 编码长度计算原文件字节偏移；同时把 CRLF 中的 `\r` 排除在正文外、保留两个换行字节的偏移推进。回归测试逐块核对原文、标题、CRLF 及字节范围。
 
 这次复现明确说明了旧实现的失败命令、异常和行号，但不能冒充历史 GitHub Actions 原始日志；该日志在本次未登录会话中无法读取。CI 中 Windows + Python 3.12 现在会运行下方正式接口冒烟，其他既有 pytest、Node、golden 评测检查均保留。
 
