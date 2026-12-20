@@ -44,12 +44,15 @@ def _paragraphs(path: Path, block_size: int = 65536) -> Iterator[tuple[int, int,
         while b"\n" in pending:
             line, _, rest = pending.partition(b"\n")
             pending = bytearray(rest)
-            start, end = position, position + len(line)
+            # Keep byte positions relative to the source while excluding the
+            # carriage return that belongs to a Windows CRLF line ending.
+            content = line[:-1] if line.endswith(b"\r") else line
+            start, end = position, position + len(content)
             position += len(line) + 1
             try:
-                decoded = line.decode("utf-8")
+                decoded = content.decode("utf-8")
             except UnicodeDecodeError:
-                decoded = line.decode("utf-8", errors="replace")
+                decoded = content.decode("utf-8", errors="replace")
             match = re.match(r"^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$", decoded)
             if match:
                 heading = match.group(2)
@@ -70,23 +73,17 @@ def parse_file(path: Path, max_chars: int = 900) -> Iterator[tuple[int, int, str
     if max_chars < 1:
         raise ValueError("max_chars must be positive")
     for start, end, heading, line in _paragraphs(path):
-        raw = line.encode("utf-8")
         if len(line) <= max_chars:
             yield start, end, heading, line
             continue
-        offset = 0
-        while offset < len(raw):
-            piece = raw[offset:offset + max_chars]
-            while piece:
-                try:
-                    text = piece.decode("utf-8")
-                    break
-                except UnicodeDecodeError:
-                    piece = piece[:-1]
-            if not piece:
-                raise ValueError("unable to split UTF-8 input")
-            yield start + offset, start + offset + len(piece), heading, text
-            offset += len(piece)
+        char_offset = 0
+        byte_offset = 0
+        while char_offset < len(line):
+            text = line[char_offset:char_offset + max_chars]
+            encoded = text.encode("utf-8")
+            yield start + byte_offset, start + byte_offset + len(encoded), heading, text
+            char_offset += len(text)
+            byte_offset += len(encoded)
 
 
 class DocumentIndex:

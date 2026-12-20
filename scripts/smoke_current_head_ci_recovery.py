@@ -24,6 +24,17 @@ SOURCES = (
 )
 
 
+def configure_output_encoding() -> None:
+    """Keep the Chinese smoke result printable on Windows code-page streams."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
+configure_output_encoding()
+
+
 def free_port() -> int:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
