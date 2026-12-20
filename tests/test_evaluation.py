@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from navigator.evaluate import run_evaluation
@@ -30,14 +31,31 @@ def test_golden_100_structure_enforces_hard_category_counts():
     assert sum(counts.values()) == 100
 
 
-def test_three_way_live_route_skips_without_real_embedding(monkeypatch):
-    import os
-    from pathlib import Path
+def test_live_route_skips_dense_and_fusion_without_real_embedding(monkeypatch, tmp_path):
     from navigator.evaluate import run_evaluation
 
     for name in ("EMBEDDING_BASE_URL", "EMBEDDING_NAME", "EMBEDDING_API_KEY"):
         monkeypatch.delenv(name, raising=False)
-    result = run_evaluation(Path(__file__).parents[1] / "benchmarks/golden_100/dataset.json", "live")
+    dataset_path = tmp_path / "live-route.json"
+    dataset_path.write_text(json.dumps({
+        "version": "live-route-test-v1",
+        "provenance": "Synthetic fixture for unavailable embedding behavior.",
+        "documents": [{
+            "id": "fixture-document",
+            "title": "Fixture document",
+            "collection": "fixtures",
+            "body": "The deterministic retrieval fixture has a searchable fact.",
+        }],
+        "cases": [{
+            "id": "fixture-case",
+            "query": "deterministic retrieval fixture",
+            "relevant": ["fixture-document"],
+            "sections": ["searchable fact"],
+        }],
+    }), encoding="utf-8")
+
+    result = run_evaluation(dataset_path, "live")
+    assert all(result["modes"][key]["status"] == "completed" for key in ("bm25", "graph"))
     assert all(result["modes"][key]["status"] == "skipped" for key in ("dense", "fusion"))
     assert "real embedding endpoint" in result["modes"]["dense"]["reason"]
 
