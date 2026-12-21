@@ -76,12 +76,13 @@ def decode_files(files):
                 if not members or len(members) + len(result) > 20:
                     raise ValueError("ZIP 文件数超出限制或为空")
                 for member in members:
-                    parts = member.filename.split("/")
+                    member_name = member.orig_filename
+                    parts = member_name.split("/")
                     if (any(part in {"", ".", ".."} for part in parts) or
-                            any(char in member.filename for char in "\\:") or
-                            any(ord(char) < 32 for char in member.filename) or len(parts[-1]) > 120):
+                            any(char in member_name for char in "\\:") or
+                            any(ord(char) < 32 for char in member_name) or len(parts[-1]) > 120):
                         raise ValueError("ZIP 文件名不受支持")
-                    member_path = validate_source_path(member.filename)
+                    member_path = validate_source_path(member_name)
                     if "/" in source_path:
                         member_path = validate_source_path(source_path.rsplit("/", 1)[0] + "/" + member_path)
                     if member.file_size > MAX_FILE_BYTES or total + member.file_size > MAX_TOTAL_BYTES:

@@ -21,6 +21,16 @@
 
 测试现显式让子进程以 UTF-8 输出，并用 UTF-8 解码捕获内容，避免结果受 Windows 系统代码页影响。
 
+# Windows ZIP 笔记恢复回归（2026-12-21）
+
+CI 失败作业均指向提交 `a1cbce1d9456bd6092f53f0a1edb94563f7f56af`。匿名 Actions run/job API 返回了两个 job 的具体链接、同一 `head_sha` 及步骤结论：Python 3.11 的 job `156445002552` 和 Python 3.12 的 job `156445012421` 均在 `Run python -m pytest -q` 以失败结束，后续步骤被跳过。匿名日志下载接口返回 403（公共 API rate limit 已耗尽），当前环境没有 GitHub 登录凭证；因此未取得完整原始日志，两个作业各自首个有效异常仍未确认。不能把本地模拟等同于 Windows runner 复现。
+
+- 3.11 作业：https://github.com/zhyzx35607/knowledge-navigator-agent/actions/runs/50699544196/job/156445002552
+- 3.12 作业：https://github.com/zhyzx35607/knowledge-navigator-agent/actions/runs/50699547733/job/156445012421
+- 修复前：Linux / CPython 3.11.18 与 3.12.3 的 Windows ZIP 分隔符模拟可复现反斜杠成员名经过 `ZipInfo.filename` 规范化后绕过安全校验；这不是 Windows runner 原始日志，也不代表整套 Windows pytest 结果。
+- 修复：导入校验使用 `ZipInfo.orig_filename` 检查 ZIP 中的原始成员名，并增加模拟 Windows 分隔符的回归测试。修复后的 Python 3.12.3 定向结果为 31 passed、1 warning（Linux）；Python 3.11 和完整 CI 结果需以本轮后续验证及同一提交的 Actions 结果为准。
+- `scripts/smoke_knowledge_windows_recovery.py` 使用临时中文笔记、正式 Uvicorn 入口和真实 HTTP，验证笔记正文、已有相对链接的目标版本与锚点正文，并比较导入前后的源 Markdown 快照；Windows 的 Python 3.11/3.12 CI 作业均运行此冒烟。它不是完整浏览器 UI 测试。
+
 # v0.2 本地验证记录
 
 日期：2026-11-06，Windows / Python 3.12。以下来自实际运行。

@@ -2,7 +2,8 @@ import base64
 import hashlib
 import sqlite3
 from io import BytesIO
-from zipfile import ZipFile
+from unittest.mock import patch
+from zipfile import ZipFile, ZipInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +22,9 @@ def archive_bytes(members):
     buffer = BytesIO()
     with ZipFile(buffer, "w") as archive:
         for filename, body in members:
-            archive.writestr(filename, body)
+            member = ZipInfo(filename)
+            member.filename = filename
+            archive.writestr(member, body)
     return buffer.getvalue()
 
 
@@ -67,6 +70,13 @@ def test_source_paths_allow_relative_unicode_spaces_and_link_punctuation():
 def test_zip_paths_reject_unsafe_members(member_path):
     with pytest.raises(ValueError):
         decode_files([encoded("notes.zip", archive_bytes([(member_path, "content")]))])
+
+
+def test_zip_paths_reject_backslashes_after_windows_normalization():
+    payload = archive_bytes([("notes\\note.md", "content")])
+    with patch("zipfile.os.sep", "\\"):
+        with pytest.raises(ValueError):
+            decode_files([encoded("notes.zip", payload)])
 
 
 def test_upload_rejects_mismatched_source_filename():

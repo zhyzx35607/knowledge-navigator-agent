@@ -452,7 +452,13 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。Ubuntu + Python 3.12 还会运行高亮笔记冒烟：
+CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述通用检查。Windows 的两个 Python 版本还会运行笔记恢复冒烟：
+
+```bash
+python scripts/smoke_knowledge_windows_recovery.py
+```
+
+该脚本使用临时目录创建中文笔记 ZIP，通过正式 Uvicorn 启动方式和真实 HTTP 导入、读取笔记，沿已有链接解析并读取目标正文与锚点，最后确认原始 Markdown 文件未变化，不会触碰个人资料库。Ubuntu + Python 3.12 还会运行高亮笔记冒烟：
 
 ```bash
 python scripts/smoke_highlight_notebook.py
