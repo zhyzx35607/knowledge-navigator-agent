@@ -115,7 +115,7 @@ def start_app(database: Path, port: int) -> subprocess.Popen:
 
 
 def verify_citation(base_url: str, citation: dict, document_id: str,
-                    title: str, source_body: str, digest: str) -> None:
+                    title: str, source_body: str, digest: str) -> dict[str, object]:
     citation_id = citation.get("citation_id")
     if not isinstance(citation_id, str) or not citation_id:
         raise RuntimeError("引用缺少 citation ID")
@@ -173,6 +173,19 @@ def verify_citation(base_url: str, citation: dict, document_id: str,
             or version_response.get("body") != source_body
             or version_response["body"][start:end] != quote):
         raise RuntimeError("版本接口正文或 Unicode 字符切片与本地导入内容不一致")
+    return {
+        "citation_id": citation_id,
+        "document_id": document_id,
+        "title": title,
+        "version": version,
+        "quote": quote,
+        "start": start,
+        "end": end,
+        "digest": digest,
+        "source_url": source_url,
+        "reader_html_checked": True,
+        "version_body_checked": True,
+    }
 
 
 def run() -> int:
@@ -227,11 +240,35 @@ def run() -> int:
             citations = result.get("citations")
             if not isinstance(citations, list) or len(citations) != 1:
                 raise RuntimeError("本地 BM25 检索没有返回唯一引用")
-            verify_citation(base_url, citations[0], document_id, title, source_body, digest)
+            citation_details = verify_citation(
+                base_url, citations[0], document_id, title, source_body, digest,
+            )
         finally:
             stop_app(process)
 
-    print("知识库 Windows 搜索恢复冒烟通过：导入 2 份中文资料，BM25 命中并核验 1 条引用，版本正文、Unicode 字符偏移和来源阅读器链接有效。")
+    imported_ids = {item["title"]: item["id"] for item in imported}
+    print("知识库 Windows 搜索恢复冒烟通过：完整结束日志")
+    print(f"temporary_directory={workspace}")
+    print(f"files=[{TXT_NAME}, {MD_NAME}]")
+    print(f"imported_count={len(imported)}")
+    print(f"imported_document_ids={json.dumps(imported_ids, ensure_ascii=False, sort_keys=True)}")
+    print(f"query={QUERY}")
+    print(f"search_status={result['status']}")
+    print(f"retrieval_path={retrieval['path']}")
+    print(f"model_called={result['model_called']}")
+    print(f"scope_document_ids={result['scope_document_ids']}")
+    print(f"citation_id={citation_details['citation_id']}")
+    print(f"citation_document_id={citation_details['document_id']}")
+    print(f"citation_title={citation_details['title']}")
+    print(f"citation_version={citation_details['version']}")
+    print(f"hit_text={citation_details['quote']}")
+    print(f"quote={citation_details['quote']}")
+    print(f"start={citation_details['start']}")
+    print(f"end={citation_details['end']}")
+    print(f"digest_sha256={citation_details['digest']}")
+    print(f"source_url={citation_details['source_url']}")
+    print(f"reader_html_checked={citation_details['reader_html_checked']}")
+    print(f"version_body_checked={citation_details['version_body_checked']}")
     return 0
 
 
