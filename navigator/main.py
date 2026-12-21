@@ -64,8 +64,9 @@ from knowledge_navigator_agent.parallel_reading import (
 from .agent import AgentFailure, run_agent
 from .exporting import answer_markdown, tree_export
 from .flashcards import Flashcards
-from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
+from .importing import MAX_REQUEST_BYTES, MAX_SOURCE_PATH_LENGTH, ImportBatch, decode_files, validate_source_path
 from .model import ModelClient, ModelConfig, ModelFailure
+from .note_links import find_heading, parse_note_links
 from .offline_reading_pack import build_offline_reading_pack
 from .protocol import InvalidResult, Proposal, validate_result
 from .query_planner import EntityConstraint, QueryIntent
@@ -119,6 +120,12 @@ class DocumentInput(BaseModel):
     entry_ids: list[str] = Field(default_factory=list, max_length=20)
     expected_version: int | None = Field(default=None, ge=0)
     collection_id: str | None = Field(default=None, max_length=64)
+    source_path: str | None = Field(default=None, max_length=MAX_SOURCE_PATH_LENGTH)
+
+    @field_validator("source_path")
+    @classmethod
+    def valid_source_path(cls, source_path: str | None) -> str | None:
+        return validate_source_path(source_path)
 
 
 class ReadingProgressInput(BaseModel):
@@ -435,6 +442,68 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
     def documents():
         return store.documents()
 
+    @app.get("/api/documents/{document_id}/links")
+    def document_links(document_id: str):
+        all_documents = store.documents()
+        document = next((item for item in all_documents if item["id"] == document_id), None)
+        if document is None:
+            raise HTTPException(404, "文档不存在")
+
+        collection_id = document.get("collection_id")
+        scoped_documents = [item for item in all_documents
+                            if item.get("collection_id") == collection_id]
+        documents_by_id = {item["id"]: item for item in scoped_documents}
+
+        def enrich(source, link):
+            target = next((item for item in scoped_documents
+                           if item["id"] == link["target_document_id"]), None)
+            heading = None
+            if target is not None and link["fragment"]:
+                heading = find_heading(target["body"], link["fragment"])
+                if heading is None:
+                    link = {**link, "status": "missing_heading"}
+            return {
+                **link,
+                "source_document_id": source["id"],
+                "source_title": source["title"],
+                "source_path": source.get("source_path"),
+                "source_version": source["version"],
+                "source_digest": source["digest"],
+                "target_source_path": (target.get("source_path") if target is not None
+                                       else link["target_source_path"]),
+                "target_version": target["version"] if target is not None else None,
+                "target_digest": target["digest"] if target is not None else None,
+                "target_candidates": [
+                    {**candidate, "source_path": documents_by_id.get(candidate["id"], {}).get("source_path")}
+                    for candidate in link["target_candidates"]
+                ],
+                "target_start": heading["start"] if heading is not None else None,
+                "target_end": heading["end"] if heading is not None else None,
+                "target_quote": (target["body"][heading["start"]:heading["end"]]
+                                 if heading is not None else None),
+                "target_heading": heading["title"] if heading is not None else None,
+            }
+
+        outgoing = [enrich(document, link) for link in parse_note_links(
+            document.get("source_path"), document["body"], scoped_documents,
+            collection_id=collection_id)]
+        incoming = []
+        for source in scoped_documents:
+            if source["id"] == document_id:
+                continue
+            for link in parse_note_links(source.get("source_path"), source["body"], scoped_documents,
+                                         collection_id=collection_id):
+                if link["target_document_id"] == document_id:
+                    incoming.append(enrich(source, link))
+        return {
+            "document_id": document["id"],
+            "title": document["title"],
+            "source_path": document.get("source_path"),
+            "collection_id": collection_id,
+            "outgoing": outgoing,
+            "incoming": incoming,
+        }
+
     @app.get("/api/favorites")
     def list_favorites():
         return store.favorites()
@@ -609,7 +678,8 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         try:
             return store.put(document_id, value.title.strip(), value.body.strip(),
                              value.entry_ids, value.expected_version,
-                             value.collection_id if "collection_id" in value.model_fields_set else UNCHANGED)
+                             value.collection_id if "collection_id" in value.model_fields_set else UNCHANGED,
+                             source_path=value.source_path if "source_path" in value.model_fields_set else UNCHANGED)
         except PermissionError as exc:
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
