@@ -41,6 +41,13 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
+也可以在仓库根目录的 PowerShell 中直接运行脚本。需要指定端口时，将端口参数传给启动脚本：
+
+```powershell
+.\scripts\setup.ps1
+.\scripts\start.ps1 -Port 8792
+```
+
 启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
 
 其他系统：
@@ -371,6 +378,26 @@ python scripts/quote_board_smoke.py
 | 本地 + BM25 | FTS5/中文双字词检索，展示原文；不调用外部服务 |
 | 本地 + 混合 | 在原始范围内取 BM25 与真实向量候选，用 RRF 融合；仍只展示证据 |
 | 智能体模式 + 任一种召回 | 模型控制 `search → read → final`；只有本轮实际读取的原文可作为引用 |
+
+### Windows PowerShell 本地搜索
+
+保持应用运行，在另一个 PowerShell 窗口从仓库根目录发送本地 BM25 请求。下面的查询命中首次启动时自带的“每周复盘”示例资料：
+
+```powershell
+$RequestBody = @{
+    query = '每周复盘'
+    mode = 'local'
+    retrieval_method = 'bm25'
+} | ConvertTo-Json
+$Response = Invoke-RestMethod `
+    -Uri 'http://127.0.0.1:8792/api/search' `
+    -Method Post `
+    -ContentType 'application/json; charset=utf-8' `
+    -Body ([Text.Encoding]::UTF8.GetBytes($RequestBody))
+$Response | ConvertTo-Json -Depth 8
+```
+
+资料已导入时，返回 JSON 中应看到 `"status": "matched"`、`"retrieval": { "path": "bm25" }` 和 `citations`。若改用尚未导入资料中的词语，接口会返回 `status` 为 `not_found`，可换成已导入资料中的关键词重试。
 
 复制 `.env.example` 为 `.env`，按需填写：
 
