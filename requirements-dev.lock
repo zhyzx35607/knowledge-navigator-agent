@@ -16,6 +16,8 @@ click==8.5.0
     # via uvicorn
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
+execnet==2.1.2
+    # via pytest-xdist
 fastapi==0.162.0
     # via knowledge-navigator-agent (pyproject.toml)
 h11==0.16.0
@@ -38,6 +40,7 @@ packaging==26.3
     # via pytest
 pluggy==1.7.0
     # via pytest
+    #   pytest-xdist
 pydantic==2.14.3
     # via fastapi
 pydantic-core==2.50.4
@@ -47,6 +50,9 @@ pygments==2.21.0
 pypdf==6.21.4
     # via knowledge-navigator-agent (pyproject.toml)
 pytest==9.2.0
+    # via knowledge-navigator-agent (pyproject.toml)
+    #   pytest-xdist
+pytest-xdist==3.9.0
     # via knowledge-navigator-agent (pyproject.toml)
 starlette==1.10.0
     # via fastapi
