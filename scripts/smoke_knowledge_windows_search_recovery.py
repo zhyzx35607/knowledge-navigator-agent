@@ -17,7 +17,6 @@ import urllib.request
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
 QUERY = "蓝杉编号九一七"
 TXT_NAME = "脱敏检索记录.txt"
 MD_NAME = "脱敏检索说明.md"
@@ -95,7 +94,7 @@ def start_app(database: Path, port: int) -> subprocess.Popen:
     process = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "navigator.main:app", "--host", "127.0.0.1",
          "--port", str(port), "--log-level", "warning"],
-        cwd=ROOT,
+        cwd=database.parent,
         env=environment,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
