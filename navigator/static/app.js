@@ -27,6 +27,7 @@ let readingExportSourcesRevision = 0;
 let crossSourceLookupState = { origin: null, revision: 0 };
 let bilingualState = { documentId: null, targetLanguage: 'Chinese', data: null, selected: new Set(), drafts: new Map(), revision: 0 };
 const selectedDocs = new Set(), selectedEntries = new Set();
+const selectedCitationIds = new Set();
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
   if (response.status === 204) return null;
@@ -73,8 +74,18 @@ function readingLocation(doc, progress) {
 }
 function updateOfflinePackButton() {
   const button = $('#download-offline-pack');
-  button.textContent = `打包已选资料（${selectedDocs.size}）`;
-  button.disabled = selectedDocs.size === 0;
+  const documentIds = [...selectedDocs].filter(id => documents.some(document => document.id === id));
+  button.textContent = `打包已选资料（${documentIds.length}）`;
+  button.disabled = documentIds.length === 0;
+}
+function selectedDocumentIds() {
+  return [...selectedDocs].filter(id => documents.some(document => document.id === id));
+}
+function updateSelectedReadingExportButton() {
+  const button = $('#export-selected-reading');
+  const documentIds = selectedDocumentIds();
+  button.textContent = `导出已选阅读清单（${documentIds.length}）`;
+  button.disabled = documentIds.length === 0;
 }
 function renderReaderFavoriteButton() {
   const button = $('#reading-favorite');
@@ -406,6 +417,7 @@ function renderLibrary() {
     row.append(checkbox(doc.id, doc.title, selectedDocs.has(doc.id), value => {
       if (value) selectedDocs.add(doc.id); else selectedDocs.delete(doc.id);
       updateOfflinePackButton();
+      updateSelectedReadingExportButton();
     }));
     const edit = node('button', '编辑', 'edit-doc');
     edit.setAttribute('aria-label', `编辑 ${doc.title}`);
@@ -456,6 +468,7 @@ function renderLibrary() {
   for (const entry of entries) $('#entries').append(checkbox(entry.id, entry.title, selectedEntries.has(entry.id), value => value ? selectedEntries.add(entry.id) : selectedEntries.delete(entry.id)));
   $('#document-count').textContent = `${documents.length} 份文档 · ${collections.length} 个集合`;
   updateOfflinePackButton();
+  updateSelectedReadingExportButton();
 }
 window.addEventListener('reading-progress-updated', event => {
   const progress = event.detail;
@@ -1356,8 +1369,65 @@ function renderCitation(item, index) {
     save.type = 'button'; save.onclick = () => openQuoteSave(item, save);
     card.append(save);
   }
+  if (item.citation_id) {
+    const select = checkbox(item.citation_id, '加入精选阅读清单', selectedCitationIds.has(item.citation_id), checked => {
+      if (checked) selectedCitationIds.add(item.citation_id);
+      else selectedCitationIds.delete(item.citation_id);
+      updateResearchReadingListButton();
+    });
+    select.className = 'citation-select';
+    select.children[0].setAttribute('aria-label', `选择 ${item.title} 的引用 ${index + 1}`);
+    card.append(select);
+  }
   return card;
 }
+
+function updateResearchReadingListButton() {
+  const button = $('#export-reading-list');
+  button.textContent = `下载所选引用 Markdown（${selectedCitationIds.size}）`;
+  button.disabled = !activeRecord?.research_id || selectedCitationIds.size === 0;
+}
+
+$('#export-reading-list').onclick = async () => {
+  const recordId = activeRecord?.research_id;
+  const citationIds = [...selectedCitationIds];
+  if (!recordId || !citationIds.length) return;
+
+  const button = $('#export-reading-list');
+  const status = $('#reading-list-export-status');
+  button.disabled = true;
+  status.hidden = false;
+  status.textContent = '正在生成精选阅读清单…';
+  try {
+    const response = await fetch(`/api/research/${encodeURIComponent(recordId)}/reading-list.md`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ citation_ids: citationIds }),
+    });
+    if (!response.ok) {
+      let message = '无法生成精选阅读清单。';
+      try {
+        const detail = await response.json();
+        if (typeof detail.detail === 'string') message = detail.detail;
+      } catch {}
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `精选阅读清单-${recordId}.md`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (activeRecord?.research_id === recordId) status.textContent = '精选阅读清单已下载。';
+  } catch (error) {
+    if (activeRecord?.research_id === recordId) status.textContent = error.message;
+  } finally {
+    if (activeRecord?.research_id === recordId) updateResearchReadingListButton();
+  }
+};
 
 async function loadQuoteBoards() {
   const revision = ++quoteBoardRevision;
@@ -1728,6 +1798,10 @@ $('#quote-board-form').onsubmit = async event => {
 
 function renderResult(result, historical = false) {
   activeRecord = result;
+  selectedCitationIds.clear();
+  $('#reading-list-export-status').hidden = true;
+  $('#reading-list-export-status').textContent = '';
+  updateResearchReadingListButton();
   $('#result-title').textContent = historical ? '研究记录' : '检索结果';
   $('#answer').textContent = result.answer || result.message || '本次未生成回答。';
   $('#result-mode').textContent = result.status === 'failed' ? '检索失败 · 已保存动作摘要' : result.model_called ? `智能体 · ${result.model_calls} 步` : '本地检索 · 未调用模型';
@@ -1900,7 +1974,7 @@ $('#end-continuation').onclick = () => { continuationParentId = null; $('#contin
 $('#search-form').onsubmit = search; $('#add-doc').onclick = () => openEditor(); $('#close-dialog').onclick = () => $('#document-dialog').close();
 $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); }; $('#select-none').onclick = () => { selectedDocs.clear(); renderLibrary(); };
 $('#download-offline-pack').onclick = async () => {
-  const documentIds = [...selectedDocs].filter(id => documents.some(document => document.id === id));
+  const documentIds = selectedDocumentIds();
   if (!documentIds.length) return;
   const button = $('#download-offline-pack');
   const status = $('#offline-pack-status');
@@ -1935,6 +2009,18 @@ $('#download-offline-pack').onclick = async () => {
   } finally {
     updateOfflinePackButton();
   }
+};
+$('#export-selected-reading').onclick = () => {
+  const documentIds = selectedDocumentIds();
+  if (!documentIds.length) return;
+  const params = new URLSearchParams();
+  documentIds.forEach(documentId => params.append('document_ids', documentId));
+  const link = document.createElement('a');
+  link.href = `/api/reading-export/selected.md?${params.toString()}`;
+  link.download = '已选阅读清单.md';
+  document.body.append(link);
+  link.click();
+  link.remove();
 };
 document.querySelectorAll('[data-query]').forEach(button => button.onclick = () => { $('#query').value = button.dataset.query; $('#search-form').requestSubmit(); });
 

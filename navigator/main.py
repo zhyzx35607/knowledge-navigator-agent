@@ -7,6 +7,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urljoin
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -62,7 +63,8 @@ from knowledge_navigator_agent.parallel_reading import (
 )
 
 from .agent import AgentFailure, run_agent
-from .exporting import answer_markdown, tree_export
+from .citation_links import citation_source_url
+from .exporting import answer_markdown, block, tree_export
 from .flashcards import Flashcards
 from .importing import MAX_REQUEST_BYTES, ImportBatch, decode_files
 from .model import ModelClient, ModelConfig, ModelFailure
@@ -85,6 +87,11 @@ class Search(BaseModel):
     retrieval_method: Literal["bm25", "hybrid", "fusion", "graph", "dense"] = "bm25"
     parent_research_id: str | None = Field(default=None, max_length=64)
     mode: Literal["local", "model"] = "local"
+
+
+class ResearchReadingListInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    citation_ids: list[str] = Field(max_length=1000)
 
 
 class OfflineReadingPackInput(BaseModel):
@@ -969,6 +976,53 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         filename_id = re.sub(r"[^A-Za-z0-9_-]", "_", record_id)
         return Response(content, media_type="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="answer-{filename_id}.md"'})
+
+    @app.post("/api/research/{record_id}/reading-list.md")
+    def export_research_reading_list(record_id: str, value: ResearchReadingListInput, request: Request):
+        record = store.research(record_id)
+        if record is None:
+            raise HTTPException(404, "研究记录不存在")
+
+        citations = record.get("citations", [])
+        by_id = {citation["citation_id"]: citation for citation in citations}
+        unknown_ids = [citation_id for citation_id in value.citation_ids if citation_id not in by_id]
+        if unknown_ids:
+            raise HTTPException(422, f"引用不属于该研究记录：{', '.join(unknown_ids)}")
+
+        selected = [by_id[citation_id] for citation_id in value.citation_ids]
+        groups = {}
+        for citation in selected:
+            groups.setdefault(citation["document_id"], []).append(citation)
+
+        lines = ["# 精选阅读清单", "", "## 检索问题", "", block(record.get("query", "")),
+                 "", "## 检索范围", "", block(json.dumps({
+                     "document_ids": record.get("scope_document_ids", []),
+                     "collection_ids": record.get("scope_collection_ids", []),
+                     "entry_ids": record.get("scope_entry_ids", []),
+                 }, ensure_ascii=False, indent=2))]
+        if not selected:
+            detail = ("本次检索无搜索命中，记录中没有可选引用。" if not citations
+                      else "尚未选择任何片段。")
+            lines += ["", "## 阅读片段", "", detail]
+        else:
+            lines += ["", "## 阅读片段"]
+            for document_citations in groups.values():
+                title = document_citations[0].get("title", "来源资料")
+                lines += ["", f"### {title}"]
+                for index, citation in enumerate(document_citations, 1):
+                    source_url = citation.get("source_url") or citation_source_url(citation)
+                    source = (f"[{title}]({urljoin(str(request.base_url), source_url)})"
+                              if source_url else title)
+                    version = citation.get("version", "未知")
+                    start = citation.get("start", "未知")
+                    end = citation.get("end", "未知")
+                    lines += ["", f"#### 片段 {index}", "",
+                              f"来源：{source} · v{version} · 字符 {start}–{end}", "",
+                              block(citation.get("quote", ""))]
+        content = "\n".join(lines) + "\n"
+        filename_id = re.sub(r"[^A-Za-z0-9_-]", "_", record_id)
+        return Response(content, media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="reading-list-{filename_id}.md"'})
 
     @app.get("/api/research/{record_id}/tree")
     def research_tree(record_id: str):

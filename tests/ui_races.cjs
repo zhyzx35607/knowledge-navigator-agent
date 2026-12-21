@@ -483,3 +483,60 @@ test('offline pack button downloads only selected saved documents from the pack 
   assert.equal(element('#offline-pack-status').textContent, '已下载 1 篇资料。');
   assert.equal(element('#download-offline-pack').disabled, false);
 });
+
+test('selected reading export includes only saved selected documents', () => {
+  const { context, element, created } = harness();
+  vm.runInContext("documents = [{ id: 'saved-a' }, { id: 'saved-b' }]; selectedDocs.add('saved-b'); selectedDocs.add('deleted-doc'); updateSelectedReadingExportButton()", context);
+
+  assert.equal(element('#export-selected-reading').disabled, false);
+  assert.equal(element('#export-selected-reading').textContent, '导出已选阅读清单（1）');
+  element('#export-selected-reading').onclick();
+
+  const link = created.at(-1);
+  assert.equal(link.href, '/api/reading-export/selected.md?document_ids=saved-b');
+  assert.equal(link.download, '已选阅读清单.md');
+  assert.equal(link.clicked, true);
+  assert.equal(link.removed, true);
+});
+
+test('selected citation export downloads only citations from the active research record', async () => {
+  const { context, element, pending, requests, created } = harness();
+  const firstRecord = { ...record('A'), citations: [
+    { citation_id: 'a1', document_id: 'doc-a', title: 'A', quote: 'First quote.', version: 1, digest: '123456789012', start: 0, end: 12 },
+    { citation_id: 'a2', document_id: 'doc-a', title: 'A', quote: 'Second quote.', version: 1, digest: '123456789012', start: 13, end: 25 },
+  ] };
+  vm.runInContext('renderResult(firstRecord)', Object.assign(context, { firstRecord }));
+
+  const cards = element('#citations').children;
+  const firstCheckbox = cards[0].children.find(child => child.className === 'citation-select').children[0];
+  assert.equal(element('#export-reading-list').disabled, true);
+  firstCheckbox.checked = true;
+  firstCheckbox.handlers.change();
+  assert.equal(element('#export-reading-list').disabled, false);
+  assert.equal(element('#export-reading-list').textContent, '下载所选引用 Markdown（1）');
+
+  const downloading = element('#export-reading-list').onclick();
+  const request = requests.get('/api/research/A/reading-list.md');
+  assert.equal(request.method, 'POST');
+  assert.deepEqual(JSON.parse(request.body), { citation_ids: ['a1'] });
+  assert.equal(element('#reading-list-export-status').textContent, '正在生成精选阅读清单…');
+  const markdown = { name: 'reading-list.md' };
+  pending.get('/api/research/A/reading-list.md')(markdown);
+  await downloading;
+
+  const link = created.at(-1);
+  assert.equal(context.downloadedBlob, markdown);
+  assert.equal(link.download, '精选阅读清单-A.md');
+  assert.equal(link.clicked, true);
+  assert.equal(link.removed, true);
+  assert.equal(element('#reading-list-export-status').textContent, '精选阅读清单已下载。');
+  assert.equal(element('#export-reading-list').disabled, false);
+
+  const secondRecord = { ...record('B'), citations: [
+    { citation_id: 'b1', document_id: 'doc-b', title: 'B', quote: 'Other quote.', version: 1, digest: '123456789012', start: 0, end: 12 },
+  ] };
+  context.secondRecord = secondRecord;
+  vm.runInContext('renderResult(secondRecord)', context);
+  assert.equal(element('#export-reading-list').disabled, true);
+  assert.equal(element('#export-reading-list').textContent, '下载所选引用 Markdown（0）');
+});

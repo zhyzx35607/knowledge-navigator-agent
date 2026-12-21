@@ -87,6 +87,52 @@ class ReadingExport:
                 ORDER BY r.opened_at DESC,d.title COLLATE NOCASE,r.document_id""").fetchall()
         return [{"document_id": row["document_id"], "title": row["title"]} for row in rows]
 
+    def selected(self, document_ids: list[str], source_base_url: str | None = None) -> list[dict]:
+        selected_ids = list(dict.fromkeys(document_ids))
+        if not selected_ids:
+            return []
+
+        rows_by_id = {}
+        with self.store.connection() as conn:
+            for offset in range(0, len(selected_ids), 500):
+                batch = selected_ids[offset:offset + 500]
+                placeholders = ",".join("?" for _ in batch)
+                rows = conn.execute(f"""SELECT d.id AS document_id,d.title,d.body,
+                        p.current_paragraph_id,p.read_paragraph_ids
+                    FROM documents d LEFT JOIN reading_progress p ON p.document_id=d.id
+                    WHERE d.id IN ({placeholders})""", batch).fetchall()
+                rows_by_id.update({row["document_id"]: row for row in rows})
+
+        notes_by_document: dict[str, list[dict]] = {}
+        for note in self.notes.list():
+            if note["note"].strip() or note["quote"].strip():
+                notes_by_document.setdefault(note["document_id"], []).append(note)
+
+        records = []
+        for document_id in selected_ids:
+            row = rows_by_id.get(document_id)
+            if row is None:
+                continue
+            paragraphs = split_paragraphs(row["body"])
+            paragraph_ids = [item["id"] for item in paragraphs]
+            read_ids = set(json.loads(row["read_paragraph_ids"] or "[]")) & set(paragraph_ids)
+            current_paragraph_id = row["current_paragraph_id"]
+            current_number = (paragraph_ids.index(current_paragraph_id) + 1
+                              if current_paragraph_id in paragraph_ids else None)
+            records.append({
+                "document_id": document_id,
+                "title": row["title"],
+                "source_url": (source_base_url.rstrip("/") if source_base_url else "") + "/?" + urlencode({
+                    "document_id": document_id, "read": "1",
+                }),
+                "progress_percent": round(len(read_ids) * 100 / len(paragraph_ids)) if paragraph_ids else 0,
+                "read_paragraph_count": len(read_ids),
+                "paragraph_count": len(paragraph_ids),
+                "current_paragraph_number": current_number,
+                "notes": notes_by_document.get(document_id, []),
+            })
+        return records
+
     def markdown(self, from_date: date | None = None, to_date: date | None = None,
                  document_id: str | None = None,
                  source_base_url: str | None = None,
@@ -109,6 +155,37 @@ class ReadingExport:
                 "",
                 f"- 来源：[打开《{title}》]({record['source_url']})",
                 f"- 最后阅读：{record['opened_at']}",
+                f"- 阅读进度：{record['progress_percent']}%（已读 "
+                f"{record['read_paragraph_count']}/{record['paragraph_count']} 段）",
+            ])
+            if record["current_paragraph_number"]:
+                lines.append(f"- 最近位置：第 {record['current_paragraph_number']} 段")
+            lines.extend(["", "### 个人笔记", ""])
+            if record["notes"]:
+                for note in record["notes"]:
+                    lines.extend([
+                        f"> 摘录：{note['quote'].replace(chr(10), chr(10) + '> ')}",
+                        "",
+                    ])
+                    if note["note"].strip():
+                        lines.extend([note["note"].strip(), ""])
+            else:
+                lines.extend(["暂无个人笔记。", ""])
+        return "\n".join(lines)
+
+    def selected_markdown(self, document_ids: list[str],
+                          source_base_url: str | None = None) -> str:
+        records = self.selected(document_ids, source_base_url)
+        lines = ["# 已选阅读清单", ""]
+        if not records:
+            return "\n".join([*lines, "没有可导出的已选资料。", ""])
+
+        for record in records:
+            title = _inline(record["title"])
+            lines.extend([
+                f"## {title}",
+                "",
+                f"- 来源：[打开《{title}》]({record['source_url']})",
                 f"- 阅读进度：{record['progress_percent']}%（已读 "
                 f"{record['read_paragraph_count']}/{record['paragraph_count']} 段）",
             ])
@@ -167,6 +244,17 @@ def create_router(reading_export: ReadingExport) -> APIRouter:
             raise HTTPException(422, str(exc)) from exc
         return Response(markdown, media_type="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": 'attachment; filename="learning-record.md"'})
+
+    @router.get("/selected.md")
+    def export_selected_markdown(
+        request: Request,
+        document_ids: list[str] = Query(default=[]),
+    ):
+        markdown = reading_export.selected_markdown(
+            document_ids, str(request.base_url).rstrip("/")
+        )
+        return Response(markdown, media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="selected-reading-list.md"'})
 
     return router
 

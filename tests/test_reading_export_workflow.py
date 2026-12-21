@@ -15,6 +15,9 @@ def test_filtered_reading_export_contains_real_progress_notes_and_source_links(t
         excluded = client.post("/api/documents", json={
             "title": "备用电池说明", "body": "保持电池干燥并定期检查。",
         }).json()
+        never_opened = client.post("/api/documents", json={
+            "title": "未读检查清单", "body": "先清点工具。\n\n再核验设备。",
+        }).json()
 
         for document in (selected, excluded):
             assert client.post(f"/api/reading-history/{document['id']}/open").status_code == 200
@@ -65,6 +68,19 @@ def test_filtered_reading_export_contains_real_progress_notes_and_source_links(t
         assert "67%" in exported.text
         assert quote in exported.text and note in exported.text
         assert "备用电池说明" not in exported.text
+
+        selected_export = client.get("/api/reading-export/selected.md", params=[
+            ("document_ids", selected["id"]),
+            ("document_ids", never_opened["id"]),
+            ("document_ids", selected["id"]),
+        ])
+        assert selected_export.status_code == 200, selected_export.text
+        assert "attachment;" in selected_export.headers["content-disposition"]
+        assert f"打开《雨量巡检记录》](http://testserver/?document_id={selected['id']}" in selected_export.text
+        assert "67%" in selected_export.text
+        assert quote in selected_export.text and note in selected_export.text
+        assert "未读检查清单" in selected_export.text
+        assert "备用电池说明" not in selected_export.text
 
         outside_range = client.get("/api/reading-export.md", params={
             "from_at": "2026-01-02T08:00:00+00:00",
