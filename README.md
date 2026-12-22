@@ -475,13 +475,13 @@ py -3.11 -m venv .venv-windows-311
 .\.venv-windows-311\Scripts\python.exe -m pip install -r requirements-dev.lock
 .\.venv-windows-311\Scripts\python.exe -m pip install --no-deps -e .
 .\.venv-windows-311\Scripts\python.exe -m pytest -q
-.\.venv-windows-311\Scripts\python.exe scripts/smoke_knowledge_navigator_windows_recovery.py
+.\.venv-windows-311\Scripts\python.exe scripts/smoke_current_head_ci_recovery.py
 
 py -3.12 -m venv .venv-windows-312
 .\.venv-windows-312\Scripts\python.exe -m pip install -r requirements-dev.lock
 .\.venv-windows-312\Scripts\python.exe -m pip install --no-deps -e .
 .\.venv-windows-312\Scripts\python.exe -m pytest -q
-.\.venv-windows-312\Scripts\python.exe scripts/smoke_knowledge_navigator_windows_recovery.py
+.\.venv-windows-312\Scripts\python.exe scripts/smoke_current_head_ci_recovery.py
 ```
 
 恢复冒烟会自行从正式入口 `navigator.main:app` 启动本地 HTTP 服务，在临时 SQLite 数据库中验证资料导入、跨资料命中、Unicode 原文范围、来源版本和阅读器链接；无需提前启动服务，不会更改个人资料库。手动体验同一正式入口时，可运行下列命令；验证 Python 3.11 时将路径中的 `312` 换为 `311`，按 `Ctrl+C` 停止服务：

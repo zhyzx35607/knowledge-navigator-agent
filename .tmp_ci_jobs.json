@@ -1,0 +1,897 @@
+{
+  "total_count": 5,
+  "jobs": [
+    {
+      "id": 157427273060,
+      "run_id": 50992856751,
+      "workflow_name": "Tests",
+      "head_branch": "ai/auto-20280131-knowledge-navigator-reading-list",
+      "run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVk44as8AAAAkp2WNZA",
+      "head_sha": "9c7ff783ba241200f86e07c47b22074a6877b957",
+      "url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/jobs/157427273060",
+      "html_url": "https://github.com/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751/job/157427273060",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-22T06:42:35Z",
+      "started_at": "2026-12-22T06:42:42Z",
+      "completed_at": "2026-12-22T06:43:52Z",
+      "name": "compose-smoke",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:42:43Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:42:44Z"
+        },
+        {
+          "name": "Run docker compose build",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-22T06:42:44Z",
+          "completed_at": "2026-12-22T06:43:47Z"
+        },
+        {
+          "name": "Run docker compose up -d",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-22T06:43:47Z",
+          "completed_at": "2026-12-22T06:43:48Z"
+        },
+        {
+          "name": "Run python -c \"import time,urllib.request; url='http://127.0.0.1:8000/api/health'; deadline=time.time()+60",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-22T06:43:48Z",
+          "completed_at": "2026-12-22T06:43:50Z"
+        },
+        {
+          "name": "Run docker compose down --remove-orphans -v",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-22T06:43:50Z",
+          "completed_at": "2026-12-22T06:43:50Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-22T06:43:50Z",
+          "completed_at": "2026-12-22T06:43:50Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-22T06:43:50Z",
+          "completed_at": "2026-12-22T06:43:50Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/check-runs/157427273060",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000026277,
+      "runner_name": "GitHub Actions 1000026277",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 157427273519,
+      "run_id": 50992856751,
+      "workflow_name": "Tests",
+      "head_branch": "ai/auto-20280131-knowledge-navigator-reading-list",
+      "run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVk44as8AAAAkp2WPLw",
+      "head_sha": "9c7ff783ba241200f86e07c47b22074a6877b957",
+      "url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/jobs/157427273519",
+      "html_url": "https://github.com/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751/job/157427273519",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-22T06:42:35Z",
+      "started_at": "2026-12-22T06:42:37Z",
+      "completed_at": "2026-12-22T06:48:33Z",
+      "name": "test (windows-latest, 3.11)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-22T06:42:38Z",
+          "completed_at": "2026-12-22T06:42:39Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-22T06:42:39Z",
+          "completed_at": "2026-12-22T06:42:43Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:42:44Z"
+        },
+        {
+          "name": "Run python -m pip install -r requirements-dev.lock",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-22T06:42:44Z",
+          "completed_at": "2026-12-22T06:42:59Z"
+        },
+        {
+          "name": "Run python -m pip install --no-deps -e .",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-22T06:42:59Z",
+          "completed_at": "2026-12-22T06:43:05Z"
+        },
+        {
+          "name": "Run python -m pytest -q",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "number": 6,
+          "started_at": "2026-12-22T06:43:05Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run python scripts/smoke_highlight_notebook.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run python scripts/smoke_answer_citations.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run python scripts/smoke_knowledge_reading_list.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run python scripts/check_test_floor.py --minimum 150",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run node --check navigator/static/app.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run node --check navigator/static/concept-map.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 13,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-mindmap.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 14,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-glossary.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run node --test tests/ui_races.cjs",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run node scripts/check_ui_test_floor.cjs 20",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 17,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Run python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 35,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:31Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36,
+          "started_at": "2026-12-22T06:48:31Z",
+          "completed_at": "2026-12-22T06:48:32Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-12-22T06:48:32Z",
+          "completed_at": "2026-12-22T06:48:32Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/check-runs/157427273519",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000026280,
+      "runner_name": "GitHub Actions 1000026280",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 157427273557,
+      "run_id": 50992856751,
+      "workflow_name": "Tests",
+      "head_branch": "ai/auto-20280131-knowledge-navigator-reading-list",
+      "run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVk44as8AAAAkp2WPVQ",
+      "head_sha": "9c7ff783ba241200f86e07c47b22074a6877b957",
+      "url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/jobs/157427273557",
+      "html_url": "https://github.com/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751/job/157427273557",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-22T06:42:35Z",
+      "started_at": "2026-12-22T06:42:42Z",
+      "completed_at": "2026-12-22T06:44:09Z",
+      "name": "test (ubuntu-latest, 3.12)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:42:43Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-22T06:42:44Z",
+          "completed_at": "2026-12-22T06:42:44Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-22T06:42:44Z",
+          "completed_at": "2026-12-22T06:42:44Z"
+        },
+        {
+          "name": "Run python -m pip install -r requirements-dev.lock",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-22T06:42:44Z",
+          "completed_at": "2026-12-22T06:42:50Z"
+        },
+        {
+          "name": "Run python -m pip install --no-deps -e .",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-22T06:42:50Z",
+          "completed_at": "2026-12-22T06:42:52Z"
+        },
+        {
+          "name": "Run python -m pytest -q",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-22T06:42:52Z",
+          "completed_at": "2026-12-22T06:43:54Z"
+        },
+        {
+          "name": "Run python scripts/smoke_highlight_notebook.py",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-22T06:43:54Z",
+          "completed_at": "2026-12-22T06:43:56Z"
+        },
+        {
+          "name": "Run python scripts/smoke_answer_citations.py",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-22T06:43:56Z",
+          "completed_at": "2026-12-22T06:43:57Z"
+        },
+        {
+          "name": "Run python scripts/smoke_knowledge_reading_list.py",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-22T06:43:57Z",
+          "completed_at": "2026-12-22T06:43:57Z"
+        },
+        {
+          "name": "Run python scripts/check_test_floor.py --minimum 150",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-22T06:43:57Z",
+          "completed_at": "2026-12-22T06:43:58Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-22T06:43:58Z",
+          "completed_at": "2026-12-22T06:43:59Z"
+        },
+        {
+          "name": "Run node --check navigator/static/app.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-22T06:43:59Z",
+          "completed_at": "2026-12-22T06:43:59Z"
+        },
+        {
+          "name": "Run node --check navigator/static/concept-map.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-22T06:43:59Z",
+          "completed_at": "2026-12-22T06:43:59Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-mindmap.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-22T06:43:59Z",
+          "completed_at": "2026-12-22T06:43:59Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-glossary.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-22T06:43:59Z",
+          "completed_at": "2026-12-22T06:43:59Z"
+        },
+        {
+          "name": "Run node --test tests/ui_races.cjs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-22T06:43:59Z",
+          "completed_at": "2026-12-22T06:44:00Z"
+        },
+        {
+          "name": "Run node scripts/check_ui_test_floor.cjs 20",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-22T06:44:00Z",
+          "completed_at": "2026-12-22T06:44:00Z"
+        },
+        {
+          "name": "Run python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-22T06:44:00Z",
+          "completed_at": "2026-12-22T06:44:07Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34,
+          "started_at": "2026-12-22T06:44:07Z",
+          "completed_at": "2026-12-22T06:44:07Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35,
+          "started_at": "2026-12-22T06:44:07Z",
+          "completed_at": "2026-12-22T06:44:07Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36,
+          "started_at": "2026-12-22T06:44:07Z",
+          "completed_at": "2026-12-22T06:44:07Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-12-22T06:44:07Z",
+          "completed_at": "2026-12-22T06:44:07Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/check-runs/157427273557",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000026278,
+      "runner_name": "GitHub Actions 1000026278",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 157427273743,
+      "run_id": 50992856751,
+      "workflow_name": "Tests",
+      "head_branch": "ai/auto-20280131-knowledge-navigator-reading-list",
+      "run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVk44as8AAAAkp2WQDw",
+      "head_sha": "9c7ff783ba241200f86e07c47b22074a6877b957",
+      "url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/jobs/157427273743",
+      "html_url": "https://github.com/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751/job/157427273743",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-22T06:42:35Z",
+      "started_at": "2026-12-22T06:42:37Z",
+      "completed_at": "2026-12-22T06:48:29Z",
+      "name": "test (windows-latest, 3.12)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-22T06:42:38Z",
+          "completed_at": "2026-12-22T06:42:38Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-22T06:42:38Z",
+          "completed_at": "2026-12-22T06:42:43Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:42:43Z"
+        },
+        {
+          "name": "Run python -m pip install -r requirements-dev.lock",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:43:16Z"
+        },
+        {
+          "name": "Run python -m pip install --no-deps -e .",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-22T06:43:16Z",
+          "completed_at": "2026-12-22T06:43:22Z"
+        },
+        {
+          "name": "Run python -m pytest -q",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-22T06:43:22Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run python scripts/smoke_highlight_notebook.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run python scripts/smoke_answer_citations.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run python scripts/smoke_knowledge_reading_list.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run python scripts/check_test_floor.py --minimum 150",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run node --check navigator/static/app.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run node --check navigator/static/concept-map.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 13,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-mindmap.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 14,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-glossary.js",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run node --test tests/ui_races.cjs",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run node scripts/check_ui_test_floor.cjs 20",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 17,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Run python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 35,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:27Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36,
+          "started_at": "2026-12-22T06:48:27Z",
+          "completed_at": "2026-12-22T06:48:28Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-12-22T06:48:28Z",
+          "completed_at": "2026-12-22T06:48:28Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/check-runs/157427273743",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000026279,
+      "runner_name": "GitHub Actions 1000026279",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 157427273766,
+      "run_id": 50992856751,
+      "workflow_name": "Tests",
+      "head_branch": "ai/auto-20280131-knowledge-navigator-reading-list",
+      "run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVk44as8AAAAkp2WQJg",
+      "head_sha": "9c7ff783ba241200f86e07c47b22074a6877b957",
+      "url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/actions/jobs/157427273766",
+      "html_url": "https://github.com/zhyzx35607/knowledge-navigator-agent/actions/runs/50992856751/job/157427273766",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-22T06:42:35Z",
+      "started_at": "2026-12-22T06:42:42Z",
+      "completed_at": "2026-12-22T06:43:54Z",
+      "name": "test (ubuntu-latest, 3.11)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:42:43Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-22T06:42:43Z",
+          "completed_at": "2026-12-22T06:42:44Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-22T06:42:44Z",
+          "completed_at": "2026-12-22T06:42:44Z"
+        },
+        {
+          "name": "Run python -m pip install -r requirements-dev.lock",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-22T06:42:44Z",
+          "completed_at": "2026-12-22T06:42:49Z"
+        },
+        {
+          "name": "Run python -m pip install --no-deps -e .",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-22T06:42:49Z",
+          "completed_at": "2026-12-22T06:42:51Z"
+        },
+        {
+          "name": "Run python -m pytest -q",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-22T06:42:51Z",
+          "completed_at": "2026-12-22T06:43:44Z"
+        },
+        {
+          "name": "Run python scripts/smoke_highlight_notebook.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7,
+          "started_at": "2026-12-22T06:43:44Z",
+          "completed_at": "2026-12-22T06:43:44Z"
+        },
+        {
+          "name": "Run python scripts/smoke_answer_citations.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-22T06:43:44Z",
+          "completed_at": "2026-12-22T06:43:44Z"
+        },
+        {
+          "name": "Run python scripts/smoke_knowledge_reading_list.py",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-22T06:43:44Z",
+          "completed_at": "2026-12-22T06:43:44Z"
+        },
+        {
+          "name": "Run python scripts/check_test_floor.py --minimum 150",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-22T06:43:44Z",
+          "completed_at": "2026-12-22T06:43:45Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-22T06:43:45Z",
+          "completed_at": "2026-12-22T06:43:46Z"
+        },
+        {
+          "name": "Run node --check navigator/static/app.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-22T06:43:46Z",
+          "completed_at": "2026-12-22T06:43:46Z"
+        },
+        {
+          "name": "Run node --check navigator/static/concept-map.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-22T06:43:46Z",
+          "completed_at": "2026-12-22T06:43:46Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-mindmap.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-22T06:43:46Z",
+          "completed_at": "2026-12-22T06:43:46Z"
+        },
+        {
+          "name": "Run node --check navigator/static/source-glossary.js",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-22T06:43:46Z",
+          "completed_at": "2026-12-22T06:43:46Z"
+        },
+        {
+          "name": "Run node --test tests/ui_races.cjs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-22T06:43:46Z",
+          "completed_at": "2026-12-22T06:43:46Z"
+        },
+        {
+          "name": "Run node scripts/check_ui_test_floor.cjs 20",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-22T06:43:46Z",
+          "completed_at": "2026-12-22T06:43:46Z"
+        },
+        {
+          "name": "Run python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-22T06:43:46Z",
+          "completed_at": "2026-12-22T06:43:52Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34,
+          "started_at": "2026-12-22T06:43:52Z",
+          "completed_at": "2026-12-22T06:43:52Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35,
+          "started_at": "2026-12-22T06:43:52Z",
+          "completed_at": "2026-12-22T06:43:52Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36,
+          "started_at": "2026-12-22T06:43:52Z",
+          "completed_at": "2026-12-22T06:43:53Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-12-22T06:43:53Z",
+          "completed_at": "2026-12-22T06:43:53Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/zhyzx35607/knowledge-navigator-agent/check-runs/157427273766",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000026281,
+      "runner_name": "GitHub Actions 1000026281",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
