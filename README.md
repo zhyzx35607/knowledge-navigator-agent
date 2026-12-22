@@ -452,6 +452,12 @@ CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运�
 python scripts/smoke_highlight_notebook.py
 ```
 
+同一 Ubuntu + Python 3.12 组合还会运行回答引用冒烟：
+
+```bash
+python scripts/smoke_answer_citations.py
+```
+
 要用示例资料回放跨资料导航和出处定位，可运行：
 
 ```bash
@@ -459,6 +465,32 @@ python scripts/smoke_current_head_ci_recovery.py
 ```
 
 脚本会在临时 SQLite 数据库中导入真实示例资料，检查跨资料命中、Unicode 原文偏移、来源版本与阅读器链接；不会更改项目数据库。完整 CI 还包含 Docker Compose 构建及健康检查，需要本机已安装 Docker Compose。远程必需检查的结果以 GitHub Actions 中对应提交 SHA 的状态为准。
+
+### Windows PowerShell：Python 3.11 / 3.12
+
+先安装 Python 3.11、3.12 及 Windows `py` 启动器，再在仓库根目录执行以下命令。两个版本使用独立虚拟环境，不需要激活脚本；依次安装与 CI 相同的测试依赖、运行 Python 测试和恢复冒烟：
+
+```powershell
+py -3.11 -m venv .venv-windows-311
+.\.venv-windows-311\Scripts\python.exe -m pip install -r requirements-dev.lock
+.\.venv-windows-311\Scripts\python.exe -m pip install --no-deps -e .
+.\.venv-windows-311\Scripts\python.exe -m pytest -q
+.\.venv-windows-311\Scripts\python.exe scripts/smoke_knowledge_navigator_windows_recovery.py
+
+py -3.12 -m venv .venv-windows-312
+.\.venv-windows-312\Scripts\python.exe -m pip install -r requirements-dev.lock
+.\.venv-windows-312\Scripts\python.exe -m pip install --no-deps -e .
+.\.venv-windows-312\Scripts\python.exe -m pytest -q
+.\.venv-windows-312\Scripts\python.exe scripts/smoke_knowledge_navigator_windows_recovery.py
+```
+
+恢复冒烟会自行从正式入口 `navigator.main:app` 启动本地 HTTP 服务，在临时 SQLite 数据库中验证资料导入、跨资料命中、Unicode 原文范围、来源版本和阅读器链接；无需提前启动服务，不会更改个人资料库。手动体验同一正式入口时，可运行下列命令；验证 Python 3.11 时将路径中的 `312` 换为 `311`，按 `Ctrl+C` 停止服务：
+
+```powershell
+.\.venv-windows-312\Scripts\python.exe -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
+```
+
+本地测试或恢复冒烟通过不等于远端 CI 已通过，也不能单独证明失败根因已修复；远端验证须以 GitHub Actions 中同一 `head_sha` 对应的必需检查结果为准。
 
 ## 代码与边界
 
