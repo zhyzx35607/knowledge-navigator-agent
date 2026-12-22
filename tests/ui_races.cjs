@@ -58,7 +58,7 @@ function harness() {
     },
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../navigator/static/app.js'), 'utf8'), context);
-  for (const [selector, value] of [['#collection-filter', 'all'], ['#query', 'query'], ['#mode', 'local'], ['#retrieval-method', 'bm25']]) element(selector).value = value;
+  for (const [selector, value] of [['#collection-filter', 'all'], ['#query', 'query'], ['#mode', 'local'], ['#retrieval-method', 'bm25'], ['#output-format', 'standard']]) element(selector).value = value;
   return { context, element, pending, requests, created };
 }
 const record = id => ({ research_id: id, recorded_at: '2026-11-06T00:00:00Z', query: id,
@@ -86,6 +86,56 @@ test('late search does not overwrite history opened while the search was running
   assert.equal(element('#answer').textContent, 'Answer B');
   assert.match(element('#export-json').href, /\/B\/export/);
   assert.equal(element('#search-button').disabled, false);
+});
+
+test('answer-card searches and original-scope reruns submit the selected output format', async () => {
+  const { context, element, pending, requests } = harness();
+  element('#output-format').value = 'answer_card';
+  const searching = vm.runInContext('search(null)', context);
+  assert.equal(JSON.parse(requests.get('/api/search').body).output_format, 'answer_card');
+  pending.get('/api/search')(record('card')); await searching;
+
+  context.originalScope = { query: 'saved query', mode: 'local', document_ids: ['source'],
+    entry_ids: [], collection_ids: null, retrieval_method: 'bm25', output_format: 'answer_card' };
+  element('#output-format').value = 'standard';
+  const rerunning = vm.runInContext('search(null, originalScope)', context);
+  assert.deepEqual(JSON.parse(requests.get('/api/search').body), { ...context.originalScope, output_format: 'standard' });
+  assert.equal(context.originalScope.output_format, 'answer_card');
+  pending.get('/api/search')(record('rerun')); await rerunning;
+});
+
+test('answer cards display and copy the server Markdown verbatim', async () => {
+  const { context, element } = harness();
+  const markdown = '  # 答案卡片\r\n\n> <script>alert(1)</script> & 原文\n\n- [来源](https://example.test/)\n  ';
+  const copied = [];
+  context.navigator = { clipboard: { async writeText(value) { copied.push(value); } } };
+  context.result = { ...record('card'), answer_card_markdown: markdown };
+  vm.runInContext('renderResult(result)', context);
+  assert.equal(element('#answer-card-panel').hidden, false);
+  assert.equal(element('#answer').hidden, true);
+  assert.equal(element('#answer-card-markdown').textContent, markdown);
+
+  await element('#copy-answer-card').onclick();
+  assert.deepEqual(copied, [markdown]);
+  assert.equal(element('#answer-card-copy-status').textContent, '已复制到剪贴板');
+});
+
+test('a standard search hides the previous answer card and clears its copy status', async () => {
+  const { context, element, pending, requests } = harness();
+  context.result = { ...record('card'), answer_card_markdown: '# Previous card' };
+  element('#output-format').value = 'answer_card';
+  vm.runInContext('renderResult(result)', context);
+  element('#answer-card-copy-status').textContent = '已复制到剪贴板';
+
+  element('#output-format').value = 'standard';
+  const searching = vm.runInContext('search(null)', context);
+  assert.equal(JSON.parse(requests.get('/api/search').body).output_format, 'standard');
+  pending.get('/api/search')(record('standard')); await searching;
+  assert.equal(element('#answer-card-panel').hidden, true);
+  assert.equal(element('#answer-card-markdown').textContent, '');
+  assert.equal(element('#answer-card-copy-status').textContent, '');
+  assert.equal(element('#answer').hidden, false);
+  assert.equal(element('#answer').textContent, 'Answer standard');
 });
 
 test('cross-source project lookup uses its visible entry selections and rejects an empty scope', async () => {

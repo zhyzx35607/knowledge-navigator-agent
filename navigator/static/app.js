@@ -1729,6 +1729,11 @@ $('#quote-board-form').onsubmit = async event => {
 function renderResult(result, historical = false) {
   activeRecord = result;
   $('#result-title').textContent = historical ? '研究记录' : '检索结果';
+  const answerCardMarkdown = typeof result.answer_card_markdown === 'string' ? result.answer_card_markdown : null;
+  $('#answer-card-panel').hidden = answerCardMarkdown === null;
+  $('#answer-card-markdown').textContent = answerCardMarkdown ?? '';
+  $('#answer-card-copy-status').textContent = '';
+  $('#answer').hidden = answerCardMarkdown !== null;
   $('#answer').textContent = result.answer || result.message || '本次未生成回答。';
   $('#result-mode').textContent = result.status === 'failed' ? '检索失败 · 已保存动作摘要' : result.model_called ? `智能体 · ${result.model_calls} 步` : '本地检索 · 未调用模型';
   const route = result.retrieval?.path || result.retrieval?.requested || 'bm25';
@@ -1794,7 +1799,7 @@ async function search(event, originalScope = null) {
   renderEvidence();
   $('#search-button').disabled = true; $('#search-button').textContent = '检索中…';
   const filter = $('#collection-filter').value;
-  const payload = originalScope || { query: $('#query').value, mode: $('#mode').value, document_ids: [...selectedDocs], entry_ids: [...selectedEntries], collection_ids: filter === 'all' ? null : [filter], retrieval_method: $('#retrieval-method').value, parent_research_id: continuationParentId };
+  const payload = { ...(originalScope || { query: $('#query').value, mode: $('#mode').value, document_ids: [...selectedDocs], entry_ids: [...selectedEntries], collection_ids: filter === 'all' ? null : [filter], retrieval_method: $('#retrieval-method').value, parent_research_id: continuationParentId }), output_format: $('#output-format').value };
   try {
     const result = await api('/api/search', { method: 'POST', body: JSON.stringify(payload) });
     if (revision === viewRevision) renderResult(result);
@@ -1898,6 +1903,31 @@ $('#continue-record').onclick = () => {
 };
 $('#end-continuation').onclick = () => { continuationParentId = null; $('#continuation-banner').hidden = true; };
 $('#search-form').onsubmit = search; $('#add-doc').onclick = () => openEditor(); $('#close-dialog').onclick = () => $('#document-dialog').close();
+$('#copy-answer-card').onclick = async () => {
+  const markdown = $('#answer-card-markdown').textContent;
+  const status = $('#answer-card-copy-status');
+  try {
+    let copied = false;
+    if (navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(markdown); copied = true; } catch {}
+    }
+    if (!copied) {
+      const copyField = document.createElement('textarea');
+      copyField.value = markdown;
+      copyField.setAttribute('readonly', '');
+      copyField.style.position = 'fixed';
+      copyField.style.opacity = '0';
+      document.body.append(copyField);
+      try {
+        copyField.select();
+        if (!document.execCommand('copy')) throw new Error('Clipboard copy unavailable');
+      } finally { copyField.remove(); }
+    }
+    status.textContent = '已复制到剪贴板';
+  } catch {
+    status.textContent = '复制失败，请手动选择卡片内容。';
+  }
+};
 $('#select-all').onclick = () => { visibleDocuments().forEach(doc => selectedDocs.add(doc.id)); renderLibrary(); }; $('#select-none').onclick = () => { selectedDocs.clear(); renderLibrary(); };
 $('#download-offline-pack').onclick = async () => {
   const documentIds = [...selectedDocs].filter(id => documents.some(document => document.id === id));

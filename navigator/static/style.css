@@ -51,6 +51,13 @@ main { justify-self: center; margin: 0; }
 }
 
 .main-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.search-settings { display: grid; gap: 8px; min-width: 0; }
+.answer-card-panel { margin: 20px 0; padding: 18px; border: 1px solid #c5d9cb; border-radius: 12px; background: #f1f7f0; }
+.answer-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.answer-card-heading h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.answer-card-heading .entry-button { margin: 0; padding: 8px 11px; }
+.answer-card-panel pre { margin: 14px 0 0; padding: 16px; border: 1px solid #e0e9de; border-radius: 8px; background: white; color: var(--ink); font-family: inherit; font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer-card-panel #answer-card-copy-status:empty { display: none; }
 .nav-button { border: 0; border-radius: 18px; padding: 8px 12px; color: var(--muted); background: transparent; font-size: 12px; }
 .nav-button.active { background: var(--mint); color: var(--green); }
 #trails-screen { margin-top: 34px; }
