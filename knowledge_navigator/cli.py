@@ -119,3 +119,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     print(json.dumps(hits, ensure_ascii=False))
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

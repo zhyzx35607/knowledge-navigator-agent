@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,10 +15,17 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def cli_command(*arguments: str) -> list[str]:
+    executable = shutil.which("knowledge-navigator")
+    if executable:
+        return [executable, *arguments]
+    return [sys.executable, "-m", "knowledge_navigator.cli", *arguments]
+
+
 def run_cli(*arguments: str) -> str:
     environment = os.environ.copy()
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
-    command = [sys.executable, "-m", "knowledge_navigator.indexing", *arguments]
+    command = cli_command(*arguments)
     result = subprocess.run(
         command, cwd=ROOT, env=environment, capture_output=True, timeout=30,
     )
