@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 
+from knowledge_navigator.cli import main
 from knowledge_navigator.indexing.core import DocumentIndex
 
 
@@ -113,3 +114,29 @@ def test_zero_limit_is_valid_and_produces_empty_reading_list(tmp_path):
 
     assert searched.returncode == 0, searched.stderr
     assert "没有匹配的片段" in searched.stdout
+
+
+def test_formal_cli_main_accepts_argv_and_returns_success(tmp_path, capsys):
+    corpus = make_corpus(tmp_path)
+    index_path = tmp_path / "index.json"
+    export_path = tmp_path / "reading-list.md"
+
+    assert main(["index", str(corpus), str(index_path)]) == 0
+    capsys.readouterr()
+    assert main([
+        "search", str(corpus), str(index_path), "rainfall",
+        "--reading-list", "--export-md", str(export_path),
+    ]) == 0
+
+    output = capsys.readouterr().out
+    assert output.startswith("# 阅读清单\n")
+    assert export_path.read_text(encoding="utf-8") == output
+
+
+def test_cli_help_is_simplified_chinese_and_lists_reading_list_options():
+    result = run_cli("--help")
+
+    assert result.returncode == 0
+    assert "生成 Markdown 阅读清单" in result.stdout
+    assert "--reading-list" in result.stdout
+    assert "--export-md PATH" in result.stdout
