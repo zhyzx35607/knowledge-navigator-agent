@@ -7,6 +7,7 @@
 ## 功能亮点
 
 - 导入 TXT、Markdown、HTML、JSON、CSV 与可选 PDF 资料，按知识集合和项目入口限定检索范围，并以 BM25 与实体共现图谱查找相关内容。
+- 在终端把本地检索结果整理为按相关度排序的阅读清单，并导出带原文摘录、来源链接和字节范围的 Markdown。
 - 从阅读器跨资料查找选中的词句，查看精确原文和可选关键词结果，在来源之间跳转后返回原位置继续阅读。
 - 阅读长文时自动保存段落位置，可标记已读或加入稍后阅读；来源列表显示阅读百分比和最近位置，并可筛选未读资料。
 - 将两份资料并排阅读，各自选取原文段落，在同一条对照笔记中记录共同点、差异和个人判断。笔记保留两侧出处，之后可分别跳回原文位置。
@@ -68,6 +69,19 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 10. 在检索结果的“原文证据”里点“保存到引文板”，选择或新建主题，并添加注释和标签。引文板支持调整顺序、识别重复引文，并导出带原文位置、上下文、来源链接和来源索引的 Markdown 学习包；该 Markdown 可直接打印为 PDF。
 11. 点资料旁的“阅读”，选中一段文字后点“保存摘录”，选择已有主题或点“新建主题笔记”，写下个人批注并保存。打开“主题笔记”可整理不同来源的摘录、编辑批注、调整顺序；点摘录可回到保存版本中的原文位置。导出的 Markdown 会保留来源名称、版本、字符位置和链接。`examples/highlight_notebook/` 提供两份原创示例资料。
 12. 在左侧勾选资料并点“从已选资料绘制主题脑图”。点主题核对支持原文，展开或收起子主题，并编辑、排序和删除节点；手动添加的主题会标记为“无来源支持”。脑图与视图会自动保存，可重新打开，并导出带引文的 Markdown 或 SVG。`examples/source_mindmap/` 提供 CC0 示例资料。
+
+## 检索阅读清单
+
+在仓库根目录运行以下命令，检索围绕虚构的青岚街区夜间降温观察展开的三篇原创合成资料。命令可离线运行，无需启动 Web 服务或配置 API 密钥。索引和 Markdown 会写入临时目录。[示例资料说明](examples/reading_list/README.md)
+
+```bash
+reading_list_tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/reading-list.XXXXXX")
+python -m knowledge_navigator.indexing search examples/reading_list/sources \
+  "$reading_list_tmpdir/reading-list-index.json" 降温 \
+  --top-k 5 --reading-list --export-md "$reading_list_tmpdir/reading-list.md"
+```
+
+`--top-k 5` 最多返回五条命中。默认 `search` 输出 JSON。`--reading-list` 在终端显示按相关度排序的清单，每条包含标题、原文摘录、来源文件链接和 UTF-8 字节范围。`--export-md` 会在终端显示清单，并将同样的 Markdown 写入指定文件。
 
 ## 阅读重点制卡与卡片集复习
 
@@ -450,6 +464,12 @@ CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运�
 
 ```bash
 python scripts/smoke_highlight_notebook.py
+```
+
+用合成示例核对检索阅读清单的排序、原文定位和 Markdown 导出：
+
+```bash
+python scripts/smoke_knowledge_reading_list.py
 ```
 
 要用示例资料回放跨资料导航和出处定位，可运行：
