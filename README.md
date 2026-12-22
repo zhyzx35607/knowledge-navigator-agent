@@ -2,7 +2,11 @@
 
 [![自动化测试](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/zhyzx35607/knowledge-navigator-agent/actions/workflows/tests.yml)
 
+## 简介
+
 知径将个人资料保存在本机，帮助读者检索、阅读和核对来源。阅读时可以选中原文，写下个人批注并归入主题笔记；稍后可集中整理不同来源的摘录、调整顺序，点击摘录回到原文位置，也可下载带出处的 Markdown。选中术语或短句还可查找其他资料中的原文及上下文，点击结果即可定位并高亮；检索结果始终指向已收录资料，不会把片段改写成模型结论。
+
+除了浏览器应用，仓库还提供 `knowledge-navigator` 命令。它会从本地 TXT、Markdown 或 `.markdown` 文件构建可复用的 JSON 索引，按 BM25 相关度返回原文片段，并可直接生成带来源链接和 UTF-8 字节范围的阅读清单 Markdown。该命令只读取本地文件，不需要启动 Web 服务或配置 API 密钥。未安装 console script 时，也可以使用 `python -m knowledge_navigator.indexing`，参数和输出保持兼容。
 
 ## 功能亮点
 
@@ -55,6 +59,21 @@ python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
 
+### 一键运行本地阅读清单
+
+完成安装并激活虚拟环境后，在仓库根目录复制下面的命令。`search` 每次运行都会刷新语料索引，因此不需要先单独执行 `index`；命令会在临时目录中保存索引和 Markdown 文件，同时把同一份清单打印到终端。
+
+```bash
+reading_list_tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/reading-list.XXXXXX") && \
+knowledge-navigator search \
+  examples/reading_list/sources \
+  "$reading_list_tmpdir/reading-list-index.json" \
+  "降温" --top-k 5 --reading-list \
+  --export-md "$reading_list_tmpdir/reading-list.md"
+```
+
+命令的基本形式是 `knowledge-navigator search <语料目录> <索引 JSON> <检索词>`。`--top-k` 限制返回数量，范围为 0 到 1000；`--reading-list` 输出按相关度排序的 Markdown；`--export-md PATH` 将完全相同的 Markdown 写入指定文件。默认不带这两个选项时，`search` 输出 JSON 命中结果。索引模式可用 `knowledge-navigator index <语料目录> <索引 JSON>`，仅支持 TXT、Markdown 和 `.markdown` 文件。
+
 ## 三分钟实际操作
 
 1. 左侧“管理”创建“研究方法”集合，选择该集合。
@@ -72,11 +91,11 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 
 ## 检索阅读清单
 
-在仓库根目录运行以下命令，检索围绕虚构的青岚街区夜间降温观察展开的三篇原创合成资料。命令可离线运行，无需启动 Web 服务或配置 API 密钥。索引和 Markdown 会写入临时目录。[示例资料说明](examples/reading_list/README.md)
+在仓库根目录运行以下命令，检索围绕虚构的青岚街区夜间降温观察展开的四篇原创合成资料。命令可离线运行，无需启动 Web 服务或配置 API 密钥。索引和 Markdown 会写入临时目录。[示例资料说明](examples/reading_list/README.md)
 
 ```bash
 reading_list_tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/reading-list.XXXXXX")
-python -m knowledge_navigator.indexing search examples/reading_list/sources \
+knowledge-navigator search examples/reading_list/sources \
   "$reading_list_tmpdir/reading-list-index.json" 降温 \
   --top-k 5 --reading-list --export-md "$reading_list_tmpdir/reading-list.md"
 ```
