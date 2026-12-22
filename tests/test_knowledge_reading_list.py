@@ -1,6 +1,7 @@
 from copy import deepcopy
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from knowledge_navigator.indexing.core import DocumentIndex
 from knowledge_navigator.indexing.reading_list import (
@@ -45,7 +46,7 @@ def test_file_links_resolve_corpus_and_encode_special_path_characters(tmp_path, 
     assert entry["title"] == path
     assert entry["source"] == (corpus / path).resolve().as_uri()
     assert urlsplit(entry["source"]).scheme == "file"
-    assert unquote(urlsplit(entry["source"]).path) == str((corpus / path).resolve())
+    assert Path(url2pathname(urlsplit(entry["source"]).path)) == (corpus / path).resolve()
 
 
 def test_markdown_retains_order_original_excerpts_and_source_locators(tmp_path):
