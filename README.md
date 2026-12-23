@@ -462,7 +462,7 @@ python scripts/smoke_knowledge_source_cards.py
 & .\.venv\Scripts\python.exe scripts\check_test_floor.py --minimum 150
 ```
 
-快捷方式是：
+只安装测试依赖并运行完整 Python 单测（不含测试数量门槛、Node/UI、评测和 Docker Compose 检查）可用：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
