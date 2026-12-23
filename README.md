@@ -54,6 +54,23 @@ python -m pip install --no-deps -e .
 python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 ```
 
+## 命令行检索与阅读清单导出
+
+完成上面的 Python 依赖和项目安装（包含 `python -m pip install --no-deps -e .`）后，可用命令行索引 TXT、Markdown 语料并搜索。索引命令会创建或更新索引文件：
+
+```bash
+python -m knowledge_navigator.indexing index CORPUS INDEX
+python -m knowledge_navigator.indexing search CORPUS INDEX "研究闭环"
+```
+
+普通搜索输出按相关度排序的 JSON 结果；先查看结果顺序，再按从 1 开始的编号选择条目。导出时使用与普通搜索完全相同的查询，命令会重新执行该查询并将所选结果写入阅读清单：
+
+```bash
+python -m knowledge_navigator.indexing search CORPUS INDEX "研究闭环" --select 1,2 --export-reading-list reading-list.md
+```
+
+清单保留检索命中的原文摘录与来源信息，不生成摘要或改写；来源字节偏移及 Markdown 标题仅在可用时记录，不会臆造缺失信息。为避免覆盖已有文件，如果目标输出路径已存在，导出会失败；请改用新的路径。
+
 ## 三分钟实际操作
 
 1. 左侧“管理”创建“研究方法”集合，选择该集合。
