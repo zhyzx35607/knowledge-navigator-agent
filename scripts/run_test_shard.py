@@ -34,7 +34,7 @@ def _collect_counts(test_files: list[Path]) -> dict[str, int]:
             counts[file_name] += 1
     missing = [file_name for file_name, count in counts.items() if count == 0]
     if missing:
-        raise SystemExit(f"未能收集测试文件：{', '.join(missing)}")
+        raise SystemExit(f"Could not collect tests from files: {', '.join(missing)}")
     return counts
 
 
@@ -63,10 +63,10 @@ def main() -> int:
     groups = _balanced_groups(counts, arguments.total)
     selected = groups[arguments.shard - 1]
     if not selected:
-        raise SystemExit(f"测试分片 {arguments.shard}/{arguments.total} 为空")
+        raise SystemExit(f"Test shard {arguments.shard}/{arguments.total} is empty")
 
     selected_count = sum(counts[file_name] for file_name in selected)
-    print(f"运行测试分片 {arguments.shard}/{arguments.total}：{selected_count} 个测试")
+    print(f"Running test shard {arguments.shard}/{arguments.total}: {selected_count} tests")
     for file_name in selected:
         print(f"  {file_name} ({counts[file_name]})")
     return subprocess.call([sys.executable, "-m", "pytest", "-q", *selected], cwd=ROOT)
