@@ -34,16 +34,23 @@
 
 ## 安装与运行
 
-Windows（首次安装需要网络）：
+Windows 10/11 需要已安装 Python 3.12 和 `py` 启动器（首次安装需要网络）。项目的 Windows 安装脚本固定使用 Python 3.12；Node.js 不会由项目自动安装，Node.js 22 只用于下文的可选 UI 检查。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
-powershell -ExecutionPolicy Bypass -File scripts/start.ps1
+Set-Location 'C:\path\to\knowledge-navigator-agent'
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
 
-启动脚本会在本机安装依赖并运行应用。打开 http://127.0.0.1:8792，端口冲突可加 `-Port 8794`。首次创建 `data/knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。
+`setup.ps1` 会在仓库根目录创建 `.venv`，安装 `requirements.lock`，再以可编辑方式安装项目。`start.ps1` 要求先完成 setup，只启动 `uvicorn`，不会再次安装依赖。打开 http://127.0.0.1:8792；端口冲突可传 `-Port 8794`：
 
-其他系统：
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1 -Port 8794
+```
+
+首次运行会创建 `data\knowledge.sqlite3` 和 4 份合成笔记；已有 v0.1 数据库会自动增加集合、研究记录和向量缓存表，保留文档、版本、索引及历史，不重新播种已清空的库。迁移前可自行复制 SQLite 文件做备份。`.env` 可配置数据库、模型和 embedding 服务；启动脚本只读取白名单变量，不执行任意内容。
+
+Linux/macOS：
 
 ```bash
 export TMPDIR="${TMPDIR:-/tmp}"
@@ -56,10 +63,10 @@ python -m uvicorn navigator.main:app --host 127.0.0.1 --port 8792
 
 ## 三分钟实际操作
 
-1. 左侧“管理”创建“研究方法”集合，选择该集合。
+1. 启动应用并打开 http://127.0.0.1:8792，在左侧“管理”创建“研究方法”集合并选中它。
 2. 点“导入 TXT / MD”，选择 `examples/研究方法.md` 和 `examples/验收清单.txt`；也可以拖到左侧导入区域。确认整批文件与目标集合后导入。
-3. 搜索“研究闭环”。查看真实原文、版本、SHA256、动作耗时；研究记录自动保存。
-4. 点“继续这次研究”，输入“有哪些步骤”。本地模式使用上一轮问题补全关键词；智能体模式会收到有界公开上下文。后端将文档和入口范围与上一轮取交集。
+3. 选择“本地检索”和“关键词 BM25”，搜索“研究闭环”。本地 BM25 直接检索已收录原文，不调用模型。检索范围可按知识集合或项目入口限制；查看真实原文、版本、SHA256、引用定位和动作耗时，研究记录自动保存。
+4. 点“继续这次研究”，输入“有哪些步骤”。本地模式使用上一轮问题补全关键词；智能体模式会收到有界公开上下文。后端将文档和入口范围与上一轮取交集。Agent 和真实 embedding 都是可选配置。
 5. 编辑“研究方法.md”并保存。旧研究仍保留原文，重新打开显示“文档已更新 / 引用已过期”；过期父记录不能继续注入旧证据。
 6. 导出 Markdown 或 JSON；导出会再次复核引用。按原范围重新检索生成新记录，旧记录不会被覆盖。可以单独删除研究记录。
 7. 首次启动自带四份合成示例文档（周复盘、学习卡片、周末项目、知识检索），无需先导入资料。选择“本地检索”和“关键词 BM25”，搜索“每周复盘 学习 知识卡片 RAG 检索 验收”，在结果中点“保存到阅读路径”，给路径命名、调整资料顺序，为每一步写下问题和可选阅读笔记。
@@ -444,7 +451,66 @@ python scripts/smoke_knowledge_source_cards.py
 
 ## 验证
 
-在仓库根目录安装测试依赖后，可按持续集成（CI）的 Python 与 Node 检查顺序运行：
+在仓库根目录安装测试依赖后，可按持续集成（CI）的 Python 与 Node 检查顺序运行。
+
+### Windows PowerShell
+
+```powershell
+& .\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
+& .\.venv\Scripts\python.exe -m pip install --no-deps -e .
+& .\.venv\Scripts\python.exe -m pytest -q
+& .\.venv\Scripts\python.exe scripts\check_test_floor.py --minimum 150
+```
+
+快捷方式是：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
+```
+
+`run_test_shard.py` 必须同时传入从 1 开始的 `--shard` 和 `--total`；它会按 `tests/test_*.py` 的测试数量平衡文件，CI 使用 4 个分片。运行单个分片：
+
+```powershell
+& .\.venv\Scripts\python.exe scripts\run_test_shard.py --shard 1 --total 4
+```
+
+上述 `.venv` 由安装脚本使用 Python 3.12 创建。要在 Windows 分别复现 CI 的 Python 3.11 和 3.12 全部四个分片，先安装两个版本及 `py` 启动器，再运行以下命令。验收环境放在 `$env:TMPDIR` 下的专用临时子目录；未设置时回退到系统临时目录。任一步失败时保留失败码并退出：
+
+```powershell
+$testTempBase = $env:TMPDIR
+if (-not $testTempBase) { $testTempBase = [System.IO.Path]::GetTempPath() }
+$testRoot = Join-Path $testTempBase ('knowledge-ci-' + [guid]::NewGuid().ToString('N'))
+foreach ($pythonVersion in @('3.11', '3.12')) {
+    $testVenv = Join-Path $testRoot "venv-$pythonVersion"
+    py "-$pythonVersion" -m venv $testVenv
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $testPython = Join-Path $testVenv 'Scripts\python.exe'
+    & $testPython -m pip install -r requirements-dev.lock
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & $testPython -m pip install --no-deps -e .
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    foreach ($shard in 1..4) {
+        & $testPython scripts\run_test_shard.py --shard $shard --total 4
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    & $testPython scripts\check_test_floor.py --minimum 150
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+```
+
+Node.js 22 检查是可选的 UI 验证，项目脚本不会安装 Node.js：
+
+```powershell
+node --check navigator/static/app.js
+node --check navigator/static/concept-map.js
+node --check navigator/static/source-mindmap.js
+node --check navigator/static/source-glossary.js
+node --test tests/ui_races.cjs
+node scripts/check_ui_test_floor.cjs 20
+& .\.venv\Scripts\python.exe -m navigator.evaluate --dataset benchmarks\golden_100\dataset.json --mode offline --check-golden --output evals\results\golden-100-offline.json
+```
+
+### Linux/macOS
 
 ```bash
 python -m pip install -r requirements-dev.lock
@@ -460,19 +526,39 @@ node scripts/check_ui_test_floor.cjs 20
 python -m navigator.evaluate --dataset benchmarks/golden_100/dataset.json --mode offline --check-golden --output evals/results/golden-100-offline.json
 ```
 
-CI 使用 Python 3.11 和 3.12、Node.js 22，并在 Ubuntu 与 Windows 上运行上述检查。Ubuntu + Python 3.12 还会运行高亮笔记冒烟：
+单个测试分片的命令为 `python scripts/run_test_shard.py --shard 1 --total 4`；CI 会在 Windows/Ubuntu 与 Python 3.11/3.12 上运行全部 4 个分片，并检查测试数量至少为 150。Ubuntu + Python 3.12 的第 1 个分片还会运行下列关键冒烟：
 
 ```bash
 python scripts/smoke_highlight_notebook.py
+python scripts/smoke_answer_citations.py
+python scripts/smoke_knowledge_source_cards.py
 ```
 
-要用示例资料回放跨资料导航和出处定位，可运行：
+完整 CI 还包括 Docker Compose 构建及健康检查，需要本机已安装 Docker Compose。远程必需检查的结果以 GitHub Actions 中对应提交 SHA 的状态为准。
+
+## 冒烟验证
+
+按上文安装依赖后，在仓库根目录运行知识检索恢复冒烟：
 
 ```bash
-python scripts/smoke_current_head_ci_recovery.py
+python scripts/smoke_knowledge_ci_recovery.py
 ```
 
-脚本会在临时 SQLite 数据库中导入真实示例资料，检查跨资料命中、Unicode 原文偏移、来源版本与阅读器链接；不会更改项目数据库。完整 CI 还包含 Docker Compose 构建及健康检查，需要本机已安装 Docker Compose。远程必需检查的结果以 GitHub Actions 中对应提交 SHA 的状态为准。
+该脚本创建临时 Markdown 和隔离 SQLite，自动启动本地 Uvicorn，通过真实 HTTP 导入和 `/api/search` 入口执行限定资料范围的本地 BM25 检索。它核对命中引用的字符位置与原文一致、无匹配时返回提示且没有引用、两次检索均未调用模型，并比较临时源文件前后的 SHA256，确认输入文件未被修改。结束后会停止服务并清理临时目录，无需预先启动应用。
+
+下列 HTTP/SQLite 冒烟可在 Windows PowerShell 中集中运行：
+
+```powershell
+& .\.venv\Scripts\python.exe scripts\smoke_knowledge_ci_recovery.py
+& .\.venv\Scripts\python.exe scripts\smoke_highlight_notebook.py
+& .\.venv\Scripts\python.exe scripts\smoke_answer_citations.py
+& .\.venv\Scripts\python.exe scripts\smoke_knowledge_source_cards.py
+& .\.venv\Scripts\python.exe scripts\smoke_current_head_ci_recovery.py
+& .\.venv\Scripts\python.exe scripts\smoke_reading_export.py
+& .\.venv\Scripts\python.exe scripts\smoke_offline_reading_pack.py
+```
+
+这些脚本会使用临时目录或隔离 SQLite，通常不会改动默认的 `data\knowledge.sqlite3`。它们验证高亮笔记、引用校验、答案卡、跨资料出处、阅读记录导出和离线阅读包；需要浏览器的冒烟另需 Node.js、`playwright-core` 和 Chromium。各功能的浏览器命令仍见前文对应小节。
 
 ## 代码与边界
 
