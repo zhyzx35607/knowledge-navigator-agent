@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from navigator.main import create_app
 from navigator.model import ModelClient, ModelConfig
 from navigator.protocol import InvalidResult, Proposal, validate_result
+from navigator.source_cards import answer_card_markdown
 
 
 @pytest.fixture
@@ -30,6 +31,130 @@ def test_local_retrieves_actual_source_and_supported_entry(client):
         assert citation["quote"] in docs[citation["document_id"]]["body"]
         assert citation["digest"] == docs[citation["document_id"]]["digest"]
     assert "journal" in [entry["id"] for entry in result["entries"]]
+
+
+def test_answer_card_is_opt_in_and_merges_excerpts_by_source(client):
+    body = "\n\n".join([
+        "cardtoken first relevant excerpt.",
+        "cardtoken second relevant excerpt.",
+        "cardtoken third relevant excerpt.",
+    ])
+    created = client.post("/api/documents", json={
+        "title": "Card Source.txt", "body": body, "entry_ids": ["journal"],
+    }).json()
+
+    standard = search(client, query="cardtoken", document_ids=[created["id"]]).json()
+    assert "answer_card_markdown" not in standard
+    explicit_standard = search(client, query="cardtoken", document_ids=[created["id"]],
+                               output_format="standard").json()
+    assert "answer_card_markdown" not in explicit_standard
+    assert explicit_standard.keys() == standard.keys()
+    assert explicit_standard["citations"] == standard["citations"]
+
+    response = search(client, query="cardtoken", document_ids=[created["id"]],
+                      output_format="answer_card")
+    result = response.json()
+    card = result["answer_card_markdown"]
+    assert response.status_code == 200
+    assert result["citations"] == standard["citations"]
+    assert "## 问题" in card and "cardtoken" in card
+    assert "## 结论" in card and "原文摘录（未调用语言模型）" in card
+    conclusion = card.split("## 结论", 1)[1].split("## 来源与证据", 1)[0]
+    assert "cardtoken first relevant excerpt." in conclusion
+    assert result["answer"] == standard["answer"] and standard["answer"] not in conclusion
+    assert card.count("### 来源 1") == 1
+    assert "Card Source.txt" in card
+    assert card.count("摘录 ") == len(result["citations"]) == 3
+    for citation in result["citations"]:
+        assert citation["quote"] in card
+        assert f"字符 {citation['start']}–{citation['end']}" in card
+        assert "page" not in citation and "page_number" not in citation
+    assert "定位信息不可用" not in card and "页码" not in card
+    record = client.get(f"/api/research/{result['research_id']}").json()
+    assert "answer_card_markdown" not in record and record["answer"] == standard["answer"]
+
+
+@pytest.mark.parametrize("output_format", ["markdown", "", None])
+def test_answer_card_rejects_unknown_output_format(client, output_format):
+    assert search(client, output_format=output_format).status_code == 422
+
+
+@pytest.mark.parametrize("locator, expected", [
+    ({"start": 0, "end": 12, "paragraph_id": "unused"}, "字符 0–12"),
+    ({"paragraph_id": "paragraph-2"}, "段落 paragraph-2"),
+    ({"paragraph_id": 0}, "段落 0"),
+    ({"start": None, "end": 12, "paragraph_id": "paragraph-3"}, "段落 paragraph-3"),
+    ({}, "定位信息不可用"),
+    ({"start": 0}, "定位信息不可用"),
+    ({"end": 12}, "定位信息不可用"),
+    ({"paragraph_id": ""}, "定位信息不可用"),
+])
+def test_answer_card_uses_only_available_locators(locator, expected):
+    quote = "原文中实际存在的句子。"
+    card = answer_card_markdown("问题", {
+        "status": "matched", "answer": "简短结论", "citations": [
+            {"document_id": "source", "title": "Evidence.txt", "quote": quote, **locator},
+        ],
+    })
+    assert f"定位：{expected}" in card
+    assert quote in card and "页码" not in card
+    if expected == "定位信息不可用":
+        assert "字符 " not in card and "段落 " not in card
+    if expected.startswith("字符 "):
+        assert "段落 " not in card
+
+
+def test_answer_card_groups_by_document_and_keeps_markdown_content_literal():
+    quote = "原始第一行\n```\n# 不是标题\n````\n原始末行"
+    card = answer_card_markdown("问题\n```", {
+        "status": "matched", "answer": "模型结论", "citations": [
+            {"document_id": "first", "filename": "first.md", "title": "Shared title", "quote": quote},
+            {"document_id": "first", "title": "Shared title", "quote": "同一来源的第二条原文"},
+            {"document_id": "second", "filename": "second.txt", "title": "Shared title", "quote": "另一来源原文"},
+        ],
+    })
+    assert card.count("### 来源 ") == 2
+    assert card.count("first.md") == card.count("second.txt") == 1
+    assert "文件/标题：\n\n```text\nfirst.md（Shared title）\n```" in card
+    assert f"`````text\n{quote}\n`````" in card
+    assert card.count("摘录 ") == 3
+
+
+def test_answer_card_keeps_conclusion_short_without_shortening_evidence():
+    quote = "原文证据内容。" * 80
+    answer = "模型回答内容。" * 80
+    citations = [{"document_id": "source", "title": "Evidence.txt", "quote": quote}] * 4
+    for mode in ("local", "model"):
+        card = answer_card_markdown("问题", {
+            "mode": mode, "status": "matched", "answer": answer, "citations": citations,
+        })
+        conclusion = card.split("## 结论\n\n```text\n", 1)[1].split("\n```", 1)[0]
+        assert len(conclusion) <= 280 and "…" in conclusion
+        assert quote in card and card.count("摘录 ") == 4
+        if mode == "local":
+            assert "原文摘录" in conclusion and "4. " not in conclusion
+        else:
+            assert conclusion == answer[:279] + "…"
+
+
+def test_answer_card_not_found_has_no_invented_sources(client):
+    result = search(client, query="definitelymissingcardtoken", output_format="answer_card").json()
+    card = result["answer_card_markdown"]
+    assert result["status"] == "not_found" and result["citations"] == []
+    assert "definitelymissingcardtoken" in card
+    assert "未检索到匹配内容" in card
+    assert "无匹配来源" in card
+    assert "weekly-review" not in card and "来源 1" not in card
+
+
+def test_answer_card_not_found_ignores_unsupported_answer_and_sources():
+    card = answer_card_markdown("未命中问题", {
+        "status": "not_found", "answer": "不应显示的无证据回答", "citations": [
+            {"document_id": "unsupported", "title": "不应显示的来源", "quote": "不应显示的引文"},
+        ],
+    })
+    assert "未检索到匹配内容" in card and "无匹配来源" in card
+    assert "不应显示" not in card and "来源 1" not in card
 
 
 def test_scope_cannot_leak_other_documents(client):
@@ -136,10 +261,12 @@ def good_sequence(final=final_first):
     return [{"action": "search", "query": "每周复盘"}, read_first, final]
 
 
-def test_model_contract_with_deterministic_transport(tmp_path):
+@pytest.mark.parametrize("output_format", ["standard", "answer_card"])
+def test_model_contract_with_deterministic_transport(tmp_path, output_format):
     seen = []
     with model_session(tmp_path, scripted(good_sequence(), seen)) as client:
-        result = search(client, mode="model", document_ids=["weekly-review"]).json()
+        result = search(client, mode="model", document_ids=["weekly-review"],
+                        output_format=output_format).json()
         assert result["model_called"] is True
         assert result["model_calls"] == 3 and len(seen) == 3
         assert result["citations"][0]["document_id"] == "weekly-review"
@@ -148,6 +275,11 @@ def test_model_contract_with_deterministic_transport(tmp_path):
         assert result["trace"][1]["result"]["count"] > 0
         assert "answer" not in result["trace"][-1]["input"]
         assert all("reasoning" not in json.dumps(item) for item in result["trace"])
+        if output_format == "answer_card":
+            assert result["answer"] in result["answer_card_markdown"]
+            assert result["citations"][0]["quote"] in result["answer_card_markdown"]
+        else:
+            assert "answer_card_markdown" not in result
 
 
 def test_agent_rewrites_search_after_zero_hits(tmp_path):
@@ -181,16 +313,22 @@ def test_model_entry_must_be_in_request_whitelist(tmp_path):
 
 
 @pytest.mark.parametrize("scope", [["weekly-review"], []])
-def test_model_search_always_uses_original_scope(tmp_path, scope):
+@pytest.mark.parametrize("output_format", ["standard", "answer_card"])
+def test_model_search_always_uses_original_scope(tmp_path, scope, output_format):
     def abstain(request):
         assert last_tool(request)["result"] == []
         return {"action": "final", "answer": "这段无证据答案必须隐藏", "citation_ids": [], "entry_ids": []}
     actions = [{"action": "search", "query": "RAG"}, abstain]
     with model_session(tmp_path, scripted(actions)) as client:
-        result = search(client, mode="model", document_ids=scope).json()
+        result = search(client, mode="model", document_ids=scope, output_format=output_format).json()
         assert result["status"] == "not_found" and result["citations"] == [] and result["entries"] == []
         assert "必须隐藏" not in result["answer"]
         assert result["scope_document_ids"] == scope and result["model_calls"] == 2
+        if output_format == "answer_card":
+            card = result["answer_card_markdown"]
+            assert "无匹配来源" in card and "来源 1" not in card and "必须隐藏" not in card
+        else:
+            assert "answer_card_markdown" not in result
 
 
 def test_model_cannot_change_document_scope_in_search_action(tmp_path):

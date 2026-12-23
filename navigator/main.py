@@ -72,6 +72,7 @@ from .query_planner import EntityConstraint, QueryIntent
 from .quote_board import QuoteBoards
 from .reading_trails import ReadingTrails
 from .retrieval import RetrievalFailure, Retriever
+from .source_cards import answer_card_markdown
 from .store import UNCHANGED, Store
 from .verification import conflicts
 
@@ -79,6 +80,7 @@ from .verification import conflicts
 class Search(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=1, max_length=400)
+    output_format: Literal["standard", "answer_card"] = "standard"
     document_ids: list[str] | None = Field(default=None, max_length=200)
     entry_ids: list[str] | None = Field(default=None, max_length=20)
     collection_ids: list[str] | None = Field(default=None, max_length=100)
@@ -912,9 +914,12 @@ def create_app(db_path=None, model_client=None, embedding_client=None):
         def recorded(result):
             response = {**base, **result}
             try:
-                return {**response, **store.save_research(response)}
+                recorded_response = {**response, **store.save_research(response)}
             except LookupError as exc:
                 raise HTTPException(409, str(exc)) from exc
+            if value.output_format == "answer_card":
+                recorded_response["answer_card_markdown"] = answer_card_markdown(value.query, response)
+            return recorded_response
 
         if value.mode == "model":
             try:
