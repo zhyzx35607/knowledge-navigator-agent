@@ -13,20 +13,7 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 QUERY = "潮汐观测"
-SOURCES = {
-    "潮汐观测_河口测站.md": (
-        "# 潮汐观测\n\n"
-        "记录主题：潮汐观测；先核对采样时刻、天气和水尺编号；来源标记甲站。\n"
-    ),
-    "潮汐观测_盐沼测站.md": (
-        "# 潮汐观测\n\n"
-        "记录主题：潮汐观测；依次检查采样时刻、天气和水尺编号；来源标记乙站。\n"
-    ),
-    "陶艺窑炉检查.md": (
-        "# 陶艺窑炉检查\n\n"
-        "陶艺练习只记录釉色、窑温和晾干时间。\n"
-    ),
-}
+SAMPLE_CORPUS = ROOT / "examples/reading_list/资料"
 
 
 def require(condition: bool, message: str) -> None:
@@ -66,6 +53,11 @@ def source_hashes(corpus: Path) -> dict[str, str]:
 
 
 def validate_result_offsets(results: list[dict[str, object]], corpus: Path) -> None:
+    source_paths = {
+        path.relative_to(corpus).as_posix()
+        for path in corpus.rglob("*")
+        if path.is_file()
+    }
     for result in results:
         citation = result.get("citation")
         require(isinstance(citation, dict), "搜索结果缺少 citation 对象")
@@ -74,8 +66,8 @@ def validate_result_offsets(results: list[dict[str, object]], corpus: Path) -> N
         start = citation.get("start_byte")
         end = citation.get("end_byte")
         text = result.get("text")
-        require(isinstance(relative_path, str) and relative_path in SOURCES,
-                "搜索结果来源路径不是本次合成语料中的相对路径")
+        require(isinstance(relative_path, str) and relative_path in source_paths,
+                "搜索结果来源路径不是示例语料中的相对路径")
         require(heading == "潮汐观测", "搜索结果章节标题与原始 Markdown 标题不一致")
         require(type(start) is int and type(end) is int and 0 <= start < end,
                 "搜索结果没有有效的 UTF-8 字节偏移")
@@ -94,10 +86,8 @@ def main() -> None:
     temp_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="knowledge-reading-list-", dir=temp_root) as temporary:
         run_dir = Path(temporary)
-        corpus = run_dir / "语料"
-        corpus.mkdir()
-        for filename, content in SOURCES.items():
-            (corpus / filename).write_bytes(content.encode("utf-8"))
+        corpus = SAMPLE_CORPUS
+        require(corpus.is_dir(), f"示例语料目录不存在：{corpus}")
 
         environment_dir = run_dir / "venv"
         venv.EnvBuilder(with_pip=True).create(environment_dir)
