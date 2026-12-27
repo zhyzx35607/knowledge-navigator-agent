@@ -31,6 +31,65 @@ def _fingerprint(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
+def _code_span(value: object) -> str:
+    text = str(value).replace("\r", " ").replace("\n", " ")
+    longest_run = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest_run + 1)
+    if text.startswith("`") or text.endswith("`") or (
+        text.startswith(" ") and text.endswith(" ") and text.strip(" ")
+    ):
+        text = f" {text} "
+    return f"{fence}{text}{fence}"
+
+
+def _text_block(value: object) -> str:
+    text = str(value)
+    longest_run = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest_run + 1)
+    return f"{fence}text\n{text}\n{fence}"
+
+
+def search_markdown(query: str, results: list[dict[str, object]]) -> str:
+    """Render selected index results as a reading list with original excerpts."""
+    lines = [
+        "# 检索阅读清单",
+        "",
+        "检索词",
+        "",
+        _text_block(query),
+        "",
+        "以下为原文摘录，未经模型总结或改写。",
+        "",
+    ]
+    if not results:
+        lines.extend(["没有匹配结果。", ""])
+        return "\n".join(lines)
+
+    for position, result in enumerate(results, 1):
+        citation = result["citation"]
+        if not isinstance(citation, dict):
+            raise TypeError("search result citation must be a mapping")
+        number = result.get("result_number", position)
+        source_path = str(citation.get("path", "")) or "未知来源"
+        title = Path(source_path).stem if source_path != "未知来源" else "来源标题未提供"
+        title = title or "来源标题未提供"
+        heading = str(citation.get("heading", "")) or "（源文件未提供章节标题）"
+        lines.extend([
+            f"## {number}. {_code_span(title)}",
+            "",
+            f"- 来源：{_code_span(source_path)}",
+            f"- 章节：{_code_span(heading)}",
+            f"- 原文位置（字节）：{_code_span(citation.get('start_byte', '?'))}–"
+            f"{_code_span(citation.get('end_byte', '?'))}",
+            "",
+            "原文摘录",
+            "",
+            _text_block(result.get("text", "")),
+            "",
+        ])
+    return "\n".join(lines)
+
+
 def _paragraphs(path: Path, block_size: int = 65536) -> Iterator[tuple[int, int, str, str]]:
     """Yield bounded UTF-8-safe line records with current Markdown heading."""
     heading = ""
