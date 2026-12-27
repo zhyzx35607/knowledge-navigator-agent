@@ -118,6 +118,22 @@ python3 scripts/smoke_offline_reading_pack.py
 
 雨水花园示例引用的现场照片未保存在知识库，阅读器会用中文说明该资源未包含，并保留正文中的图片链接以便联网访问。离线打包只读取已保存且当前用户有权使用的正文、本地图片和附件；不会联网抓取未保存资源，也不会绕过登录或付费限制。
 
+## 从本地资料导出阅读清单
+
+命令行索引器可检索本地 Markdown 和文本资料，并将选择的结果导出为带出处的 Markdown 阅读清单。检索默认输出 JSON，结果编号从 1 开始；有命中时，导出命令需要用 `--select` 指定结果编号。无命中时可直接使用 `--export` 生成无匹配结果清单。清单保留原文摘录，不会总结或改写来源，命令不会编辑源资料。若导出目标文件已存在，命令会报错并保留已有文件。
+
+安装后，在仓库根目录执行：
+
+```bash
+python -m knowledge_navigator.indexing index examples/reading_list/资料 .tmp/reading-list-index.json
+python -m knowledge_navigator.indexing search examples/reading_list/资料 .tmp/reading-list-index.json "雨后巡查 积水"
+python -m knowledge_navigator.indexing search examples/reading_list/资料 .tmp/reading-list-index.json "雨后巡查 积水" --select 1 2 --export .tmp/reading-list.md
+```
+
+清单中的来源路径相对于语料目录，章节取自原文已有的 Markdown 标题；字节范围从 0 开始，包含起点、不包含终点，不会推测行号。编号对应本次查询的结果顺序；导出时请保持语料、检索词和 `--top-k` 不变。`examples/reading_list/` 提供两份虚构资料及无命中查询示例。
+
+运行 `python scripts/smoke_knowledge_reading_list.py` 可在临时目录隔离安装项目，通过真实 CLI 验证中文资料导入、结果选择、原文及来源定位、空结果与不覆盖保护。
+
 ## 阅读队列与进度
 
 打开来源阅读器并向下阅读时，应用会自动保存当前段落位置。来源列表和阅读队列卡片会显示阅读进度；刷新页面或重新打开资料后，可从上次保存的位置继续。用“未读”筛选可集中查看尚未读完的资料，“标记本段已读”会更新已读进度。
